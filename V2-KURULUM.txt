@@ -1,0 +1,12 @@
+CAN SOCIAL V2 — Mevcut V1 veritabanını korur.
+1. Supabase SQL Editor > New query > admin-v2.sql içeriğini RUN ile çalıştır (bir kez).
+2. Authentication > Users > Add user: admin@admin.com hesabını oluştur, güçlü bir parola seç ve Auto Confirm seç. Hesap zaten varsa sahipliğini kontrol et; yalnızca kendi hesabını yetkilendir.
+3. SQL Editor'da şu sorguyu çalıştır:
+insert into public.social_roles(user_id,role) select id,'owner' from auth.users where email='admin@admin.com' and email_confirmed_at is not null on conflict(user_id) do update set role='owner';
+4. Eski sunucuyu CTRL+C ile durdur. Yeni can-social klasörünü VS Code ile aç. Terminal:
+$env:Path += ";C:\Program Files\nodejs"
+npm.cmd install
+npm.cmd run dev -- --port 5180
+5. http://127.0.0.1:5180/ adresinde admin hesabıyla giriş yap. Admin Paneli butonunu aç.
+Google girişi mevcut kodda duruyor; Supabase Google sağlayıcısı için OAuth ayarları gereklidir.
+Gönderiler şimdilik metin tabanlıdır. Dosyası olan hesabı silmek için önce Supabase Storage üzerinden dosyaları kaldırmak gerekebilir. Admin hesapları SQL ile yetkilendirilir, parola kaynak kodda bulunmaz.

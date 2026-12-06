@@ -1,0 +1,9 @@
+CAN SOCIAL — 1. sürüm
+1. supabase.com üzerinde yeni bir proje oluştur. SQL Editor > New query bölümünde supabase.sql dosyasının tamamını çalıştır (temiz proje için, bir kez).
+2. Project Settings / API Keys bölümünden proje URL'sini ve publishable veya anon anahtarını al. service_role veya secret anahtarı kullanma.
+3. .env.example dosyasını .env olarak kopyala ve değerleri gir.
+4. Node.js 22 kurulu bir bilgisayarda proje klasöründe terminal aç: npm install, ardından npm run dev.
+5. Terminalde çıkan localhost adresini aç. Supabase Authentication > URL Configuration kısmında bu adresi Site URL veya Redirect URLs olarak tanımla.
+6. Google girişini kullanmak için Google Cloud OAuth ve Supabase Google provider ayarlarını ayrıca yap. E-posta doğrulaması Supabase ayarlarına bağlıdır.
+7. Vercel için GitHub'a kaynak kodu yükle (.env yükleme). Vercel'de Vite projesi olarak içe aktar, iki VITE_ ortam değişkenini ekle. Build: npm run build, output: dist. Yayın adresini Supabase URL Configuration'a ekle.
+Not: Kullanıcı adı ilk profil kaydında benzersiz olarak kesinleşir. Avatarlar herkese açık depolamadadır. Gönderiler, mesajlaşma ve takip sistemi henüz yoktur. Gerçek kullanıcıya açmadan önce gizlilik, yaş ve kullanım koşulları, moderasyon, hesap silme ve güvenlik testleri tamamlanmalıdır.
