@@ -1,357 +1,274 @@
 
 import React, { useState, useEffect } from "react";
 
-export default function Music({
-  db,
-  admin = false,
-  onSelect,
-  onClose
-}) {
+export default function Music({ onSelect, onClose }) {
+  const [tab, setTab] = useState("openverse");
+  const [query, setQuery] = useState("");
   const [songs, setSongs] = useState([]);
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("Tümü");
-  const [title, setTitle] = useState("");
-  const [artist, setArtist] = useState("");
-  const [genre, setGenre] = useState("Türkçe");
-  const [audio, setAudio] = useState(null);
-  const [cover, setCover] = useState(null);
+  const [playing, setPlaying] = useState(null);
+  const [youtube, setYoutube] = useState("");
+  const [videoId, setVideoId] = useState("");
   const [notice, setNotice] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const categories = [
-    "Tümü",
-    "Türkçe",
-    "Pop",
-    "Rap",
-    "Arabesk",
-    "Rock",
-    "Yabancı",
-    "Elektronik"
-  ];
+  async function search(term = "") {
+    setLoading(true);
+    setNotice("");
 
-  function check(result) {
-    if (result.error) throw result.error;
-    return result.data;
-  }
-
-  async function signed(path) {
-    if (!path) return "";
-
-    const result = await db.storage
-      .from("music-library")
-      .createSignedUrl(path, 3600);
-
-    return result.data?.signedUrl || "";
-  }
-
-  async function load() {
     try {
-      const data = check(
-        await db.from("social_music")
-          .select("*")
-          .order("created_at", {
-            ascending: false
-          })
+      const params = new URLSearchParams({
+        q: term || "music",
+        license: "cc0,pdm",
+        category: "music",
+        page_size: "20",
+        mature: "false"
+      });
+
+      const response = await fetch(
+        "https://api.openverse.org/v1/audio/?" +
+        params.toString()
       );
 
-      const list = await Promise.all(
-        data.map(async song => ({
-          ...song,
-          audioUrl: await signed(song.audio_path),
-          coverUrl: await signed(song.cover_path)
-        }))
-      );
+      if (!response.ok) {
+        throw new Error(
+          "Müzik servisi şu anda yanıt vermiyor."
+        );
+      }
 
-      setSongs(list);
-    } catch (error) {
-      setNotice(error.message);
+      const data = await response.json();
+
+      setSongs((data.results || []).filter(s =>
+        ["cc0", "pdm"].includes(s.license) &&
+        s.url?.startsWith("https://")
+      ));
+
+    } catch (e) {
+      setNotice(e.message);
+    } finally {
+      setLoading(false);
     }
   }
 
   useEffect(() => {
-    load();
+    search();
   }, []);
 
-  async function upload(file) {
-    const formats = {
-      "audio/mpeg": "mp3",
-      "audio/mp4": "m4a",
-      "audio/wav": "wav",
-      "audio/ogg": "ogg",
-      "image/jpeg": "jpg",
-      "image/png": "png",
-      "image/webp": "webp"
-    };
+  function parseYoutube(value) {
+    try {
+      const url = new URL(value.trim());
 
-    if (!formats[file.type]) {
-      throw new Error(
-        "Desteklenmeyen dosya biçimi."
-      );
+      let id = "";
+
+      if (url.hostname === "youtu.be") {
+        id = url.pathname.split("/")[1];
+      } else if ([
+        "youtube.com",
+        "www.youtube.com",
+        "m.youtube.com",
+        "music.youtube.com"
+      ].includes(url.hostname)) {
+        id = url.searchParams.get("v") ||
+          url.pathname.match(
+            /^\/(?:shorts|embed)\/([^/]+)/
+          )?.[1];
+      }
+
+      return /^[A-Za-z0-9_-]{11}$/.test(id || "")
+        ? id : "";
+
+    } catch {
+      return "";
     }
-
-    if (file.size > 20971520) {
-      throw new Error(
-        "Dosya en fazla 20 MB olabilir."
-      );
-    }
-
-    const path =
-      crypto.randomUUID() +
-      "." + formats[file.type];
-
-    check(await db.storage
-      .from("music-library")
-      .upload(path, file, {
-        contentType: file.type
-      }));
-
-    return path;
   }
 
-  async function addMusic(e) {
-    e.preventDefault();
+  function previewYoutube() {
+    const id = parseYoutube(youtube);
 
-    if (!audio || busy) return;
+    if (!id) {
+      setNotice("Geçerli YouTube bağlantısı gir.");
+      return;
+    }
 
-    const form = e.currentTarget;
-    const uploaded = [];
-    let saved = false;
-
-    setBusy(true);
     setNotice("");
-
-    try {
-      if (!audio.type.startsWith("audio/")) {
-        throw new Error("Ses dosyası seçin.");
-      }
-
-      if (cover && !cover.type.startsWith("image/")) {
-        throw new Error("Kapak resmi seçin.");
-      }
-
-      const audioPath = await upload(audio);
-      uploaded.push(audioPath);
-
-      const coverPath = cover
-        ? await upload(cover)
-        : null;
-
-      if (coverPath) uploaded.push(coverPath);
-
-      check(await db.from("social_music").insert({
-        title: title.trim(),
-        artist: artist.trim(),
-        category: genre,
-        audio_path: audioPath,
-        cover_path: coverPath
-      }));
-
-      saved = true;
-
-      setTitle("");
-      setArtist("");
-      setAudio(null);
-      setCover(null);
-      form.reset();
-
-      setNotice("Müzik başarıyla eklendi.");
-
-      await load();
-
-    } catch (error) {
-      if (!saved && uploaded.length) {
-        await db.storage
-          .from("music-library")
-          .remove(uploaded);
-      }
-
-      setNotice(error.message);
-    } finally {
-      setBusy(false);
-    }
+    setVideoId(id);
   }
-
-  async function deleteMusic(song) {
-    if (!confirm("Bu müzik silinsin mi?")) return;
-
-    try {
-      check(await db.from("social_music")
-        .delete()
-        .eq("id", song.id));
-
-      const files = [
-        song.audio_path,
-        song.cover_path
-      ].filter(Boolean);
-
-      check(await db.storage
-        .from("music-library")
-        .remove(files));
-
-      await load();
-    } catch (error) {
-      setNotice(error.message);
-    }
-  }
-
-  const filtered = songs.filter(song =>
-    (
-      song.title + " " + song.artist
-    ).toLocaleLowerCase("tr-TR")
-      .includes(search.toLocaleLowerCase("tr-TR")) &&
-    (
-      category === "Tümü" ||
-      song.category === category
-    )
-  );
 
   return (
-    <section className="music-library">
-
-      <div className="music-header">
+    <section className="card music-library">
+      <div className="heading">
         <h2>♫ CAN SOCIAL MUSIC</h2>
-
         {onClose && (
           <button onClick={onClose}>×</button>
         )}
       </div>
 
-      {notice && (
-        <p className="message">{notice}</p>
-      )}
-
-      {admin && (
-        <form
-          className="music-upload"
-          onSubmit={addMusic}
+      <div className="categories">
+        <button
+          className={tab === "openverse" ? "" : "ghost"}
+          onClick={() => setTab("openverse")}
         >
-          <h3>Kütüphaneye Müzik Ekle</h3>
+          Hazır Müzikler
+        </button>
 
-          <input
-            placeholder="Şarkı adı"
-            value={title}
-            onChange={e => setTitle(e.target.value)}
-            required
-          />
-
-          <input
-            placeholder="Sanatçı adı"
-            value={artist}
-            onChange={e => setArtist(e.target.value)}
-            required
-          />
-
-          <select
-            value={genre}
-            onChange={e => setGenre(e.target.value)}
-          >
-            {categories.slice(1).map(c => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-
-          <label>
-            Müzik Dosyası
-
-            <input
-              type="file"
-              accept="audio/mpeg,audio/mp4,audio/wav,audio/ogg"
-              onChange={e =>
-                setAudio(e.target.files[0] || null)
-              }
-              required
-            />
-          </label>
-
-          <label>
-            Albüm Kapağı
-
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={e =>
-                setCover(e.target.files[0] || null)
-              }
-            />
-          </label>
-
-          <button disabled={busy}>
-            {busy
-              ? "Yükleniyor..."
-              : "Müziği Yayınla"}
-          </button>
-        </form>
-      )}
-
-      <input
-        placeholder="Şarkı veya sanatçı ara..."
-        value={search}
-        onChange={e => setSearch(e.target.value)}
-      />
-
-      <div className="music-categories">
-        {categories.map(c => (
-          <button
-            key={c}
-            className={
-              category === c
-                ? "music-active"
-                : "ghost"
-            }
-            onClick={() => setCategory(c)}
-          >
-            {c}
-          </button>
-        ))}
+        <button
+          className={tab === "youtube" ? "" : "ghost"}
+          onClick={() => setTab("youtube")}
+        >
+          YouTube
+        </button>
       </div>
 
-      {!filtered.length && (
-        <p>Henüz müzik bulunamadı.</p>
-      )}
+      {notice && <p className="message">{notice}</p>}
 
-      {filtered.map(song => (
-        <div
-          className="music-song"
-          key={song.id}
-        >
-          {song.coverUrl ? (
-            <img
-              src={song.coverUrl}
-              alt="Albüm kapağı"
+      {tab === "openverse" && (
+        <>
+          <form onSubmit={e => {
+            e.preventDefault();
+            search(query);
+          }}>
+            <input
+              placeholder="Şarkı veya sanatçı ara..."
+              value={query}
+              onChange={e => setQuery(e.target.value)}
             />
-          ) : (
-            <div className="music-placeholder">
-              ♫
-            </div>
-          )}
 
-          <div className="music-info">
-            <strong>{song.title}</strong>
-            <small>{song.artist}</small>
-            <audio
-              controls
-              preload="none"
-              src={song.audioUrl}
-            />
+            <button>Şarkı Ara</button>
+          </form>
+
+          <div className="categories">
+            {[
+              "Pop", "Rock", "Rap",
+              "Piano", "Electronic",
+              "Cinematic"
+            ].map(name => (
+              <button
+                className="ghost"
+                key={name}
+                onClick={() => {
+                  setQuery(name);
+                  search(name);
+                }}
+              >
+                {name}
+              </button>
+            ))}
           </div>
 
-          {onSelect && (
-            <button
-              onClick={() => onSelect(song)}
-            >
-              ＋
-            </button>
+          {loading && <p>Müzikler yükleniyor...</p>}
+
+          {songs.map(song => (
+            <div className="song" key={song.id}>
+              <div className="song-cover">♫</div>
+
+              <div className="grow">
+                <strong>{song.title}</strong>
+                <small>{song.creator || "Sanatçı belirtilmemiş"}</small>
+                <small>{song.license.toUpperCase()}</small>
+
+                {song.foreign_landing_url?.startsWith("https://") && (
+                  <a
+                    href={song.foreign_landing_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Kaynak ve kullanım bilgileri
+                  </a>
+                )}
+
+                {playing === song.id && (
+                  <audio
+                    src={song.url}
+                    autoPlay
+                    controls
+                    onError={() => setNotice(
+                      "Bu ses dosyası oynatılamıyor."
+                    )}
+                  />
+                )}
+              </div>
+
+              <button
+                className="ghost"
+                onClick={() => setPlaying(
+                  playing === song.id ? null : song.id
+                )}
+              >
+                {playing === song.id ? "■" : "▶"}
+              </button>
+
+              {onSelect && (
+                <button onClick={() => onSelect({
+                  type: "openverse",
+                  url: song.url,
+                  title: song.title,
+                  artist: song.creator || "",
+                  license: song.license,
+                  link: song.foreign_landing_url
+                })}>
+                  ＋
+                </button>
+              )}
+            </div>
+          ))}
+
+          {!loading && !songs.length && (
+            <p>Uygun müzik bulunamadı.</p>
+          )}
+        </>
+      )}
+
+      {tab === "youtube" && (
+        <>
+          <h3>YouTube Videosu Ekle</h3>
+
+          <a
+            href="https://www.youtube.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            YouTube'da şarkı bul
+          </a>
+
+          <input
+            placeholder="YouTube video bağlantısı"
+            value={youtube}
+            onChange={e => setYoutube(e.target.value)}
+          />
+
+          <button onClick={previewYoutube}>
+            Videoyu Göster
+          </button>
+
+          {videoId && (
+            <>
+              <iframe
+                className="youtube-player"
+                src={
+                  "https://www.youtube-nocookie.com/embed/" +
+                  videoId
+                }
+                title="YouTube video"
+                allow="accelerometer; autoplay; encrypted-media; picture-in-picture"
+                allowFullScreen
+              />
+
+              {onSelect && (
+                <button onClick={() => onSelect({
+                  type: "youtube",
+                  videoId
+                })}>
+                  Videoyu Ekle
+                </button>
+              )}
+            </>
           )}
 
-          {admin && (
-            <button
-              onClick={() => deleteMusic(song)}
-            >
-              Sil
-            </button>
-          )}
-        </div>
-      ))}
+          <small>
+            YouTube videoları görünür video oynatıcısı
+            üzerinden oynatılır.
+          </small>
+        </>
+      )}
     </section>
   );
 }
