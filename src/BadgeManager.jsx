@@ -2,65 +2,89 @@
 import React, { useState, useEffect } from "react";
 
 export default function BadgeManager({ db, onClose }) {
-
   const [users, setUsers] = useState([]);
   const [badges, setBadges] = useState({});
-  const [query, setQuery] = useState("");
-  const [message, setMessage] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [founderId, setFounderId] = useState(null);
   const [allowed, setAllowed] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [query, setQuery] = useState("");
+
+  function check(result) {
+    if (result.error) throw result.error;
+    return result.data;
+  }
 
   async function load() {
+    setLoading(true);
 
     try {
-
-      setLoading(true);
-
-      const permission = await db.rpc(
-        "social_can_manage_badges"
+      const permission = check(
+        await db.rpc("social_can_manage_badges")
       );
 
-      if (permission.error) throw permission.error;
-
-      if (!permission.data) {
+      if (!permission) {
         setAllowed(false);
         return;
       }
 
       setAllowed(true);
 
-      const [profiles, result] = await Promise.all([
+      const [adminResult, roleResult, badgeResult] =
+        await Promise.all([
+          db.rpc("social_admin_data"),
+          db.rpc("social_public_roles"),
+          db.from("social_badges").select("*")
+        ]);
 
-        db.from("profiles")
-          .select("*")
-          .order("username"),
+      const adminData = check(adminResult);
+      const roles = check(roleResult);
+      const badgeData = check(badgeResult);
 
-        db.from("social_badges")
-          .select("*")
+      const allUsers = adminData.users || [];
 
-      ]);
+      const founder = allUsers.find(
+        u => u.email?.toLowerCase() === "admin@admin.com"
+      );
 
-      if (profiles.error) throw profiles.error;
-      if (result.error) throw result.error;
+      setFounderId(founder?.id || null);
 
-      const map = {};
+      const roleMap = {};
 
-      for (const item of result.data || []) {
-        map[item.user_id] = item;
+      for (const r of roles || []) {
+        roleMap[r.user_id] = r.role;
       }
 
-      setUsers(profiles.data || []);
-      setBadges(map);
+      const managers = allUsers
+        .map(u => ({
+          ...u,
+          role: roleMap[u.id] || null
+        }))
+        .filter(u =>
+          u.id === founder?.id ||
+          u.role === "admin" ||
+          u.role === "owner"
+        )
+        .sort((a, b) =>
+          Number(b.id === founder?.id) -
+          Number(a.id === founder?.id)
+        );
 
-    } catch (error) {
+      setUsers(managers);
 
-      setMessage(error.message);
+      const badgeMap = {};
 
+      for (const badge of badgeData || []) {
+        badgeMap[badge.user_id] = badge;
+      }
+
+      setBadges(badgeMap);
+
+    } catch (e) {
+      setMessage(e.message);
     } finally {
-
       setLoading(false);
-
     }
   }
 
@@ -68,39 +92,33 @@ export default function BadgeManager({ db, onClose }) {
     load();
   }, []);
 
-  async function saveBadge(userId, field) {
+  async function save(userId, field, value) {
+    if (userId === founderId) return;
 
     setBusy(true);
     setMessage("");
 
-    const old = badges[userId] || {
+    const current = badges[userId] || {
       founder_badge: false,
       admin_badge: false,
       blue_tick: false
     };
 
     const next = {
-      ...old,
-      user_id: userId,
-      [field]: !old[field]
+      ...current,
+      [field]: value
     };
 
     try {
+      check(await db.rpc("social_set_badge", {
+        p_user_id: userId,
+        p_founder: next.founder_badge,
+        p_admin: next.admin_badge,
+        p_blue: next.blue_tick
+      }));
 
-      const result = await db.rpc(
-        "social_set_badge",
-        {
-          p_user_id: userId,
-          p_founder: next.founder_badge,
-          p_admin: next.admin_badge,
-          p_blue: next.blue_tick
-        }
-      );
-
-      if (result.error) throw result.error;
-
-      setBadges(previous => ({
-        ...previous,
+      setBadges(old => ({
+        ...old,
         [userId]: next
       }));
 
@@ -110,52 +128,74 @@ export default function BadgeManager({ db, onClose }) {
 
       setMessage("Rozet başarıyla güncellendi.");
 
-    } catch (error) {
-
-      setMessage(error.message);
-
+    } catch (e) {
+      setMessage(e.message);
     } finally {
-
       setBusy(false);
-
     }
   }
 
-  const filtered = users.filter(user =>
+  async function removeAll(userId) {
+    if (userId === founderId) return;
 
-    [
-      user.username,
-      user.full_name
-    ]
-      .join(" ")
-      .toLocaleLowerCase("tr-TR")
-      .includes(
-        query.toLocaleLowerCase("tr-TR")
-      )
+    setBusy(true);
 
-  );
+    try {
+      check(await db.rpc("social_set_badge", {
+        p_user_id: userId,
+        p_founder: false,
+        p_admin: false,
+        p_blue: false
+      }));
+
+      setBadges(old => ({
+        ...old,
+        [userId]: {
+          founder_badge: false,
+          admin_badge: false,
+          blue_tick: false
+        }
+      }));
+
+      window.dispatchEvent(
+        new Event("social-badges-updated")
+      );
+
+      setMessage("Tüm rozetler kaldırıldı.");
+
+    } catch (e) {
+      setMessage(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   if (loading) {
-    return <p>Rozetler yükleniyor...</p>;
+    return <p>Yöneticiler yükleniyor...</p>;
   }
 
   if (!allowed) {
     return (
       <section className="card">
-        <h2>Rozet Yönetimi</h2>
-        <p>{message || "Bu alan sadece kurucuya özeldir."}</p>
+        <h2>Yönetici Ayarları</h2>
+        <p>{message || "Bu alan kurucuya özeldir."}</p>
         <button onClick={onClose}>Geri Dön</button>
       </section>
     );
   }
 
-  return (
+  const filtered = users.filter(u =>
+    [u.email, u.username, u.full_name]
+      .join(" ")
+      .toLocaleLowerCase("tr-TR")
+      .includes(query.toLocaleLowerCase("tr-TR"))
+  );
 
+  return (
     <section className="badge-manager">
 
       <div className="heading">
-
-        <h2>CAN SOCIAL ROZET YÖNETİMİ</h2>
+        <h2>⚙ Yönetici Ayarları</h2>
 
         <button
           className="ghost"
@@ -163,106 +203,125 @@ export default function BadgeManager({ db, onClose }) {
         >
           Geri Dön
         </button>
-
       </div>
 
       <p>
-        Kullanıcılara manuel olarak rozet ver
-        veya mevcut rozetlerini kaldır.
+        Atadığınız yöneticilerin rozetlerini
+        buradan yönetebilirsiniz.
       </p>
+
+      <div className="badge-stats">
+
+        <div>
+          <strong>{founderId ? 1 : 0}</strong>
+          <small>Ana Kurucu</small>
+        </div>
+
+        <div>
+          <strong>
+            {users.filter(
+              u => u.id !== founderId
+            ).length}
+          </strong>
+          <small>Yöneticiler</small>
+        </div>
+
+        <div>
+          <strong>
+            {users.filter(u =>
+              u.id === founderId ||
+              badges[u.id]?.blue_tick
+            ).length}
+          </strong>
+          <small>Mavi Tikli</small>
+        </div>
+
+      </div>
 
       <input
         value={query}
         onChange={e => setQuery(e.target.value)}
-        placeholder="Kullanıcı adı veya isim ara..."
+        placeholder="Yönetici ara..."
       />
+
+      <button
+        className="ghost"
+        onClick={load}
+        disabled={busy}
+        style={{ marginTop: 12 }}
+      >
+        ↻ Yönetici Listesini Yenile
+      </button>
 
       {message && (
         <p className="message">{message}</p>
       )}
 
-      <div className="badge-stats">
-
-        <div>
-          <strong>
-            {Object.values(badges)
-              .filter(b => b.founder_badge).length}
-          </strong>
-          <small>👑 Kurucu</small>
-        </div>
-
-        <div>
-          <strong>
-            {Object.values(badges)
-              .filter(b => b.admin_badge).length}
-          </strong>
-          <small>🛡️ Admin</small>
-        </div>
-
-        <div>
-          <strong>
-            {Object.values(badges)
-              .filter(b => b.blue_tick).length}
-          </strong>
-          <small>Mavi Tik</small>
-        </div>
-
-      </div>
-
       {filtered.map(user => {
 
+        const founder = user.id === founderId;
         const badge = badges[user.id] || {};
 
         return (
-
           <article
-            className="badge-user"
             key={user.id}
+            className={
+              founder
+                ? "badge-user founder-card"
+                : "badge-user"
+            }
           >
 
             <div className="badge-user-info">
 
               {user.avatar_url ? (
-
                 <img
                   src={user.avatar_url}
                   alt="Profil"
                 />
-
               ) : (
-
                 <div className="badge-avatar">
-                  👤
+                  {founder ? "👑" : "👤"}
                 </div>
-
               )}
 
-              <div>
+              <div className="grow">
 
                 <h3>
-                  {user.full_name || user.username}
+                  {user.full_name ||
+                   user.username ||
+                   user.email}
                 </h3>
 
-                <small>@{user.username}</small>
+                <small>{user.email}</small>
+
+                <p>@{user.username}</p>
 
                 <div className="badge-preview">
 
-                  {badge.founder_badge && (
+                  {(founder || badge.founder_badge) && (
                     <span className="role-badge founder-badge">
                       👑 KURUCU
                     </span>
                   )}
 
-                  {badge.admin_badge && (
+                  {!founder && badge.admin_badge && (
                     <span className="role-badge admin-badge">
-                      🛡️ ADMİN
+                      🛡 ADMİN
                     </span>
                   )}
 
-                  {badge.blue_tick && (
+                  {(founder || badge.blue_tick) && (
                     <span className="blue-preview">
                       ✓ MAVİ TİK
                     </span>
+                  )}
+
+                  {!founder &&
+                   !badge.founder_badge &&
+                   !badge.admin_badge &&
+                   !badge.blue_tick && (
+                    <small>Rozet verilmemiş</small>
                   )}
 
                 </div>
@@ -271,61 +330,88 @@ export default function BadgeManager({ db, onClose }) {
 
             </div>
 
-            <div className="badge-buttons">
+            {founder ? (
 
-              <button
-                disabled={busy}
-                className="give-founder"
-                onClick={() => saveBadge(
-                  user.id,
-                  "founder_badge"
-                )}
-              >
-                👑 {badge.founder_badge
-                  ? "Kurucu Rozetini Kaldır"
-                  : "Kurucu Rozeti Ver"}
-              </button>
+              <p className="founder-title">
+                👑 Ana kurucu hesabı.
+                Kurucu rozeti ve mavi tik otomatiktir.
+              </p>
 
-              <button
-                disabled={busy}
-                className="give-admin"
-                onClick={() => saveBadge(
-                  user.id,
-                  "admin_badge"
-                )}
-              >
-                🛡️ {badge.admin_badge
-                  ? "Admin Rozetini Kaldır"
-                  : "Admin Rozeti Ver"}
-              </button>
+            ) : (
 
-              <button
-                disabled={busy}
-                className="give-blue"
-                onClick={() => saveBadge(
-                  user.id,
-                  "blue_tick"
-                )}
-              >
-                ✓ {badge.blue_tick
-                  ? "Mavi Tiki Kaldır"
-                  : "Mavi Tik Ver"}
-              </button>
+              <>
 
-            </div>
+                <h3 style={{ marginTop: 20 }}>
+                  Rozet Seç
+                </h3>
+
+                <div className="badge-buttons">
+
+                  <button
+                    className="give-founder"
+                    disabled={busy}
+                    onClick={() => save(
+                      user.id,
+                      "founder_badge",
+                      !badge.founder_badge
+                    )}
+                  >
+                    👑 {badge.founder_badge
+                      ? "Kurucu Rozetini Kaldır"
+                      : "Kurucu Rozeti Ver"}
+                  </button>
+
+                  <button
+                    className="give-admin"
+                    disabled={busy}
+                    onClick={() => save(
+                      user.id,
+                      "admin_badge",
+                      !badge.admin_badge
+                    )}
+                  >
+                    🛡 {badge.admin_badge
+                      ? "Admin Rozetini Kaldır"
+                      : "Admin Rozeti Ver"}
+                  </button>
+
+                  <button
+                    className="give-blue"
+                    disabled={busy}
+                    onClick={() => save(
+                      user.id,
+                      "blue_tick",
+                      !badge.blue_tick
+                    )}
+                  >
+                    ✓ {badge.blue_tick
+                      ? "Mavi Tiki Kaldır"
+                      : "Mavi Tik Ver"}
+                  </button>
+
+                  <button
+                    className="ghost"
+                    disabled={busy}
+                    onClick={() => removeAll(user.id)}
+                  >
+                    Tüm Rozetleri Kaldır
+                  </button>
+
+                </div>
+
+              </>
+
+            )}
 
           </article>
-
         );
 
       })}
 
       {!filtered.length && (
-        <p>Kullanıcı bulunamadı.</p>
+        <p>Yönetici bulunamadı.</p>
       )}
 
     </section>
-
   );
-
 }
