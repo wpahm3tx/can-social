@@ -1,40 +1,38 @@
 
 import React, {
-  useEffect,
   useState,
+  useEffect,
   useRef
 } from "react";
 
-import {
-  createClient
-} from "@supabase/supabase-js";
+import { createClient } from "@supabase/supabase-js";
 
 const db = createClient(
   "https://ljxntffslaiktvowfrhy.supabase.co",
   "sb_publishable_ocK6GDjELMi0f6qD0NrpVQ_ZkkmURzf"
 );
 
-export default function Music({
-  onSelect,
-  onClose
-}) {
+export default function Music({ onSelect, onClose }) {
 
   const [songs, setSongs] = useState([]);
-  const [query, setQuery] = useState("");
-  const [tab, setTab] = useState("all");
-  const [loading, setLoading] = useState(true);
+  const [favorites, setFavorites] = useState([]);
+  const [user, setUser] = useState(null);
   const [admin, setAdmin] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [tab, setTab] = useState("all");
+  const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(null);
+  const [editing, setEditing] = useState(null);
   const [playing, setPlaying] = useState(null);
   const [start, setStart] = useState(0);
   const [duration, setDuration] = useState(30);
-  const [uploading, setUploading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [progress, setProgress] = useState("");
   const [youtube, setYoutube] = useState("");
   const [videoId, setVideoId] = useState("");
 
   const audioRef = useRef(null);
-  const endRef = useRef(null);
 
   function check(result) {
     if (result.error) throw result.error;
@@ -42,6 +40,7 @@ export default function Music({
   }
 
   function stop() {
+
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current = null;
@@ -50,72 +49,124 @@ export default function Music({
     setPlaying(null);
   }
 
+  async function signed(path) {
+
+    if (!path) return null;
+
+    const result = await db.storage
+      .from("music-library")
+      .createSignedUrl(path, 3600);
+
+    return result.data?.signedUrl || null;
+  }
+
   async function load() {
+
     setLoading(true);
 
     try {
-      const role = await db.rpc("social_is_admin");
 
-      setAdmin(role.data === true);
+      const account = check(
+        await db.auth.getUser()
+      ).user;
 
-      const rows = check(
-        await db.from("social_music")
-          .select("*")
-          .eq("published", true)
-          .order("created_at", {
-            ascending: false
-          })
+      setUser(account);
+
+      const isAdmin = check(
+        await db.rpc("social_is_admin")
       );
 
-      const result = await Promise.all(
-        rows.map(async song => {
+      setAdmin(isAdmin === true);
 
-          const audio = await db.storage
-            .from("music-library")
-            .createSignedUrl(
-              song.audio_path,
-              3600
-            );
+      let request = db
+        .from("social_music")
+        .select("*")
+        .order("plays", { ascending: false })
+        .order("created_at", {
+          ascending: false
+        });
 
-          let cover = null;
+      if (!isAdmin) {
+        request = request.eq("published", true);
+      }
 
-          if (song.cover_path) {
-            const image = await db.storage
-              .from("music-library")
-              .createSignedUrl(
-                song.cover_path,
-                3600
-              );
+      const rows = [];
 
-            cover = image.data?.signedUrl;
-          }
+      for (let offset = 0; ; offset += 500) {
 
-          return {
-            ...song,
-            audio: audio.data?.signedUrl,
-            cover
-          };
+        const page = check(
+          await request.range(
+            offset,
+            offset + 499
+          )
+        );
 
-        })
+        rows.push(...page);
+
+        if (page.length < 500) break;
+      }
+
+      const paths = [
+        ...new Set(
+          rows.map(s => s.cover_path)
+            .filter(Boolean)
+        )
+      ];
+
+      const covers = {};
+
+      for (let i = 0; i < paths.length; i += 100) {
+
+        const result = await db.storage
+          .from("music-library")
+          .createSignedUrls(
+            paths.slice(i, i + 100),
+            3600
+          );
+
+        for (const item of result.data || []) {
+          covers[item.path] = item.signedUrl;
+        }
+
+      }
+
+      setSongs(rows.map(song => ({
+        ...song,
+        cover: covers[song.cover_path] || null
+      })));
+
+      const fav = check(
+        await db
+          .from("social_music_favorites")
+          .select("music_id")
+          .eq("user_id", account.id)
       );
 
-      setSongs(result);
+      setFavorites(
+        fav.map(f => f.music_id)
+      );
 
-    } catch (e) {
-      setNotice(e.message);
+    } catch (error) {
+
+      setNotice(
+        error.message || "Müzik yüklenemedi."
+      );
+
     } finally {
+
       setLoading(false);
     }
   }
 
   useEffect(() => {
+
     load();
 
     return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-      }
+      audioRef.current?.pause();
+      audioRef.current = null;
     };
+
   }, []);
 
   async function play(
@@ -131,52 +182,117 @@ export default function Music({
 
     stop();
 
-    if (!song.audio) {
-      setNotice("Ses dosyası bulunamadı.");
-      return;
-    }
-
     try {
-      const audio = new Audio(song.audio);
+
+      const url = await signed(song.audio_path);
+
+      if (!url) {
+        throw new Error("Ses dosyası bulunamadı.");
+      }
+
+      const audio = new Audio(url);
 
       audioRef.current = audio;
 
-      endRef.current = offset + length;
+      audio.preload = "auto";
 
-      audio.onloadedmetadata = () => {
-        audio.currentTime = offset;
-      };
+      await new Promise((resolve,reject) => {
+
+        audio.onloadedmetadata = resolve;
+
+        audio.onerror = () => reject(
+          new Error("Ses dosyası açılamadı.")
+        );
+
+      });
+
+      if (audioRef.current !== audio) return;
+
+      audio.currentTime = offset;
 
       audio.ontimeupdate = () => {
+
         if (
-          audio.currentTime >= endRef.current
+          audio.currentTime >= offset + length
         ) {
-          stop();
+          if (audioRef.current === audio) stop();
         }
+
       };
 
-      audio.onended = stop;
+      audio.onended = () => {
+        if (audioRef.current === audio) stop();
+      };
 
       await audio.play();
 
       setPlaying(song.id);
 
-    } catch {
-      setNotice("Müzik oynatılamadı.");
+    } catch (e) {
+
+      stop();
+
+      setNotice(e.message);
+    }
+  }
+
+  async function favorite(song) {
+
+    try {
+
+      if (favorites.includes(song.id)) {
+
+        check(await db
+          .from("social_music_favorites")
+          .delete()
+          .eq("user_id", user.id)
+          .eq("music_id", song.id)
+        );
+
+        setFavorites(old =>
+          old.filter(id => id !== song.id)
+        );
+
+      } else {
+
+        check(await db
+          .from("social_music_favorites")
+          .insert({
+            user_id: user.id,
+            music_id: song.id
+          })
+        );
+
+        setFavorites(old => [
+          ...old,
+          song.id
+        ]);
+
+      }
+
+    } catch (e) {
+      setNotice(e.message);
     }
   }
 
   function choose(song) {
+
     stop();
+
+    if (!song.duration || song.duration < 1) {
+      setNotice("Bu şarkının süresi tanımlanmamış.");
+      return;
+    }
+
     setSelected(song);
     setStart(0);
-
     setDuration(
-      Math.min(30, song.duration || 30)
+      Math.min(30,song.duration)
     );
   }
 
   function confirmMusic() {
+
     if (!selected) return;
 
     stop();
@@ -189,51 +305,102 @@ export default function Music({
       start,
       duration
     });
+
+    setSelected(null);
   }
 
-  async function uploadSong(e) {
-    e.preventDefault();
+  async function getDuration(file) {
 
-    const form = e.currentTarget;
-    const data = new FormData(form);
+    const url = URL.createObjectURL(file);
 
-    const audio = data.get("audio");
-    const cover = data.get("cover");
+    const audio = new Audio();
 
-    setUploading(true);
-    setNotice("");
+    try {
+
+      return await new Promise(
+        (resolve,reject) => {
+
+          const timer = setTimeout(() => {
+            reject(
+              new Error("Müzik süresi okunamadı.")
+            );
+          }, 15000);
+
+          audio.onloadedmetadata = () => {
+
+            clearTimeout(timer);
+
+            const seconds = Math.floor(
+              audio.duration
+            );
+
+            if (
+              !Number.isFinite(seconds) ||
+              seconds < 1
+            ) {
+              reject(
+                new Error("Geçersiz müzik süresi.")
+              );
+            } else {
+              resolve(seconds);
+            }
+          };
+
+          audio.onerror = () => {
+
+            clearTimeout(timer);
+
+            reject(
+              new Error("MP3 okunamadı.")
+            );
+          };
+
+          audio.src = url;
+
+        }
+      );
+
+    } finally {
+
+      audio.removeAttribute("src");
+
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  async function addSong(
+    file,
+    metadata,
+    cover = null
+  ) {
+
+    if (!file?.size) {
+      throw new Error("MP3 dosyası seç.");
+    }
+
+    if (
+      !file.name.toLowerCase().endsWith(".mp3")
+      || file.size > 20971520
+    ) {
+      throw new Error(
+        "En fazla 20 MB MP3 yüklenebilir."
+      );
+    }
+
+    const seconds = await getDuration(file);
+    const id = crypto.randomUUID();
+
+    const audioPath = "songs/" + id + ".mp3";
+
+    let coverPath = null;
 
     const uploaded = [];
 
     try {
 
-      if (!audio?.size) {
-        throw new Error("MP3 dosyası seç.");
-      }
-
-      if (audio.size > 20 * 1024 * 1024) {
-        throw new Error(
-          "Müzik en fazla 20 MB olabilir."
-        );
-      }
-
-      if (
-        !["audio/mpeg", "audio/mp3"]
-          .includes(audio.type)
-      ) {
-        throw new Error("MP3 dosyası seç.");
-      }
-
-      const songId = crypto.randomUUID();
-
-      const audioPath =
-        "songs/" + songId + ".mp3";
-
-      let coverPath = null;
-
       check(await db.storage
         .from("music-library")
-        .upload(audioPath, audio, {
+        .upload(audioPath,file,{
           contentType: "audio/mpeg"
         })
       );
@@ -242,25 +409,28 @@ export default function Music({
 
       if (cover?.size) {
 
-        const types = {
+        const extensions = {
           "image/jpeg": "jpg",
           "image/png": "png",
           "image/webp": "webp"
         };
 
-        if (!types[cover.type]) {
+        if (
+          !extensions[cover.type] ||
+          cover.size > 5242880
+        ) {
           throw new Error(
             "Geçersiz albüm kapağı."
           );
         }
 
         coverPath =
-          "covers/" + songId + "." +
-          types[cover.type];
+          "covers/" + id + "." +
+          extensions[cover.type];
 
         check(await db.storage
           .from("music-library")
-          .upload(coverPath, cover, {
+          .upload(coverPath,cover,{
             contentType: cover.type
           })
         );
@@ -268,104 +438,290 @@ export default function Music({
         uploaded.push(coverPath);
       }
 
-      const objectUrl =
-        URL.createObjectURL(audio);
-
-      let seconds = 0;
-
-      try {
-        seconds = await new Promise(
-          (resolve, reject) => {
-
-            const player =
-              new Audio(objectUrl);
-
-            player.onloadedmetadata = () => {
-              resolve(
-                Math.floor(player.duration)
-              );
-            };
-
-            player.onerror = reject;
-          }
-        );
-      } finally {
-        URL.revokeObjectURL(objectUrl);
-      }
-
       check(await db
         .from("social_music")
         .insert({
-          id: songId,
+          id,
+          title: metadata.title,
+          artist: metadata.artist,
+          album: metadata.album || "",
+          category: metadata.category || "Pop",
+          language: metadata.language || "global",
+          trending: metadata.trending || false,
+          duration: seconds,
+          audio_path: audioPath,
+          cover_path: coverPath,
+          published: true
+        })
+      );
+
+    } catch (e) {
+
+      if (uploaded.length) {
+
+        await db.storage
+          .from("music-library")
+          .remove(uploaded);
+
+      }
+
+      throw e;
+    }
+  }
+
+  async function uploadSingle(e) {
+
+    e.preventDefault();
+
+    const form = e.currentTarget;
+    const data = new FormData(form);
+
+    setBusy(true);
+    setNotice("");
+
+    try {
+
+      await addSong(
+        data.get("audio"),
+        {
           title: data.get("title").trim(),
           artist: data.get("artist").trim(),
           album: data.get("album"),
           category: data.get("category"),
           language: data.get("language"),
-          duration: seconds,
-          audio_path: audioPath,
-          cover_path: coverPath,
-          trending:
-            data.get("trending") === "on",
-          published: true
-        })
+          trending: data.get("trending") === "on"
+        },
+        data.get("cover")
       );
-
-      uploaded.length = 0;
 
       form.reset();
 
-      setNotice("Müzik kütüphaneye eklendi.");
+      setNotice("Müzik yayınlandı.");
 
       await load();
 
-      setTab("all");
+    } catch (e) {
+
+      setNotice(e.message);
+
+    } finally {
+
+      setBusy(false);
+    }
+  }
+
+  async function bulkUpload(e) {
+
+    e.preventDefault();
+
+    const form = e.currentTarget;
+    const data = new FormData(form);
+
+    const files = data
+      .getAll("files")
+      .filter(f => f.size);
+
+    const language = data.get("language");
+
+    let success = 0;
+
+    const errors = [];
+
+    setBusy(true);
+
+    setNotice("");
+
+    for (let i = 0; i < files.length; i++) {
+
+      const file = files[i];
+
+      setProgress(
+        (i + 1) + " / " + files.length +
+        " — " + file.name
+      );
+
+      const name = file.name.replace(
+        /\.mp3$/i,""
+      );
+
+      const parts = name.split(" - ");
+
+      const artist = parts.length > 1
+        ? parts.shift()
+        : "Bilinmeyen sanatçı";
+
+      const title = parts.join(" - ");
+
+      try {
+
+        await addSong(file,{
+          title,
+          artist,
+          language,
+          category: "Diğer"
+        });
+
+        success++;
+
+      } catch (e) {
+
+        errors.push(
+          file.name + ": " + e.message
+        );
+      }
+
+    }
+
+    setNotice(
+      success + " şarkı eklendi. " +
+      errors.join(" | ")
+    );
+
+    setProgress("");
+
+    form.reset();
+
+    await load();
+
+    setBusy(false);
+  }
+
+  async function updateSong(e) {
+
+    e.preventDefault();
+
+    setBusy(true);
+
+    try {
+
+      check(await db.from("social_music")
+        .update({
+          title: editing.title.trim(),
+          artist: editing.artist.trim(),
+          album: editing.album || "",
+          category: editing.category,
+          language: editing.language,
+          trending: editing.trending
+        })
+        .eq("id",editing.id)
+      );
+
+      setEditing(null);
+
+      setNotice("Müzik güncellendi.");
+
+      await load();
 
     } catch (e) {
 
-      if (uploaded.length) {
-        await db.storage
-          .from("music-library")
-          .remove(uploaded);
-      }
+      setNotice(e.message);
+
+    } finally {
+
+      setBusy(false);
+    }
+  }
+
+  async function togglePublished(song) {
+
+    try {
+
+      check(await db.from("social_music")
+        .update({
+          published: !song.published
+        })
+        .eq("id",song.id)
+      );
+
+      await load();
+
+    } catch (e) {
+
+      setNotice(e.message);
+    }
+  }
+
+  async function deleteSong(song) {
+
+    if (!confirm(
+      song.title + " tamamen silinsin mi?"
+    )) return;
+
+    setBusy(true);
+
+    try {
+
+      check(await db.from("social_music")
+        .delete()
+        .eq("id",song.id)
+      );
+
+      const paths = [
+        song.audio_path,
+        song.cover_path
+      ].filter(Boolean);
+
+      check(await db.storage
+        .from("music-library")
+        .remove(paths)
+      );
+
+      setNotice("Müzik silindi.");
+
+      await load();
+
+    } catch (e) {
 
       setNotice(
-        e.message || "Yükleme başarısız."
+        "Silme hatası: " + e.message
       );
 
     } finally {
-      setUploading(false);
+
+      setBusy(false);
     }
   }
 
   function youtubeId(value) {
+
     try {
-      const u = new URL(value);
+
+      const url = new URL(value);
+
       let id = "";
 
-      if (u.hostname === "youtu.be") {
-        id = u.pathname.split("/")[1];
+      if (url.hostname === "youtu.be") {
+
+        id = url.pathname.split("/")[1];
+
       } else if ([
         "youtube.com",
         "www.youtube.com",
         "music.youtube.com",
         "m.youtube.com"
-      ].includes(u.hostname)) {
-        id = u.searchParams.get("v") ||
-          u.pathname.match(
+      ].includes(url.hostname)) {
+
+        id = url.searchParams.get("v") ||
+          url.pathname.match(
             /^\/(?:shorts|embed)\/([^/]+)/
           )?.[1];
+
       }
 
       return /^[A-Za-z0-9_-]{11}$/
         .test(id || "") ? id : "";
 
     } catch {
+
       return "";
     }
   }
 
   const filtered = songs.filter(song => {
+
+    if (!song.published && tab !== "manage") {
+      return false;
+    }
 
     const text = [
       song.title,
@@ -380,34 +736,57 @@ export default function Music({
 
     return match && (
       tab === "all" ||
-      tab === song.language ||
-      (tab === "trending" && song.trending)
+      tab === "manage" ||
+      song.language === tab ||
+      (
+        tab === "trending" &&
+        (song.trending || song.plays > 0)
+      ) ||
+      (
+        tab === "favorites" &&
+        favorites.includes(song.id)
+      )
     );
   });
 
   return (
+
     <section className="card music-library">
 
       <div className="heading">
+
         <h2>♫ CAN SOCIAL MUSIC</h2>
 
         {onClose && (
-          <button onClick={onClose}>×</button>
+          <button onClick={() => {
+            stop();
+            onClose();
+          }}>
+            ×
+          </button>
         )}
+
       </div>
+
+      <p>
+        Türkçe ve Global Müzik Kütüphanesi
+      </p>
 
       <div className="categories">
 
         {[
-          ["all", "Senin İçin"],
-          ["turkish", "🇹🇷 Türkçe"],
-          ["global", "🌍 Global"],
-          ["trending", "🔥 Trendler"],
-          ["youtube", "YouTube"],
-          ...(admin
-            ? [["upload", "Müzik Yönetimi"]]
-            : [])
-        ].map(([id, label]) => (
+          ["all","Senin İçin"],
+          ["turkish","🇹🇷 Türkçe"],
+          ["global","🌍 Global"],
+          ["trending","🔥 Trendler"],
+          ["favorites","♥ Favoriler"],
+          ["youtube","YouTube"],
+          ...(admin ? [
+            ["upload","Müzik Ekle"],
+            ["bulk","Toplu Aktarım"],
+            ["manage","Müzik Yönetimi"]
+          ] : [])
+        ].map(([id,label]) => (
 
           <button
             key={id}
@@ -415,10 +794,14 @@ export default function Music({
               tab === id ? "" : "ghost"
             }
             onClick={() => {
+
               stop();
-              setSelected(null);
-              setQuery("");
+
               setTab(id);
+              setQuery("");
+              setSelected(null);
+              setEditing(null);
+
             }}
           >
             {label}
@@ -432,34 +815,43 @@ export default function Music({
         <p className="message">{notice}</p>
       )}
 
-      {!["youtube","upload"].includes(tab) && (
+      {progress && <p>{progress}</p>}
+
+      {!["youtube","upload","bulk"].includes(tab) && (
+
         <>
 
           <input
-            placeholder="Şarkı veya sanatçı ara..."
             value={query}
+            placeholder="Şarkı veya sanatçı ara..."
             onChange={e =>
               setQuery(e.target.value)
             }
           />
 
-          <h3>Hazır Müzikler</h3>
+          {loading && <p>Yükleniyor...</p>}
 
-          {loading && (
-            <p>Müzikler yükleniyor...</p>
-          )}
+          <h3>
+            {filtered.length} Müzik
+          </h3>
 
           {filtered.map(song => (
 
             <div className="song" key={song.id}>
 
               {song.cover ? (
+
                 <img
                   src={song.cover}
                   alt="Albüm kapağı"
                 />
+
               ) : (
-                <div className="song-cover">♫</div>
+
+                <div className="song-cover">
+                  ♫
+                </div>
+
               )}
 
               <div className="grow">
@@ -470,105 +862,185 @@ export default function Music({
 
                 <small>{song.album}</small>
 
+                <small>
+                  {song.plays || 0} kullanım
+                </small>
+
               </div>
 
               <button
                 className="ghost"
                 onClick={() => play(song)}
               >
-                {playing === song.id
-                  ? "■" : "▶"}
+                {playing === song.id ? "■" : "▶"}
               </button>
 
-              <button onClick={() => choose(song)}>
-                ＋
-              </button>
+              {tab !== "manage" && (
+
+                <>
+
+                  <button
+                    className="ghost"
+                    onClick={() => favorite(song)}
+                  >
+                    {favorites.includes(song.id)
+                      ? "♥" : "♡"}
+                  </button>
+
+                  {onSelect && (
+                    <button onClick={() => choose(song)}>
+                      ＋
+                    </button>
+                  )}
+
+                </>
+
+              )}
+
+              {admin && tab === "manage" && (
+
+                <div className="actions">
+
+                  <button
+                    disabled={busy}
+                    onClick={() => setEditing({...song})}
+                  >
+                    Düzenle
+                  </button>
+
+                  <button
+                    disabled={busy}
+                    onClick={() =>
+                      togglePublished(song)
+                    }
+                  >
+                    {song.published
+                      ? "Gizle" : "Yayınla"}
+                  </button>
+
+                  <button
+                    disabled={busy}
+                    onClick={() => deleteSong(song)}
+                  >
+                    Sil
+                  </button>
+
+                </div>
+
+              )}
 
             </div>
 
           ))}
 
           {!loading && !filtered.length && (
-            <p>
-              Bu kategoride henüz müzik yok.
-            </p>
+
+            <p>Bu bölümde henüz müzik yok.</p>
+
           )}
 
         </>
+
       )}
 
       {selected && (
 
-        <div className="card">
+        <div className="overlay">
 
-          <h3>{selected.title}</h3>
+          <div className="modal card">
 
-          <p>{selected.artist}</p>
+            <div className="heading">
 
-          <label>Müzik Süresi</label>
+              <h2>Müziği Ayarla</h2>
 
-          <div className="categories">
-
-            {[15,30,60].filter(n =>
-              n <= (selected.duration || 30)
-            ).map(n => (
-
-              <button
-                key={n}
-                className={
-                  duration === n
-                    ? "" : "ghost"
-                }
-                onClick={() => {
-                  stop();
-                  setDuration(n);
-                  setStart(0);
-                }}
-              >
-                {n} saniye
+              <button onClick={() => {
+                stop();
+                setSelected(null);
+              }}>
+                ×
               </button>
 
-            ))}
+            </div>
 
-          </div>
+            <h3>{selected.title}</h3>
 
-          <label>
-            Başlangıç: {start}. saniye
-          </label>
+            <p>{selected.artist}</p>
 
-          <input
-            type="range"
-            min="0"
-            max={Math.max(
-              0,
-              selected.duration - duration
-            )}
-            value={start}
-            onChange={e => {
-              stop();
-              setStart(Number(e.target.value));
-            }}
-          />
+            <div className="categories">
 
-          <p>
-            {start} – {start + duration} saniye
-          </p>
+              {[15,30,60].filter(n =>
+                n <= selected.duration
+              ).map(n => (
 
-          <div className="actions">
+                <button
+                  key={n}
+                  className={
+                    duration === n ? "" : "ghost"
+                  }
+                  onClick={() => {
+                    stop();
+                    setDuration(n);
+                    setStart(0);
+                  }}
+                >
+                  {n} saniye
+                </button>
+
+              ))}
+
+            </div>
+
+            <div className="music-wave">
+
+              {Array.from({length:60},(_,i) => (
+
+                <span
+                  key={i}
+                  style={{
+                    height:
+                      10 + Math.abs(
+                        Math.sin(i * 2.1)
+                      ) * 50,
+                    background:
+                      i / 60 * selected.duration >= start &&
+                      i / 60 * selected.duration < start + duration
+                        ? "#ff173b"
+                        : "#555"
+                  }}
+                />
+
+              ))}
+
+            </div>
+
+            <input
+              type="range"
+              min="0"
+              max={Math.max(
+                0,selected.duration-duration
+              )}
+              value={start}
+              onChange={e => {
+                stop();
+                setStart(Number(e.target.value));
+              }}
+            />
+
+            <p>
+              {start} – {start + duration} saniye
+            </p>
 
             <button
               className="ghost"
               onClick={() =>
-                play(selected, start, duration)
+                play(selected,start,duration)
               }
             >
-              {playing === selected.id
-                ? "Durdur"
-                : "Önizle"}
+              Önizle / Durdur
             </button>
 
             <button onClick={confirmMusic}>
-              Müziği Ekle
+              Müziği Paylaşıma Ekle
             </button>
 
           </div>
@@ -577,28 +1049,20 @@ export default function Music({
 
       )}
 
-      {tab === "upload" && admin && (
+      {admin && tab === "upload" && (
 
-        <form onSubmit={uploadSong}>
+        <form onSubmit={uploadSingle}>
 
-          <h3>Kütüphaneye Müzik Ekle</h3>
+          <h3>Yeni Müzik</h3>
 
-          <input
-            name="title"
-            placeholder="Şarkı adı"
-            required
-          />
+          <input name="title"
+            placeholder="Şarkı adı" required />
 
-          <input
-            name="artist"
-            placeholder="Sanatçı"
-            required
-          />
+          <input name="artist"
+            placeholder="Sanatçı" required />
 
-          <input
-            name="album"
-            placeholder="Albüm"
-          />
+          <input name="album"
+            placeholder="Albüm" />
 
           <select name="language">
             <option value="turkish">Türkçe</option>
@@ -606,18 +1070,16 @@ export default function Music({
           </select>
 
           <select name="category">
+
             {[
-              "Pop",
-              "Rap",
-              "Arabesk",
-              "Rock",
-              "Türkü",
-              "Elektronik",
-              "Duygusal",
-              "Diğer"
+              "Pop","Rap","Arabesk",
+              "Rock","Türkü","Elektronik","Diğer"
             ].map(c => (
+
               <option key={c}>{c}</option>
+
             ))}
+
           </select>
 
           <label>MP3 dosyası</label>
@@ -625,7 +1087,7 @@ export default function Music({
           <input
             type="file"
             name="audio"
-            accept=".mp3,audio/mpeg"
+            accept=".mp3"
             required
           />
 
@@ -638,17 +1100,125 @@ export default function Music({
           />
 
           <label>
+
             Trendlerde göster
+
             <input
               type="checkbox"
               name="trending"
             />
+
           </label>
 
-          <button disabled={uploading}>
-            {uploading
-              ? "Yükleniyor..."
-              : "Müziği Yayınla"}
+          <button disabled={busy}>
+            {busy ? "Yükleniyor..." : "Müziği Yayınla"}
+          </button>
+
+        </form>
+
+      )}
+
+      {admin && tab === "bulk" && (
+
+        <form onSubmit={bulkUpload}>
+
+          <h3>Toplu Müzik Aktarımı</h3>
+
+          <p>
+            Aynı anda birden fazla MP3 seçebilirsin.
+          </p>
+
+          <p>
+            Dosya isimleri Sanatçı - Şarkı.mp3
+            şeklinde olmalıdır.
+          </p>
+
+          <select name="language">
+            <option value="turkish">Türkçe</option>
+            <option value="global">Global</option>
+          </select>
+
+          <input
+            type="file"
+            name="files"
+            accept=".mp3"
+            multiple
+            required
+          />
+
+          <button disabled={busy}>
+            {busy ? "Aktarılıyor..." : "Tümünü Aktar"}
+          </button>
+
+        </form>
+
+      )}
+
+      {editing && (
+
+        <form className="card" onSubmit={updateSong}>
+
+          <h3>Müzik Düzenle</h3>
+
+          {[
+            ["title","Şarkı"],
+            ["artist","Sanatçı"],
+            ["album","Albüm"],
+            ["category","Kategori"]
+          ].map(([key,label]) => (
+
+            <label key={key}>
+
+              {label}
+
+              <input
+                value={editing[key] || ""}
+                onChange={e => setEditing(old => ({
+                  ...old,
+                  [key]: e.target.value
+                }))}
+              />
+
+            </label>
+
+          ))}
+
+          <select
+            value={editing.language}
+            onChange={e => setEditing(old => ({
+              ...old,
+              language: e.target.value
+            }))}
+          >
+
+            <option value="turkish">Türkçe</option>
+            <option value="global">Global</option>
+
+          </select>
+
+          <label>
+
+            Trendlerde göster
+
+            <input
+              type="checkbox"
+              checked={editing.trending === true}
+              onChange={e => setEditing(old => ({
+                ...old,
+                trending: e.target.checked
+              }))}
+            />
+
+          </label>
+
+          <button disabled={busy}>Kaydet</button>
+
+          <button
+            type="button"
+            className="ghost"
+            onClick={() => setEditing(null)}
+          >
+            İptal
           </button>
 
         </form>
@@ -662,25 +1232,21 @@ export default function Music({
           <input
             placeholder="Şarkı veya sanatçı ara..."
             value={query}
-            onChange={e =>
-              setQuery(e.target.value)
-            }
+            onChange={e => setQuery(e.target.value)}
           />
 
-          <button onClick={() =>
-            window.open(
-              "https://www.youtube.com/results?search_query=" +
-              encodeURIComponent(query || "music"),
-              "_blank",
-              "noopener,noreferrer"
-            )
-          }>
+          <button onClick={() => window.open(
+            "https://www.youtube.com/results?search_query=" +
+            encodeURIComponent(query || "music"),
+            "_blank",
+            "noopener,noreferrer"
+          )}>
             YouTube'da Ara
           </button>
 
           <input
-            placeholder="YouTube bağlantısı"
             value={youtube}
+            placeholder="YouTube bağlantısı"
             onChange={e => {
               setYoutube(e.target.value);
               setVideoId("");
@@ -688,15 +1254,15 @@ export default function Music({
           />
 
           <button onClick={() => {
+
             const id = youtubeId(youtube);
 
             if (id) {
               setVideoId(id);
             } else {
-              setNotice(
-                "Geçerli video bağlantısı gir."
-              );
+              setNotice("Geçersiz YouTube bağlantısı.");
             }
+
           }}>
             Videoyu Göster
           </button>
@@ -734,5 +1300,6 @@ export default function Music({
       )}
 
     </section>
+
   );
 }
