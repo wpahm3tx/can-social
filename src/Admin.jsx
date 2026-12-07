@@ -1,5 +1,10 @@
 
-import React, { useState, useEffect } from "react";
+import React, {
+  useState,
+  useEffect
+} from "react";
+
+import RoleBadge from "./RoleBadge.jsx";
 
 export default function Admin({ db, close }) {
   const [data, setData] = useState(null);
@@ -9,6 +14,8 @@ export default function Admin({ db, close }) {
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(null);
   const [announcement, setAnnouncement] = useState("");
+  const [myRole, setMyRole] = useState(null);
+  const [myId, setMyId] = useState(null);
 
   function check(result) {
     if (result.error) throw result.error;
@@ -17,9 +24,34 @@ export default function Admin({ db, close }) {
 
   async function load() {
     try {
-      setData(check(
+      const account = check(await db.auth.getUser()).user;
+
+      const roles = check(
+        await db.rpc("social_public_roles")
+      );
+
+      setMyId(account.id);
+
+      setMyRole(
+        roles.find(r => r.user_id === account.id)?.role || null
+      );
+
+      const result = check(
         await db.rpc("social_admin_data")
-      ));
+      );
+
+      setData({
+        ...result,
+
+        users: (result.users || []).map(u => ({
+          ...u,
+
+          role: roles.find(r =>
+            r.user_id === u.id
+          )?.role || null
+        }))
+      });
+
     } catch (e) {
       setMessage(e.message);
     }
@@ -54,12 +86,21 @@ export default function Admin({ db, close }) {
     }
   }
 
-  async function ban(user) {
-    if (user.role === "owner") return;
+  function protectedUser(user) {
+    return (
+      user.role === "owner" ||
+      user.id === myId ||
+      (user.role === "admin" && myRole !== "owner")
+    );
+  }
 
-    if (!user.banned && !window.confirm(
-      user.email + " hesabı yasaklansın mı?"
-    )) return;
+  async function ban(user) {
+    if (protectedUser(user)) return;
+
+    if (!user.banned &&
+        !confirm(user.email + " yasaklansın mı?")) {
+      return;
+    }
 
     await action(
       user.banned ? "unban" : "ban",
@@ -68,11 +109,10 @@ export default function Admin({ db, close }) {
   }
 
   async function deleteUser(user) {
-    if (user.role === "owner") return;
+    if (protectedUser(user)) return;
 
-    if (!window.confirm(
-      user.email +
-      " hesabı ve kişisel medya dosyaları kalıcı olarak silinsin mi?"
+    if (!confirm(
+      user.email + " hesabı kalıcı olarak silinsin mi?"
     )) return;
 
     setBusy(true);
@@ -81,10 +121,11 @@ export default function Admin({ db, close }) {
     try {
       await rpc("ban", user.id);
 
-      const files = check(await db.rpc(
-        "social_user_files",
-        { target_id: user.id }
-      ));
+      const files = check(
+        await db.rpc("social_user_files", {
+          target_id: user.id
+        })
+      );
 
       for (const bucket of ["avatars", "social-media"]) {
         const paths = files
@@ -94,7 +135,8 @@ export default function Admin({ db, close }) {
         for (let i = 0; i < paths.length; i += 100) {
           check(await db.storage
             .from(bucket)
-            .remove(paths.slice(i, i + 100)));
+            .remove(paths.slice(i, i + 100))
+          );
         }
       }
 
@@ -103,9 +145,7 @@ export default function Admin({ db, close }) {
       setMessage("Kullanıcı hesabı silindi.");
 
     } catch (e) {
-      setMessage(
-        "Silme işlemi tamamlanamadı: " + e.message
-      );
+      setMessage("Silme hatası: " + e.message);
     } finally {
       await load();
       setBusy(false);
@@ -113,9 +153,9 @@ export default function Admin({ db, close }) {
   }
 
   async function deletePost(post) {
-    if (!window.confirm(
-      "Bu içerik kalıcı olarak silinsin mi?"
-    )) return;
+    if (!confirm("İçerik kalıcı olarak silinsin mi?")) {
+      return;
+    }
 
     setBusy(true);
     setMessage("");
@@ -123,18 +163,20 @@ export default function Admin({ db, close }) {
     try {
       await rpc("delete_post", post.id);
 
-      const files = [
+      const paths = [
         post.media_path,
         post.music_path
       ].filter(Boolean);
 
-      if (files.length) {
+      if (paths.length) {
         check(await db.storage
           .from("social-media")
-          .remove([...new Set(files)]));
+          .remove([...new Set(paths)])
+        );
       }
 
       setMessage("İçerik silindi.");
+
     } catch (e) {
       setMessage(e.message);
     } finally {
@@ -143,40 +185,11 @@ export default function Admin({ db, close }) {
     }
   }
 
-  function Badge({ verified }) {
-    if (!verified) return null;
-
-    return (
-      <svg
-        width="19"
-        height="19"
-        viewBox="0 0 24 24"
-        style={{
-          verticalAlign: "middle",
-          marginLeft: 5
-        }}
-        aria-label="Doğrulanmış hesap"
-      >
-        <path
-          fill="#3897E9"
-          d="M12 0L15 3L19 2L20 6L24 9L22 12L24 16L20 19L19 23L15 22L12 24L9 22L5 23L4 19L0 16L2 12L0 9L4 6L5 2L9 3Z"
-        />
-        <path
-          d="M6 12L10 16L18 8"
-          stroke="white"
-          strokeWidth="2.8"
-          fill="none"
-          strokeLinejoin="round"
-        />
-      </svg>
-    );
-  }
-
   if (!data) {
     return (
       <section className="admin">
         <h2>CAN SOCIAL ADMIN</h2>
-        <p>{message || "Veriler yükleniyor..."}</p>
+        <p>{message || "Yükleniyor..."}</p>
         <button onClick={load}>Tekrar Dene</button>
         <button onClick={close}>Siteye Dön</button>
       </section>
@@ -208,43 +221,59 @@ export default function Admin({ db, close }) {
 
   return (
     <section className="admin">
+
       <div className="adminhead">
-        <h2>CAN SOCIAL • V4 ADMIN</h2>
+
+        <div>
+          <h2>CAN SOCIAL V5.2 ADMIN</h2>
+
+          <RoleBadge
+            role={myRole}
+            verified={myRole === "owner"}
+          />
+        </div>
+
         <button onClick={close}>Siteye Dön</button>
+
       </div>
 
-      {message && (
-        <p className="message" role="status">
-          {message}
-        </p>
-      )}
+      {message && <p className="message">{message}</p>}
 
       <div className="stats">
+
         {[
           ["Kullanıcı", users.length],
+          ["Kurucu", users.filter(u => u.role === "owner").length],
+          ["Admin", users.filter(u => u.role === "admin").length],
           ["Yasaklı", users.filter(u => u.banned).length],
-          ["Mavi Tik", users.filter(u => u.verified).length],
+          ["Mavi Tik", users.filter(u =>
+            u.verified || u.role === "owner"
+          ).length],
           ["Gönderiler", posts.filter(p =>
-            !p.kind || p.kind === "post").length],
-          ["Reels", posts.filter(p =>
-            p.kind === "reel").length],
+            !p.kind || p.kind === "post"
+          ).length],
+          ["Reels", posts.filter(p => p.kind === "reel").length],
           ["Hikâyeler", posts.filter(p =>
             p.kind === "story" &&
-            new Date(p.expires_at) > new Date()).length]
-        ].map(([title, number]) => (
-          <div key={title}>
-            <b>{number}</b>
-            <p>{title}</p>
+            new Date(p.expires_at) > new Date()
+          ).length]
+        ].map(([label, value]) => (
+
+          <div key={label}>
+            <b>{value}</b>
+            <p>{label}</p>
           </div>
+
         ))}
+
       </div>
 
       <nav>
-        {tabs.map(([key, label]) => (
+        {tabs.map(([id, label]) => (
           <button
-            key={key}
-            className={tab === key ? "" : "ghost"}
-            onClick={() => setTab(key)}
+            key={id}
+            className={tab === id ? "" : "ghost"}
+            onClick={() => setTab(id)}
           >
             {label}
           </button>
@@ -254,81 +283,124 @@ export default function Admin({ db, close }) {
       {tab === "users" && (
         <>
           <input
-            placeholder="İsim, kullanıcı adı veya e-posta ara..."
+            placeholder="Kullanıcı ara..."
             value={query}
             onChange={e => setQuery(e.target.value)}
           />
 
           {filtered.map(u => (
-            <article key={u.id}>
-              <h3>
-                {u.full_name || u.email}
-                <Badge verified={u.verified} />
-              </h3>
+
+            <article
+              key={u.id}
+              className={
+                u.role === "owner" ? "founder-card" :
+                u.role === "admin" ? "admin-user-card" : ""
+              }
+            >
+
+              <div className="account-name">
+
+                <h3>{u.full_name || u.email}</h3>
+
+                <RoleBadge
+                  role={u.role}
+                  verified={u.verified}
+                />
+
+              </div>
 
               <p>@{u.username || "profil-yok"}</p>
               <p>{u.email}</p>
 
               <p>
-                Yetki: {u.role || "Üye"} ·
-                {u.banned ? " YASAKLI" : " AKTİF"}
+                Durum: {u.banned ? "YASAKLI" : "AKTİF"}
               </p>
 
               {u.role === "owner" ? (
-                <p>Ana yönetici — korunan hesap</p>
+
+                <p className="founder-title">
+                  👑 CAN SOCIAL KURUCUSU — Korunan hesap
+                </p>
+
+              ) : protectedUser(u) ? (
+
+                <p>Bu hesap yönetim işlemlerine karşı korunuyor.</p>
+
               ) : (
+
                 <div className="actions">
-                  <button disabled={busy}
-                    onClick={() => setEditing({ ...u })}>
+
+                  <button
+                    disabled={busy}
+                    onClick={() => setEditing({ ...u })}
+                  >
                     Profili Düzenle
                   </button>
 
-                  <button disabled={busy}
+                  <button
+                    disabled={busy}
                     onClick={() => action(
-                      "verify", u.id,
+                      "verify",
+                      u.id,
                       { value: !u.verified }
-                    )}>
+                    )}
+                  >
                     {u.verified
                       ? "Mavi Tiki Kaldır"
                       : "Mavi Tik Ver"}
                   </button>
 
-                  <button disabled={busy}
-                    onClick={() => ban(u)}>
+                  {myRole === "owner" && (
+
+                    <button
+                      className="admin-role-button"
+                      disabled={busy}
+                      onClick={() => action(
+                        u.role === "admin"
+                          ? "revoke_admin"
+                          : "grant_admin",
+                        u.id
+                      )}
+                    >
+                      {u.role === "admin"
+                        ? "Admin Yetkisini Kaldır"
+                        : "Admin Yap"}
+                    </button>
+
+                  )}
+
+                  <button
+                    disabled={busy}
+                    onClick={() => ban(u)}
+                  >
                     {u.banned
                       ? "Yasağı Kaldır"
                       : "Yasakla"}
                   </button>
 
-                  <button disabled={busy}
-                    onClick={() => action(
-                      u.role
-                        ? "revoke_admin"
-                        : "grant_admin",
-                      u.id
-                    )}>
-                    {u.role
-                      ? "Admin Yetkisini Kaldır"
-                      : "Admin Yap"}
+                  <button
+                    disabled={busy}
+                    onClick={() => deleteUser(u)}
+                  >
+                    Hesabı Sil
                   </button>
 
-                  <button disabled={busy}
-                    onClick={() => deleteUser(u)}>
-                    Hesabı Kalıcı Sil
-                  </button>
                 </div>
+
               )}
+
             </article>
+
           ))}
 
-          {!filtered.length && (
-            <p>Kullanıcı bulunamadı.</p>
-          )}
+          {!filtered.length && <p>Kullanıcı bulunamadı.</p>}
+
         </>
       )}
 
       {editing && (
         <article>
+
           <h2>Profil Düzenle</h2>
 
           <form onSubmit={async e => {
@@ -354,8 +426,10 @@ export default function Admin({ db, close }) {
               ["bio", "Biyografi", 150],
               ["website", "Web Sitesi", 250]
             ].map(([key, label, max]) => (
+
               <label key={key}>
                 {label}
+
                 <input
                   maxLength={max}
                   value={editing[key] || ""}
@@ -365,15 +439,19 @@ export default function Admin({ db, close }) {
                   }))}
                 />
               </label>
+
             ))}
 
             <button disabled={busy}>Kaydet</button>
 
-            <button type="button"
+            <button
+              type="button"
               className="ghost"
-              onClick={() => setEditing(null)}>
+              onClick={() => setEditing(null)}
+            >
               İptal
             </button>
+
           </form>
         </article>
       )}
@@ -385,34 +463,45 @@ export default function Admin({ db, close }) {
               tab === "stories" ? "story" :
               tab === "reels" ? "reel" : "post"
             )
-          ).map(p => (
-            <article key={p.id}>
-              <strong>
-                @{users.find(u =>
-                  u.id === p.user_id
-                )?.username || "kullanıcı"}
-              </strong>
+          ).map(p => {
 
-              <p>{p.body}</p>
-              <small>
-                {new Date(p.created_at)
-                  .toLocaleString("tr-TR")}
-              </small>
+            const owner = users.find(u => u.id === p.user_id);
 
-              <p>
-                {p.kind === "story"
-                  ? "Hikâye"
-                  : p.kind === "reel"
-                  ? "Reels"
-                  : "Gönderi"}
-              </p>
+            return (
+              <article key={p.id}>
 
-              <button disabled={busy}
-                onClick={() => deletePost(p)}>
-                İçeriği Sil
-              </button>
-            </article>
-          ))}
+                <div className="account-name">
+
+                  <strong>
+                    @{owner?.username || "kullanıcı"}
+                  </strong>
+
+                  <RoleBadge
+                    role={owner?.role}
+                    verified={owner?.verified}
+                  />
+
+                </div>
+
+                <p>{p.body}</p>
+
+                <small>
+                  {new Date(p.created_at).toLocaleString("tr-TR")}
+                </small>
+
+                <div className="actions">
+                  <button
+                    disabled={busy}
+                    onClick={() => deletePost(p)}
+                  >
+                    İçeriği Sil
+                  </button>
+                </div>
+
+              </article>
+            );
+
+          })}
         </>
       )}
 
@@ -420,31 +509,36 @@ export default function Admin({ db, close }) {
         <>
           {reports.map(r => (
             <article key={r.id}>
+
               <p>{r.reason}</p>
               <small>Durum: {r.status}</small>
 
               <div className="actions">
+
                 <button
                   disabled={busy || r.status === "resolved"}
-                  onClick={() => action(
-                    "resolve_report", r.id
-                  )}>
+                  onClick={() => action("resolve_report", r.id)}
+                >
                   Çözüldü
                 </button>
 
                 {posts.some(p => p.id === r.post_id) && (
-                  <button disabled={busy}
+                  <button
+                    disabled={busy}
                     onClick={() => deletePost(
                       posts.find(p => p.id === r.post_id)
-                    )}>
+                    )}
+                  >
                     Şikâyet Edilen İçeriği Sil
                   </button>
                 )}
+
               </div>
+
             </article>
           ))}
 
-          {!reports.length && <p>Şikâyet bulunmuyor.</p>}
+          {!reports.length && <p>Şikâyet yok.</p>}
         </>
       )}
 
@@ -460,55 +554,57 @@ export default function Admin({ db, close }) {
 
           if (ok) setAnnouncement("");
         }}>
+
           <h2>Site Geneline Duyuru</h2>
 
           <textarea
             required
             maxLength={1000}
             value={announcement}
-            onChange={e =>
-              setAnnouncement(e.target.value)
-            }
+            onChange={e => setAnnouncement(e.target.value)}
             placeholder="Duyuru yaz..."
           />
 
-          <button disabled={busy}>
-            Duyuruyu Yayınla
-          </button>
+          <button disabled={busy}>Duyuruyu Yayınla</button>
+
         </form>
       )}
 
       {tab === "settings" && (
         <article>
+
           <h2>Sistem Ayarları</h2>
 
-          <button disabled={busy}
-            onClick={() => action(
-              "posting",
-              null,
-              {
-                value: !data.settings?.posting_enabled
-              }
-            )}>
+          <button
+            disabled={busy}
+            onClick={() => action("posting", null, {
+              value: !data.settings?.posting_enabled
+            })}
+          >
             Gönderi paylaşımı:
             {data.settings?.posting_enabled
               ? " AÇIK — Kapat"
               : " KAPALI — Aç"}
           </button>
+
         </article>
       )}
 
       {tab === "audit" && audit.map(a => (
         <article key={a.id}>
+
           <b>{a.action}</b>
+
           <p>Yönetici: {a.actor}</p>
           <p>Hedef: {a.target || "—"}</p>
+
           <small>
-            {new Date(a.created_at)
-              .toLocaleString("tr-TR")}
+            {new Date(a.created_at).toLocaleString("tr-TR")}
           </small>
+
         </article>
       ))}
+
     </section>
   );
 }
