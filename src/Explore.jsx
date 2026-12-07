@@ -1,5 +1,10 @@
 
-import React, { useEffect, useState } from "react";
+import React, {
+  useEffect,
+  useState
+} from "react";
+
+import RoleBadge from "./RoleBadge.jsx";
 
 export default function Explore({
   db,
@@ -16,49 +21,55 @@ export default function Explore({
   const [loading, setLoading] = useState(true);
 
   async function load() {
+    setLoading(true);
+    setError("");
+
     try {
-      setLoading(true);
+      const results = await Promise.all([
+        db.rpc("social_explore"),
 
-      const result = await db.rpc("social_explore");
+        db.from("profiles")
+          .select("id,username,full_name,avatar_url,bio")
+          .limit(1000),
 
-      if (result.error) throw result.error;
+        db.from("social_status")
+          .select("user_id,verified"),
 
-      const users = await db
-        .from("profiles")
-        .select("id,username,full_name,avatar_url,bio")
-        .limit(500);
+        db.rpc("social_public_roles")
+      ]);
 
-      if (users.error) throw users.error;
+      for (const result of results) {
+        if (result.error) throw result.error;
+      }
 
-      const status = await db
-        .from("social_status")
-        .select("user_id,verified");
+      const status = results[2].data || [];
+      const roles = results[3].data || [];
 
-      if (status.error) throw status.error;
-
-      setPeople(users.data.map(p => ({
+      setPeople((results[1].data || []).map(p => ({
         ...p,
-        verified: status.data.some(v =>
-          v.user_id === p.id && v.verified
-        )
+
+        verified: status.some(s =>
+          s.user_id === p.id && s.verified
+        ),
+
+        role: roles.find(r =>
+          r.user_id === p.id
+        )?.role || null
       })));
 
       const items = await Promise.all(
-        result.data.map(async p => {
+        (results[0].data || []).map(async p => {
           let mediaUrl = null;
 
           if (p.media_path) {
-            const signed = await db.storage
+            const result = await db.storage
               .from("social-media")
               .createSignedUrl(p.media_path, 3600);
 
-            mediaUrl = signed.data?.signedUrl || null;
+            mediaUrl = result.data?.signedUrl || null;
           }
 
-          return {
-            ...p,
-            mediaUrl
-          };
+          return { ...p, mediaUrl };
         })
       );
 
@@ -73,31 +84,11 @@ export default function Explore({
 
   useEffect(() => {
     load();
+
+    const timer = setInterval(load, 60000);
+
+    return () => clearInterval(timer);
   }, []);
-
-  function Badge({ verified }) {
-    if (!verified) return null;
-
-    return (
-      <svg width="18" height="18"
-        viewBox="0 0 24 24"
-        style={{
-          verticalAlign: "middle",
-          marginLeft: 5
-        }}>
-        <path
-          fill="#3897E9"
-          d="M12 0L15 3L19 2L20 6L24 9L22 12L24 16L20 19L19 23L15 22L12 24L9 22L5 23L4 19L0 16L2 12L0 9L4 6L5 2L9 3Z"
-        />
-        <path
-          d="M6 12L10 16L18 8"
-          stroke="white"
-          strokeWidth="2.8"
-          fill="none"
-        />
-      </svg>
-    );
-  }
 
   const q = query.trim()
     .replace(/^@/, "")
@@ -105,7 +96,10 @@ export default function Explore({
 
   const found = people.filter(p =>
     p.id !== user.id &&
-    ((p.username || "") + " " + (p.full_name || ""))
+    [
+      p.username,
+      p.full_name
+    ].join(" ")
       .toLocaleLowerCase("tr-TR")
       .includes(q)
   );
@@ -119,6 +113,7 @@ export default function Explore({
 
   return (
     <section className="explore">
+
       <h2>Keşfet</h2>
 
       <input
@@ -128,11 +123,13 @@ export default function Explore({
       />
 
       <div className="categories">
+
         {[
           ["all", "Senin İçin"],
           ["post", "Gönderiler"],
           ["reel", "Reels"]
         ].map(([id, label]) => (
+
           <button
             key={id}
             className={category === id ? "" : "ghost"}
@@ -140,7 +137,9 @@ export default function Explore({
           >
             {label}
           </button>
+
         ))}
+
       </div>
 
       {error && <p className="message">{error}</p>}
@@ -148,32 +147,45 @@ export default function Explore({
 
       {q && (
         <section className="card">
+
           <h3>Kullanıcılar</h3>
 
           {found.map(p => (
+
             <button
-              key={p.id}
               className="explore-user"
+              key={p.id}
               onClick={() => onProfile(p.id)}
             >
+
               <img
                 src={p.avatar_url || logo}
                 alt="Profil"
               />
 
-              <div>
-                <strong>
-                  @{p.username}
-                  <Badge verified={p.verified} />
-                </strong>
+              <div className="grow">
+
+                <div className="account-name">
+
+                  <strong>@{p.username}</strong>
+
+                  <RoleBadge
+                    role={p.role}
+                    verified={p.verified}
+                  />
+
+                </div>
+
                 <small>{p.full_name}</small>
+
               </div>
+
             </button>
+
           ))}
 
-          {!found.length && (
-            <p>Kullanıcı bulunamadı.</p>
-          )}
+          {!found.length && <p>Kullanıcı bulunamadı.</p>}
+
         </section>
       )}
 
@@ -182,13 +194,17 @@ export default function Explore({
       </h3>
 
       <div className="explore-grid">
+
         {content.map(p => (
+
           <button
             className="explore-tile"
             key={p.id}
             onClick={() => onPost(p)}
           >
+
             {p.mediaUrl ? (
+
               p.media_type === "video" ? (
                 <video
                   src={p.mediaUrl}
@@ -197,24 +213,31 @@ export default function Explore({
                   preload="metadata"
                 />
               ) : (
-                <img src={p.mediaUrl} alt="Gönderi" />
+                <img
+                  src={p.mediaUrl}
+                  alt="Gönderi"
+                  loading="lazy"
+                />
               )
+
             ) : (
-              <div className="explore-text">
-                {p.body}
-              </div>
+              <div className="explore-text">{p.body}</div>
             )}
 
             {p.kind === "reel" && (
               <span className="reel-symbol">▶</span>
             )}
+
           </button>
+
         ))}
+
       </div>
 
       {!loading && !content.length && (
         <p>Gösterilecek içerik bulunamadı.</p>
       )}
+
     </section>
   );
 }
