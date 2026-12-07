@@ -9,7 +9,7 @@ import { createRoot } from "react-dom/client";
 import { createClient } from "@supabase/supabase-js";
 
 import Admin from "./Admin.jsx";
-import Music from "./Music.jsx";
+import Music from "./MusicLocal.jsx";
 import Explore from "./Explore.jsx";
 import RoleBadge from "./RoleBadge.jsx";
 
