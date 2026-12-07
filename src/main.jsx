@@ -12,7 +12,6 @@ import Admin from "./Admin.jsx";
 import Music from "./Music.jsx";
 import Explore from "./Explore.jsx";
 import RoleBadge from "./RoleBadge.jsx";
-import BadgeManager from "./BadgeManager.jsx";
 
 import logo from "../Uluyan Kurt ve Kızıl Dünya Logo.png";
 import "./style.css";
@@ -39,7 +38,6 @@ function safeUrl(value) {
 // PROFIL FOTOGRAFI
 
 function Avatar({ person, size = 44 }) {
-
   return (
     <img
       className="avatar"
@@ -57,15 +55,12 @@ function Avatar({ person, size = 44 }) {
       }}
     />
   );
-
 }
 
-// KULLANICI ADI VE MANUEL ROZETLER
+// KULLANICI ADI VE ROZETLER
 
 function Name({ person }) {
-
   return (
-
     <span className="account-name">
 
       <strong>
@@ -80,15 +75,12 @@ function Name({ person }) {
       />
 
     </span>
-
   );
-
 }
 
-// DOSYA SISTEMI
+// DOSYA BAGLANTILARI
 
 async function signed(bucket, path, seconds = 3600) {
-
   if (!path) return null;
 
   const result = await db.storage
@@ -96,8 +88,9 @@ async function signed(bucket, path, seconds = 3600) {
     .createSignedUrl(path, seconds);
 
   return result.data?.signedUrl || null;
-
 }
+
+// MEDYA YUKLEME
 
 async function uploadMedia(file, userId) {
 
@@ -110,7 +103,7 @@ async function uploadMedia(file, userId) {
   };
 
   if (!formats[file.type]) {
-    throw new Error("Desteklenmeyen dosya.");
+    throw new Error("Desteklenmeyen dosya türü.");
   }
 
   if (file.size > 20971520) {
@@ -131,10 +124,9 @@ async function uploadMedia(file, userId) {
   );
 
   return path;
-
 }
 
-// MUZIK VE GONDERI HAZIRLAMA
+// GONDERI VE MUZIK HAZIRLAMA
 
 async function preparePost(post) {
 
@@ -198,10 +190,9 @@ async function preparePost(post) {
       seconds
     )
   };
-
 }
 
-// FOTO VIDEO VE MUZIK OYNATICI
+// MEDYA OYNATICI
 
 function Media({ post, active = false }) {
 
@@ -220,13 +211,13 @@ function Media({ post, active = false }) {
   );
 
   function playMusic() {
+    const audio = audioRef.current;
 
-    if (!audioRef.current) return;
+    if (!audio) return;
 
-    audioRef.current.play()
+    audio.play()
       .then(() => setBlocked(false))
       .catch(() => setBlocked(true));
-
   }
 
   function pauseMusic() {
@@ -260,13 +251,9 @@ function Media({ post, active = false }) {
             entry.isIntersecting &&
             entry.intersectionRatio >= 0.75
           ) {
-
             video.play().catch(() => {});
-
           } else {
-
             video.pause();
-
           }
 
         }
@@ -280,11 +267,9 @@ function Media({ post, active = false }) {
     }
 
     return () => {
-
       observer?.disconnect();
       video?.pause();
       audio?.pause();
-
     };
 
   }, [post.mediaUrl, post.musicUrl, post.kind]);
@@ -553,10 +538,8 @@ function PostCard({
           {(post.user_id === user.id || admin) && (
 
             <button onClick={() => {
-
               setMenu(false);
               onDelete(post);
-
             }}>
               İçeriği Sil
             </button>
@@ -568,10 +551,8 @@ function PostCard({
             <button
               className="ghost"
               onClick={() => {
-
                 setMenu(false);
                 onReport(post.id);
-
               }}
             >
               Şikâyet Et
@@ -649,11 +630,8 @@ function PostCard({
           />
 
           <div>
-
             <Name person={person(c.user_id)} />
-
             <p>{c.body}</p>
-
           </div>
 
         </div>
@@ -672,15 +650,11 @@ function PostCard({
           e.preventDefault();
 
           const form = e.currentTarget;
-
-          const text =
-            new FormData(form).get("comment");
+          const text = new FormData(form).get("comment");
 
           if (await onComment(post.id, text)) {
-
             form.reset();
             setShowComments(true);
-
           }
 
         }}
@@ -703,7 +677,7 @@ function PostCard({
 
 }
 
-// SOSYAL MEDYA SISTEMI
+// SOSYAL MEDYA
 
 function Social({
   user,
@@ -739,39 +713,35 @@ function Social({
   const [profileTab, setProfileTab] = useState("all");
   const [preview, setPreview] = useState(null);
   const [previewType, setPreviewType] = useState("");
+
   const loadId = useRef(0);
 
   function person(id) {
 
-    if (id === user.id) {
+    const existing = people.find(p => p.id === id);
 
+    if (id === user.id) {
       return {
-        ...(people.find(p => p.id === id) || {}),
         ...profile,
+        ...(existing || {}),
         id
       };
-
     }
 
-    return people.find(p => p.id === id) || { id };
+    return existing || { id };
 
   }
 
   async function run(fn) {
 
     try {
-
       setNotice("");
       await fn();
-
       return true;
 
     } catch (e) {
-
       setNotice(e.message || "Bir hata oluştu.");
-
       return false;
-
     }
 
   }
@@ -873,9 +843,7 @@ function Social({
       }
 
       const errors = results
-        .filter((r, i) =>
-          r.error && i !== 2 && i !== 3
-        )
+        .filter(r => r.error)
         .map(r => r.error.message);
 
       if (errors.length) {
@@ -909,11 +877,22 @@ function Social({
 
     const refresh = setInterval(load, 60000);
 
+    window.addEventListener(
+      "social-badges-updated",
+      load
+    );
+
     return () => {
 
       loadId.current++;
+
       clearInterval(clock);
       clearInterval(refresh);
+
+      window.removeEventListener(
+        "social-badges-updated",
+        load
+      );
 
     };
 
@@ -941,10 +920,8 @@ function Social({
     const file = e.target.files?.[0];
 
     if (!file) {
-
       setPreview(null);
       return;
-
     }
 
     setPreview(URL.createObjectURL(file));
@@ -957,7 +934,7 @@ function Social({
 
   }
 
-  // PAYLASIM OLUSTURMA
+  // PAYLASIM YAPMA
 
   async function publish(e) {
 
@@ -1112,7 +1089,7 @@ function Social({
 
   }
 
-  // GONDERI SILME
+  // ICERIK SILME
 
   async function deletePost(post) {
 
@@ -1258,7 +1235,7 @@ function Social({
 
   }
 
-  // YORUMLAR
+  // YORUM
 
   async function comment(id, text) {
 
@@ -1283,7 +1260,7 @@ function Social({
 
   }
 
-  // TAKIP SISTEMI
+  // TAKIP
 
   async function follow(id) {
 
@@ -1323,7 +1300,7 @@ function Social({
 
   }
 
-  // SIKAYET
+  // SIKAYET SISTEMI
 
   async function report(id) {
 
@@ -1347,7 +1324,7 @@ function Social({
 
   }
 
-  // HIKAYELER
+  // HIKAYE IZLEME
 
   async function openStory(post) {
 
@@ -1675,7 +1652,7 @@ function Social({
 
       )}
 
-      {/* MUZIK KUTUPHANESI */}
+      {/* MUZIK */}
 
       {page === "music" && (
 
@@ -1692,7 +1669,7 @@ function Social({
 
       )}
 
-      {/* YENI PAYLASIM */}
+      {/* PAYLASIM OLUSTURMA */}
 
       {page === "create" && (
 
@@ -1804,13 +1781,9 @@ function Social({
                   {selectedMusic.type === "library" && (
 
                     <small>
-
                       {selectedMusic.duration} saniye
-
                       {" · "}
-
                       Başlangıç: {selectedMusic.start} sn
-
                     </small>
 
                   )}
@@ -1830,11 +1803,7 @@ function Social({
             )}
 
             <button disabled={busy}>
-
-              {busy
-                ? "Yükleniyor..."
-                : "Paylaş"}
-
+              {busy ? "Yükleniyor..." : "Paylaş"}
             </button>
 
           </form>
@@ -1900,6 +1869,7 @@ function Social({
           <h2>Kaydedilenler</h2>
 
           {posts.filter(p =>
+            p.kind !== "story" &&
             saved.some(s => s.post_id === p.id)
           ).map(renderPost)}
 
@@ -1938,12 +1908,10 @@ function Social({
                   <span>
 
                     <b>
-
                       {posts.filter(p =>
                         p.user_id === profileId &&
                         p.kind !== "story"
                       ).length}
-
                     </b>
 
                     Gönderi
@@ -1953,11 +1921,9 @@ function Social({
                   <span>
 
                     <b>
-
                       {follows.filter(f =>
                         f.following_id === profileId
                       ).length}
-
                     </b>
 
                     Takipçi
@@ -1967,11 +1933,9 @@ function Social({
                   <span>
 
                     <b>
-
                       {follows.filter(f =>
                         f.follower_id === profileId
                       ).length}
-
                     </b>
 
                     Takip
@@ -1995,9 +1959,7 @@ function Social({
                 target="_blank"
                 rel="noopener noreferrer"
               >
-
                 {person(profileId).website}
-
               </a>
 
             )}
@@ -2155,9 +2117,7 @@ function Social({
                     !m.read_at
                   ) && (
 
-                    <span className="unread-dot">
-                      ●
-                    </span>
+                    <span className="unread-dot">●</span>
 
                   )}
 
@@ -2274,7 +2234,7 @@ function Social({
 
       )}
 
-      {/* MUZIK SECIM PENCERESI */}
+      {/* MUZIK SECME PENCERESI */}
 
       {musicOpen && (
 
@@ -2320,7 +2280,7 @@ function Social({
 
       )}
 
-      {/* HIKAYE IZLEME */}
+      {/* HIKAYE PENCERESI */}
 
       {story &&
         new Date(story.expires_at).getTime() > now && (
@@ -2397,13 +2357,9 @@ function Social({
                   );
 
                   if (index < stories.length - 1) {
-
                     openStory(stories[index + 1]);
-
                   } else {
-
                     setStory(null);
-
                   }
 
                 }}
@@ -2467,7 +2423,6 @@ function App() {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState({});
   const [admin, setAdmin] = useState(false);
-  const [badgeAccess, setBadgeAccess] = useState(false);
   const [allowed, setAllowed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState("home");
@@ -2530,7 +2485,7 @@ function App() {
 
   }, []);
 
-  // HESAP VE YETKI KONTROLU
+  // HESAP VE YONETICI YETKILERI
 
   useEffect(() => {
 
@@ -2538,7 +2493,6 @@ function App() {
 
     setAllowed(false);
     setAdmin(false);
-    setBadgeAccess(false);
 
     if (!session) {
 
@@ -2567,8 +2521,7 @@ function App() {
           p,
           isAdmin,
           status,
-          roles,
-          badges
+          roles
         ] = await Promise.all([
 
           db.from("profiles")
@@ -2583,22 +2536,22 @@ function App() {
             .eq("user_id", session.user.id)
             .maybeSingle(),
 
-          db.rpc("social_public_roles"),
-
-          db.rpc("social_can_manage_badges")
+          db.rpc("social_public_roles")
 
         ]);
 
         const data = check(p);
 
-        const role = (roles.data || []).find(
+        const adminResult = check(isAdmin);
+
+        const roleData = check(roles);
+
+        const role = (roleData || []).find(
           r => r.user_id === session.user.id
         )?.role || null;
 
         const verified =
           status.data?.verified === true;
-
-        const adminResult = check(isAdmin);
 
         if (!active) return;
 
@@ -2625,13 +2578,11 @@ function App() {
 
         setAdmin(adminResult === true);
 
-        setBadgeAccess(
-          !badges.error && badges.data === true
-        );
-
         setAllowed(true);
 
-        if (initial) setEditing(!data);
+        if (initial) {
+          setEditing(!data);
+        }
 
       } catch (e) {
 
@@ -2639,14 +2590,15 @@ function App() {
 
           setAllowed(false);
           setAdmin(false);
-          setBadgeAccess(false);
           setNotice(e.message);
 
         }
 
       } finally {
 
-        if (active) setLoading(false);
+        if (active) {
+          setLoading(false);
+        }
 
       }
 
@@ -2659,16 +2611,29 @@ function App() {
       30000
     );
 
+    const refresh = () => loadAccount(false);
+
+    window.addEventListener(
+      "social-badges-updated",
+      refresh
+    );
+
     return () => {
 
       active = false;
+
       clearInterval(timer);
+
+      window.removeEventListener(
+        "social-badges-updated",
+        refresh
+      );
 
     };
 
   }, [session?.user.id]);
 
-  // GIRIS KAYIT SIFRE SIFIRLAMA
+  // GIRIS KAYIT VE SIFRE SIFIRLAMA
 
   async function authenticate(e) {
 
@@ -2693,7 +2658,6 @@ function App() {
         );
 
         setRecovery(false);
-
         setNotice("Şifreniz değiştirildi.");
 
       } else if (mode === "register") {
@@ -2796,11 +2760,9 @@ function App() {
           !formats[file.type] ||
           file.size > 5242880
         ) {
-
           throw new Error(
             "En fazla 5 MB JPG, PNG veya WEBP seç."
           );
-
         }
 
         const path =
@@ -2856,16 +2818,16 @@ function App() {
         .single();
 
       if (result.error?.code === "23505") {
-
         throw new Error(
           "Bu kullanıcı adı kullanılıyor."
         );
-
       }
+
+      const updated = check(result);
 
       setProfile(old => ({
 
-        ...check(result),
+        ...updated,
         id: session.user.id,
         role: old.role,
         verified: old.verified
@@ -2892,7 +2854,7 @@ function App() {
       setSession(null);
       setProfile({});
       setAdmin(false);
-      setBadgeAccess(false);
+      setAllowed(false);
       setPage("home");
       setMode("login");
       setRecovery(false);
@@ -3083,14 +3045,12 @@ function App() {
 
           {notice && (
 
-            <p className="message">
-              {notice}
-            </p>
+            <p className="message">{notice}</p>
 
           )}
 
           <small>
-            © 2026 CAN SOFTWARE · V5.3
+            © 2026 CAN SOFTWARE · V5.4
           </small>
 
         </section>
@@ -3101,7 +3061,7 @@ function App() {
 
   }
 
-  // ENGELLENEN HESAP
+  // YASAKLI HESAPLAR
 
   if (!allowed) {
 
@@ -3135,7 +3095,7 @@ function App() {
 
   }
 
-  // SOL MENU
+  // ANA MENU
 
   const menu = [
 
@@ -3189,11 +3149,15 @@ function App() {
 
         ))}
 
+        {/* ADMIN PANELI */}
+
         {admin && (
 
           <button
             className={
-              page === "admin" ? "nav active" : "nav"
+              page === "admin"
+                ? "nav active"
+                : "nav"
             }
             onClick={() => {
 
@@ -3211,32 +3175,6 @@ function App() {
 
         )}
 
-        {/* KURUCUYA OZEL ROZET YONETIMI */}
-
-        {badgeAccess && (
-
-          <button
-            className={
-              page === "badges"
-                ? "nav active badge-manager-button"
-                : "nav badge-manager-button"
-            }
-            onClick={() => {
-
-              setEditing(false);
-              setPage("badges");
-
-            }}
-          >
-
-            <span>👑</span>
-
-            <b>Rozet Yönetimi</b>
-
-          </button>
-
-        )}
-
         <div className="sidebar-footer">
 
           <Avatar person={profile} />
@@ -3246,7 +3184,7 @@ function App() {
             <Name person={profile} />
 
             <small className="block">
-              CAN SOCIAL V5.3
+              CAN SOCIAL V5.4
             </small>
 
           </div>
@@ -3271,29 +3209,20 @@ function App() {
           <strong>CAN SOCIAL</strong>
 
           <div className="push">
+
             <Name person={profile} />
+
           </div>
 
         </header>
 
         {notice && (
 
-          <p className="message">
-            {notice}
-          </p>
+          <p className="message">{notice}</p>
 
         )}
 
-        {page === "badges" && badgeAccess ? (
-
-          <BadgeManager
-            db={db}
-            onClose={() => setPage(
-              admin ? "admin" : "home"
-            )}
-          />
-
-        ) : page === "admin" && admin ? (
+        {page === "admin" && admin ? (
 
           <Admin
             db={db}
@@ -3392,11 +3321,7 @@ function App() {
             key={session.user.id}
             user={session.user}
             profile={profile}
-            page={
-              ["admin", "badges"].includes(page)
-                ? "home"
-                : page
-            }
+            page={page === "admin" ? "home" : page}
             setPage={setPage}
             admin={admin}
             onEdit={() => setEditing(true)}
