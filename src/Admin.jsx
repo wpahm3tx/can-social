@@ -1,9 +1,10 @@
 
 import React, { useState, useEffect } from "react";
-import RoleBadge from "./RoleBadge.jsx";
 import BadgeManager from "./BadgeManager.jsx";
+import RoleBadge from "./RoleBadge.jsx";
 
 export default function Admin({ db, close }) {
+
   const [data, setData] = useState(null);
   const [tab, setTab] = useState("users");
   const [query, setQuery] = useState("");
@@ -13,7 +14,7 @@ export default function Admin({ db, close }) {
   const [announcement, setAnnouncement] = useState("");
   const [myRole, setMyRole] = useState(null);
   const [myId, setMyId] = useState(null);
-  const [canManageBadges, setCanManageBadges] = useState(false);
+  const [canManage, setCanManage] = useState(false);
 
   function check(result) {
     if (result.error) throw result.error;
@@ -26,40 +27,38 @@ export default function Admin({ db, close }) {
         await db.auth.getUser()
       ).user;
 
+      const [a, b, c] = await Promise.all([
+        db.rpc("social_admin_data"),
+        db.rpc("social_public_roles"),
+        db.rpc("social_can_manage_badges")
+      ]);
+
+      const result = check(a);
+      const roles = check(b);
+
       setMyId(account.id);
 
-      const [roleResult, badgeResult, adminResult] =
-        await Promise.all([
-          db.rpc("social_public_roles"),
-          db.rpc("social_can_manage_badges"),
-          db.rpc("social_admin_data")
-        ]);
-
-      const roles = roleResult.data || [];
-
       setMyRole(
-        roles.find(r => r.user_id === account.id)?.role || null
+        roles.find(
+          r => r.user_id === account.id
+        )?.role || null
       );
 
-      setCanManageBadges(
-        !badgeResult.error && badgeResult.data === true
+      setCanManage(
+        !c.error && c.data === true
       );
-
-      const result = check(adminResult);
 
       setData({
         ...result,
         users: (result.users || []).map(u => ({
           ...u,
-          role: roles.find(r => r.user_id === u.id)?.role || null
+          role: roles.find(
+            r => r.user_id === u.id
+          )?.role || null
         }))
       });
 
-      if (badgeResult.error) {
-        setMessage(
-          "Rozet sistemi: " + badgeResult.error.message
-        );
-      }
+      if (c.error) setMessage(c.error.message);
 
     } catch (e) {
       setMessage(e.message);
@@ -101,47 +100,104 @@ export default function Admin({ db, close }) {
     }
   }
 
-  function protectedUser(user) {
+  function protectedUser(u) {
     return (
-      user.id === myId ||
-      user.role === "owner" ||
-      (
-        user.role === "admin" &&
-        myRole !== "owner"
-      )
+      u.id === myId ||
+      u.role === "owner" ||
+      u.email?.toLowerCase() === "admin@admin.com" ||
+      (u.role === "admin" && myRole !== "owner")
     );
   }
 
-  async function ban(user) {
-    if (protectedUser(user)) return;
+  async function changeAdmin(u) {
 
-    if (
-      !user.banned &&
-      !confirm(user.email + " yasaklansın mı?")
-    ) return;
-
-    await action(
-      user.banned ? "unban" : "ban",
-      user.id
-    );
-  }
-
-  async function deleteUser(user) {
-    if (protectedUser(user)) return;
-
-    if (!confirm(
-      user.email + " hesabı kalıcı olarak silinsin mi?"
-    )) return;
+    if (myRole !== "owner" || !canManage) return;
+    if (protectedUser(u)) return;
 
     setBusy(true);
     setMessage("");
 
     try {
-      await rpc("ban", user.id);
+
+      if (u.role === "admin") {
+
+        if (!confirm("Admin yetkisi kaldırılsın mı?")) {
+          return;
+        }
+
+        await rpc("revoke_admin", u.id);
+
+        check(await db.rpc("social_set_badge", {
+          p_user_id: u.id,
+          p_founder: false,
+          p_admin: false,
+          p_blue: false
+        }));
+
+        setMessage(
+          "Admin yetkisi ve yönetici rozetleri kaldırıldı."
+        );
+
+      } else {
+
+        check(await db.rpc("social_set_badge", {
+          p_user_id: u.id,
+          p_founder: false,
+          p_admin: false,
+          p_blue: false
+        }));
+
+        await rpc("grant_admin", u.id);
+
+        setMessage(
+          "Admin yetkisi verildi. " +
+          "Yönetici Ayarları bölümünden rozet verebilirsiniz."
+        );
+
+      }
+
+      window.dispatchEvent(
+        new Event("social-badges-updated")
+      );
+
+    } catch (e) {
+      setMessage(e.message);
+    } finally {
+      await load();
+      setBusy(false);
+    }
+  }
+
+  async function ban(u) {
+    if (protectedUser(u)) return;
+
+    if (!u.banned && !confirm("Hesap yasaklansın mı?")) {
+      return;
+    }
+
+    await action(
+      u.banned ? "unban" : "ban",
+      u.id
+    );
+  }
+
+  async function deleteUser(u) {
+
+    if (protectedUser(u)) return;
+
+    if (!confirm("Hesap kalıcı olarak silinsin mi?")) {
+      return;
+    }
+
+    setBusy(true);
+    setMessage("");
+
+    try {
+      await rpc("ban", u.id);
 
       const files = check(
         await db.rpc("social_user_files", {
-          target_id: user.id
+          target_id: u.id
         })
       );
 
@@ -160,36 +216,31 @@ export default function Admin({ db, close }) {
         }
       }
 
-      await rpc("delete_user", user.id);
+      await rpc("delete_user", u.id);
 
-      setMessage("Kullanıcı silindi.");
+      setMessage("Kullanıcı hesabı silindi.");
 
     } catch (e) {
-      setMessage("Silme hatası: " + e.message);
-
+      setMessage(e.message);
     } finally {
       await load();
       setBusy(false);
     }
   }
 
-  async function deletePost(post) {
+  async function deletePost(p) {
 
-    if (!post) return;
-
-    if (!confirm("İçerik kalıcı olarak silinsin mi?")) {
-      return;
-    }
+    if (!p || !confirm("İçerik silinsin mi?")) return;
 
     setBusy(true);
     setMessage("");
 
     try {
-      await rpc("delete_post", post.id);
+      await rpc("delete_post", p.id);
 
       const paths = [
-        post.media_path,
-        post.music_path
+        p.media_path,
+        p.music_path
       ].filter(Boolean);
 
       if (paths.length) {
@@ -204,16 +255,13 @@ export default function Admin({ db, close }) {
 
     } catch (e) {
       setMessage(e.message);
-
     } finally {
       await load();
       setBusy(false);
     }
   }
 
-  // MANUEL ROZET YONETIMI
-
-  if (tab === "badges" && canManageBadges) {
+  if (tab === "managers" && canManage) {
     return (
       <BadgeManager
         db={db}
@@ -228,32 +276,10 @@ export default function Admin({ db, close }) {
   if (!data) {
     return (
       <section className="admin">
-
         <h2>CAN SOCIAL ADMIN</h2>
-
         <p>{message || "Yükleniyor..."}</p>
-
-        <div className="actions">
-
-          <button onClick={load}>
-            Tekrar Dene
-          </button>
-
-          {canManageBadges && (
-            <button
-              className="badge-manager-button"
-              onClick={() => setTab("badges")}
-            >
-              👑 Rozet Yönetimi
-            </button>
-          )}
-
-          <button onClick={close}>
-            Siteye Dön
-          </button>
-
-        </div>
-
+        <button onClick={load}>Tekrar Dene</button>
+        <button onClick={close}>Siteye Dön</button>
       </section>
     );
   }
@@ -263,12 +289,12 @@ export default function Admin({ db, close }) {
   const reports = data.reports || [];
   const audit = data.audit || [];
 
+  const managers = users.filter(
+    u => u.role === "admin" || u.role === "owner"
+  );
+
   const filtered = users.filter(u =>
-    [
-      u.email,
-      u.username,
-      u.full_name
-    ]
+    [u.email, u.username, u.full_name]
       .join(" ")
       .toLocaleLowerCase("tr-TR")
       .includes(query.toLocaleLowerCase("tr-TR"))
@@ -281,27 +307,23 @@ export default function Admin({ db, close }) {
     ["reels", "Reels"],
     ["reports", "Şikâyetler"],
     ["announcement", "Duyurular"],
-    ["settings", "Ayarlar"],
+    ["settings", "Site Ayarları"],
     ["audit", "İşlem Kayıtları"]
   ];
 
   return (
-
     <section className="admin">
 
       <div className="adminhead">
 
         <div>
-
-          <h2>CAN SOCIAL V5.3 ADMIN</h2>
+          <h2>CAN SOCIAL V5.4 ADMIN</h2>
 
           <RoleBadge
             db={db}
             userId={myId}
             role={myRole}
-            verified={myRole === "owner"}
           />
-
         </div>
 
         <button onClick={close}>
@@ -318,34 +340,19 @@ export default function Admin({ db, close }) {
 
         {[
           ["Kullanıcı", users.length],
-
-          ["Kurucu", users.filter(
-            u => u.role === "owner"
+          ["Yönetici", managers.length],
+          ["Yasaklı", users.filter(u => u.banned).length],
+          ["Gönderi", posts.filter(p =>
+            !p.kind || p.kind === "post"
           ).length],
-
-          ["Admin", users.filter(
-            u => u.role === "admin"
-          ).length],
-
-          ["Yasaklı", users.filter(
-            u => u.banned
-          ).length],
-
-          ["Gönderiler", posts.filter(
-            p => !p.kind || p.kind === "post"
-          ).length],
-
           ["Reels", posts.filter(
             p => p.kind === "reel"
           ).length],
-
-          ["Hikâyeler", posts.filter(
-            p => p.kind === "story" &&
+          ["Hikâye", posts.filter(p =>
+            p.kind === "story" &&
             new Date(p.expires_at) > new Date()
           ).length],
-
-          ["Şikâyetler", reports.length]
-
+          ["Şikâyet", reports.length]
         ].map(([label, value]) => (
 
           <div key={label}>
@@ -359,19 +366,16 @@ export default function Admin({ db, close }) {
 
       <nav>
 
-        {canManageBadges && (
-
+        {canManage && (
           <button
             className="badge-manager-button"
-            onClick={() => setTab("badges")}
+            onClick={() => setTab("managers")}
           >
-            👑 Rozet Yönetimi
+            ⚙ Yönetici Ayarları
           </button>
-
         )}
 
         {tabs.map(([id, label]) => (
-
           <button
             key={id}
             className={tab === id ? "" : "ghost"}
@@ -382,7 +386,6 @@ export default function Admin({ db, close }) {
           >
             {label}
           </button>
-
         ))}
 
       </nav>
@@ -401,22 +404,11 @@ export default function Admin({ db, close }) {
 
           {filtered.map(u => (
 
-            <article
-              key={u.id}
-              className={
-                u.role === "owner"
-                  ? "founder-card"
-                  : u.role === "admin"
-                    ? "admin-user-card"
-                    : ""
-              }
-            >
+            <article key={u.id}>
 
               <div className="account-name">
 
-                <h3>
-                  {u.full_name || u.email}
-                </h3>
+                <h3>{u.full_name || u.email}</h3>
 
                 <RoleBadge
                   db={db}
@@ -428,35 +420,25 @@ export default function Admin({ db, close }) {
               </div>
 
               <p>@{u.username || "profil-yok"}</p>
-
               <p>{u.email}</p>
+
+              <p>
+                Yetki: {
+                  u.role === "owner"
+                    ? "Kurucu"
+                    : u.role === "admin"
+                      ? "Yönetici"
+                      : "Normal Üye"
+                }
+              </p>
 
               <p>
                 Durum: {u.banned ? "YASAKLI" : "AKTİF"}
               </p>
 
-              {canManageBadges && (
-
-                <button
-                  className="badge-manager-button"
-                  onClick={() => setTab("badges")}
-                >
-                  👑 Rozetleri Yönet
-                </button>
-
-              )}
-
               {protectedUser(u) ? (
 
-                <p className={
-                  u.role === "owner"
-                    ? "founder-title"
-                    : "muted"
-                }>
-                  {u.role === "owner"
-                    ? "👑 CAN SOCIAL Kurucusu"
-                    : "Korunan hesap"}
-                </p>
+                <p className="muted">Korunan hesap</p>
 
               ) : (
 
@@ -469,21 +451,44 @@ export default function Admin({ db, close }) {
                     Profili Düzenle
                   </button>
 
-                  {myRole === "owner" && (
+                  {myRole === "owner" && canManage && (
 
                     <button
                       className="admin-role-button"
                       disabled={busy}
-                      onClick={() => action(
-                        u.role === "admin"
-                          ? "revoke_admin"
-                          : "grant_admin",
-                        u.id
-                      )}
+                      onClick={() => changeAdmin(u)}
                     >
                       {u.role === "admin"
                         ? "Admin Yetkisini Kaldır"
-                        : "Admin Yetkisi Ver"}
+                        : "Admin Yap"}
+                    </button>
+
+                  )}
+
+                  {u.role === "admin" && canManage && (
+
+                    <button
+                      className="badge-manager-button"
+                      onClick={() => setTab("managers")}
+                    >
+                      Yönetici Ayarları
+                    </button>
+
+                  )}
+
+                  {u.role !== "admin" && (
+
+                    <button
+                      disabled={busy}
+                      onClick={() => action(
+                        "verify",
+                        u.id,
+                        { value: !u.verified }
+                      )}
+                    >
+                      {u.verified
+                        ? "Mavi Tiki Kaldır"
+                        : "Mavi Tik Ver"}
                     </button>
 
                   )}
@@ -527,22 +532,16 @@ export default function Admin({ db, close }) {
           <h2>Profil Düzenle</h2>
 
           <form onSubmit={async e => {
-
             e.preventDefault();
 
-            const ok = await action(
-              "edit",
-              editing.id,
-              {
-                full_name: editing.full_name || "",
-                username: editing.username || "",
-                bio: editing.bio || "",
-                website: editing.website || ""
-              }
-            );
+            const ok = await action("edit", editing.id, {
+              full_name: editing.full_name || "",
+              username: editing.username || "",
+              bio: editing.bio || "",
+              website: editing.website || ""
+            });
 
             if (ok) setEditing(null);
-
           }}>
 
             {[
@@ -553,7 +552,6 @@ export default function Admin({ db, close }) {
             ].map(([key, label, max]) => (
 
               <label key={key}>
-
                 {label}
 
                 <input
@@ -569,9 +567,7 @@ export default function Admin({ db, close }) {
 
             ))}
 
-            <button disabled={busy}>
-              Kaydet
-            </button>
+            <button disabled={busy}>Kaydet</button>
 
             <button
               type="button"
@@ -590,14 +586,6 @@ export default function Admin({ db, close }) {
       {["posts", "stories", "reels"].includes(tab) && (
 
         <>
-
-          <h2>
-            {tab === "posts"
-              ? "Gönderiler"
-              : tab === "stories"
-                ? "Hikâyeler"
-                : "Reels"}
-          </h2>
 
           {posts.filter(p =>
             (p.kind || "post") === (
@@ -637,14 +625,12 @@ export default function Admin({ db, close }) {
                 </small>
 
                 <div className="actions">
-
                   <button
                     disabled={busy}
                     onClick={() => deletePost(p)}
                   >
                     İçeriği Sil
                   </button>
-
                 </div>
 
               </article>
@@ -668,25 +654,20 @@ export default function Admin({ db, close }) {
             <article key={r.id}>
 
               <p>{r.reason}</p>
-
               <small>Durum: {r.status}</small>
 
               <div className="actions">
 
                 <button
-                  disabled={
-                    busy || r.status === "resolved"
-                  }
-                  onClick={() =>
-                    action("resolve_report", r.id)
-                  }
+                  disabled={busy || r.status === "resolved"}
+                  onClick={() => action(
+                    "resolve_report", r.id
+                  )}
                 >
                   Çözüldü
                 </button>
 
-                {posts.some(
-                  p => p.id === r.post_id
-                ) && (
+                {posts.some(p => p.id === r.post_id) && (
 
                   <button
                     disabled={busy}
@@ -719,11 +700,9 @@ export default function Admin({ db, close }) {
 
           if (!announcement.trim()) return;
 
-          const ok = await action(
-            "announce",
-            null,
-            { body: announcement.trim() }
-          );
+          const ok = await action("announce", null, {
+            body: announcement.trim()
+          });
 
           if (ok) setAnnouncement("");
 
@@ -732,12 +711,10 @@ export default function Admin({ db, close }) {
           <h2>Site Geneline Duyuru</h2>
 
           <textarea
-            required
             maxLength={1000}
+            required
             value={announcement}
-            onChange={e =>
-              setAnnouncement(e.target.value)
-            }
+            onChange={e => setAnnouncement(e.target.value)}
             placeholder="Duyuru yaz..."
           />
 
@@ -753,19 +730,15 @@ export default function Admin({ db, close }) {
 
         <article>
 
-          <h2>Sistem Ayarları</h2>
+          <h2>Site Ayarları</h2>
 
           <button
             disabled={busy}
-            onClick={() => action(
-              "posting",
-              null,
-              {
-                value: !data.settings?.posting_enabled
-              }
-            )}
+            onClick={() => action("posting", null, {
+              value: !data.settings?.posting_enabled
+            })}
           >
-            Gönderi paylaşımı:
+            Gönderi Paylaşımı:
             {data.settings?.posting_enabled
               ? " AÇIK — Kapat"
               : " KAPALI — Aç"}
@@ -786,9 +759,7 @@ export default function Admin({ db, close }) {
             <article key={a.id}>
 
               <b>{a.action}</b>
-
               <p>Yönetici: {a.actor}</p>
-
               <p>Hedef: {a.target || "—"}</p>
 
               <small>
@@ -805,6 +776,5 @@ export default function Admin({ db, close }) {
       )}
 
     </section>
-
   );
 }
