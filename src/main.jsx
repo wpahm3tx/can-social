@@ -2,7 +2,11 @@
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { createClient } from "@supabase/supabase-js";
+
 import Admin from "./Admin.jsx";
+import Music from "./Music.jsx";
+import Explore from "./Explore.jsx";
+
 import logo from "../Uluyan Kurt ve Kızıl Dünya Logo.png";
 import "./style.css";
 
@@ -11,64 +15,49 @@ const db = createClient(
   "sb_publishable_ocK6GDjELMi0f6qD0NrpVQ_ZkkmURzf"
 );
 
-const empty = {
-  username: "",
-  full_name: "",
-  bio: "",
-  website: "",
-  avatar_url: ""
-};
-
 function check(result) {
   if (result.error) throw result.error;
   return result.data;
+}
+
+function safeUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" ? url.href : "";
+  } catch {
+    return "";
+  }
 }
 
 function Badge({ verified }) {
   if (!verified) return null;
 
   return (
-    <svg
-      className="verified"
-      viewBox="0 0 24 24"
-      width="19"
-      height="19"
-      aria-label="Doğrulanmış hesap"
-      role="img"
-    >
-      <path
-        fill="#3897E9"
-        d="M12 0L15 3L19 2L20 6L24 9L22 12L24 16L20 19L19 23L15 22L12 24L9 22L5 23L4 19L0 16L2 12L0 9L4 6L5 2L9 3Z"
-      />
-      <path
-        d="M6 12L10 16L18 8"
-        stroke="white"
-        strokeWidth="2.8"
-        fill="none"
-        strokeLinejoin="round"
-      />
+    <svg className="verified" viewBox="0 0 24 24"
+      width="19" height="19"
+      role="img" aria-label="Doğrulanmış hesap">
+      <path fill="#3897E9"
+        d="M12 0L15 3L19 2L20 6L24 9L22 12L24 16L20 19L19 23L15 22L12 24L9 22L5 23L4 19L0 16L2 12L0 9L4 6L5 2L9 3Z" />
+      <path d="M6 12L10 16L18 8"
+        stroke="white" strokeWidth="2.8"
+        fill="none" strokeLinejoin="round" />
     </svg>
   );
 }
 
-function Avatar({ person, size = 45 }) {
+function Avatar({ person, size = 44 }) {
   return (
-    <img
-      className="avatar"
-      src={person?.avatar_url || logo}
-      width={size}
-      height={size}
-      alt="Profil fotoğrafı"
-    />
+    <img className="avatar"
+      src={safeUrl(person?.avatar_url) || logo}
+      width={size} height={size}
+      alt="Profil fotoğrafı" />
   );
 }
 
 function Name({ person }) {
   return (
     <strong>
-      {person?.username
-        ? "@" + person.username
-        : "CAN SOCIAL üyesi"}
+      @{person?.username || "kullanici"}
       <Badge verified={person?.verified} />
     </strong>
   );
@@ -77,29 +66,22 @@ function Name({ person }) {
 async function signed(bucket, path, seconds = 3600) {
   if (!path) return null;
 
-  const result = await db.storage
-    .from(bucket)
+  const result = await db.storage.from(bucket)
     .createSignedUrl(path, seconds);
 
   return result.data?.signedUrl || null;
 }
 
-async function upload(bucket, file, prefix = "") {
-  if (!file) return null;
-
-  const types = {
+async function uploadMedia(file, userId) {
+  const extensions = {
     "image/jpeg": "jpg",
     "image/png": "png",
     "image/webp": "webp",
     "video/mp4": "mp4",
-    "video/webm": "webm",
-    "audio/mpeg": "mp3",
-    "audio/mp4": "m4a",
-    "audio/wav": "wav",
-    "audio/ogg": "ogg"
+    "video/webm": "webm"
   };
 
-  if (!types[file.type]) {
+  if (!extensions[file.type]) {
     throw new Error("Desteklenmeyen dosya biçimi.");
   }
 
@@ -107,279 +89,62 @@ async function upload(bucket, file, prefix = "") {
     throw new Error("Dosya en fazla 20 MB olabilir.");
   }
 
-  const path =
-    prefix + crypto.randomUUID() + "." + types[file.type];
+  const path = userId + "/" +
+    crypto.randomUUID() + "." + extensions[file.type];
 
-  check(await db.storage.from(bucket).upload(
-    path,
-    file,
-    { contentType: file.type }
-  ));
+  check(await db.storage.from("social-media")
+    .upload(path, file, {
+      contentType: file.type
+    }));
 
   return path;
 }
 
-function MusicLibrary({ admin = false, onSelect, onClose }) {
-  const [songs, setSongs] = useState([]);
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("Tümü");
-  const [notice, setNotice] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [playing, setPlaying] = useState(null);
+async function preparePost(post) {
+  const seconds = post.kind === "story"
+    ? Math.max(1, Math.min(3600,
+        Math.floor(
+          (new Date(post.expires_at) - Date.now()) / 1000
+        )))
+    : 3600;
 
-  const categories = [
-    "Tümü", "Türkçe", "Pop", "Rap",
-    "Arabesk", "Rock", "Yabancı", "Elektronik"
-  ];
+  let musicUrl = null;
+  let song = null;
 
-  async function load() {
-    try {
-      const rows = check(await db.from("social_music")
-        .select("*")
-        .order("created_at", { ascending: false }));
+  if (post.music_id) {
+    const result = await db.from("social_music")
+      .select("*")
+      .eq("id", post.music_id)
+      .maybeSingle();
 
-      const prepared = await Promise.all(
-        rows.map(async song => ({
-          ...song,
-          audioUrl: await signed(
-            "music-library", song.audio_path
-          ),
-          coverUrl: await signed(
-            "music-library", song.cover_path
-          )
-        }))
+    song = result.data;
+
+    if (song) {
+      musicUrl = await signed(
+        "music-library",
+        song.audio_path,
+        seconds
       );
-
-      setSongs(prepared);
-    } catch (e) {
-      setNotice(e.message);
     }
+  } else if (
+    post.external_music_source === "openverse" &&
+    ["cc0", "pdm"].includes(post.external_music_license)
+  ) {
+    musicUrl = safeUrl(post.external_music_url);
+  } else if (post.music_path) {
+    musicUrl = await signed(
+      "social-media", post.music_path, seconds
+    );
   }
 
-  useEffect(() => {
-    load();
-  }, []);
-
-  async function add(e) {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const data = new FormData(form);
-    const uploaded = [];
-    let saved = false;
-
-    setBusy(true);
-    setNotice("");
-
-    try {
-      const audio = data.get("audio");
-      const cover = data.get("cover");
-
-      if (!audio?.size ||
-          !audio.type.startsWith("audio/")) {
-        throw new Error("Bir müzik dosyası seçin.");
-      }
-
-      const audioPath = await upload(
-        "music-library", audio
-      );
-
-      uploaded.push(audioPath);
-
-      let coverPath = null;
-
-      if (cover?.size) {
-        if (!cover.type.startsWith("image/")) {
-          throw new Error("Geçerli kapak resmi seçin.");
-        }
-
-        coverPath = await upload(
-          "music-library", cover
-        );
-
-        uploaded.push(coverPath);
-      }
-
-      check(await db.from("social_music").insert({
-        title: String(data.get("title")).trim(),
-        artist: String(data.get("artist")).trim(),
-        category: data.get("category"),
-        audio_path: audioPath,
-        cover_path: coverPath
-      }));
-
-      saved = true;
-      form.reset();
-
-      setNotice("Müzik kütüphaneye eklendi.");
-      await load();
-
-    } catch (e) {
-      if (!saved && uploaded.length) {
-        await db.storage
-          .from("music-library")
-          .remove(uploaded);
-      }
-
-      setNotice(e.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function remove(song) {
-    if (!confirm("Müzik silinsin mi?")) return;
-
-    try {
-      check(await db.from("social_music")
-        .delete()
-        .eq("id", song.id));
-
-      check(await db.storage
-        .from("music-library")
-        .remove([
-          song.audio_path,
-          song.cover_path
-        ].filter(Boolean)));
-
-      setPlaying(null);
-      await load();
-    } catch (e) {
-      setNotice(e.message);
-    }
-  }
-
-  const found = songs.filter(song =>
-    (song.title + " " + song.artist)
-      .toLocaleLowerCase("tr-TR")
-      .includes(query.toLocaleLowerCase("tr-TR")) &&
-    (category === "Tümü" || song.category === category)
-  );
-
-  return (
-    <section className="card music-library">
-      <div className="heading">
-        <h2>♫ CAN SOCIAL MUSIC</h2>
-        {onClose && <button onClick={onClose}>×</button>}
-      </div>
-
-      {notice && <p className="message">{notice}</p>}
-
-      {admin && (
-        <form onSubmit={add}>
-          <h3>Yeni Müzik Yükle</h3>
-
-          <input
-            name="title"
-            placeholder="Şarkı adı"
-            maxLength="150"
-            required
-          />
-
-          <input
-            name="artist"
-            placeholder="Sanatçı"
-            maxLength="150"
-            required
-          />
-
-          <select name="category">
-            {categories.slice(1).map(c => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-
-          <label>
-            Müzik dosyası
-            <input
-              type="file"
-              name="audio"
-              accept="audio/mpeg,audio/mp4,audio/wav,audio/ogg"
-              required
-            />
-          </label>
-
-          <label>
-            Albüm kapağı
-            <input
-              type="file"
-              name="cover"
-              accept="image/jpeg,image/png,image/webp"
-            />
-          </label>
-
-          <button disabled={busy}>
-            {busy ? "Yükleniyor..." : "Müziği Yayınla"}
-          </button>
-
-          <small>
-            Yalnızca yayınlama hakkına sahip olduğunuz
-            müzikleri yükleyin.
-          </small>
-        </form>
-      )}
-
-      <input
-        placeholder="Şarkı veya sanatçı ara..."
-        value={query}
-        onChange={e => setQuery(e.target.value)}
-      />
-
-      <div className="categories">
-        {categories.map(c => (
-          <button
-            key={c}
-            className={category === c ? "" : "ghost"}
-            onClick={() => setCategory(c)}
-          >
-            {c}
-          </button>
-        ))}
-      </div>
-
-      {!found.length && <p>Henüz müzik bulunamadı.</p>}
-
-      {found.map(song => (
-        <div className="song" key={song.id}>
-          {song.coverUrl ? (
-            <img src={song.coverUrl} alt="Albüm kapağı" />
-          ) : (
-            <div className="song-cover">♫</div>
-          )}
-
-          <div className="grow">
-            <strong>{song.title}</strong>
-            <small>{song.artist}</small>
-
-            {playing === song.id && (
-              <audio
-                controls
-                autoPlay
-                src={song.audioUrl}
-              />
-            )}
-          </div>
-
-          <button
-            className="ghost"
-            onClick={() =>
-              setPlaying(playing === song.id
-                ? null : song.id)
-            }
-          >
-            {playing === song.id ? "■" : "▶"}
-          </button>
-
-          {onSelect && (
-            <button onClick={() => onSelect(song)}>＋</button>
-          )}
-
-          {admin && (
-            <button onClick={() => remove(song)}>Sil</button>
-          )}
-        </div>
-      ))}
-    </section>
-  );
+  return {
+    ...post,
+    song,
+    musicUrl,
+    mediaUrl: await signed(
+      "social-media", post.media_path, seconds
+    )
+  };
 }
 
 function Media({ post }) {
@@ -387,33 +152,57 @@ function Media({ post }) {
     <>
       {post.mediaUrl && (
         post.media_type === "video" ? (
-          <video
-            className="media"
+          <video className="media"
             src={post.mediaUrl}
-            controls
-            playsInline
+            controls playsInline
             preload="metadata"
-            loop={post.kind === "reel"}
-          />
+            loop={post.kind === "reel"} />
         ) : (
-          <img
-            className="media"
+          <img className="media"
             src={post.mediaUrl}
-            alt="Gönderi"
-          />
+            alt="Paylaşım"
+            loading="lazy" />
         )
       )}
 
       {post.musicUrl && (
         <div className="music-player">
-          <strong>♫ {post.song?.title || "Gönderi müziği"}</strong>
-          <small>{post.song?.artist || ""}</small>
-          <audio
-            src={post.musicUrl}
-            controls
-            preload="none"
-          />
+          <strong>
+            ♫ {post.external_music_title ||
+                post.song?.title || "Gönderi müziği"}
+          </strong>
+
+          <small>
+            {post.external_music_artist ||
+             post.song?.artist || ""}
+          </small>
+
+          <audio controls preload="none"
+            src={post.musicUrl} />
+
+          {safeUrl(post.external_music_link) && (
+            <a href={safeUrl(post.external_music_link)}
+              target="_blank" rel="noopener noreferrer">
+              Müzik kaynağı · {post.external_music_license}
+            </a>
+          )}
         </div>
+      )}
+
+      {/^[A-Za-z0-9_-]{11}$/.test(
+        post.youtube_id || ""
+      ) && (
+        <iframe
+          className="youtube-player"
+          src={
+            "https://www.youtube-nocookie.com/embed/" +
+            post.youtube_id
+          }
+          title="YouTube video"
+          allow="accelerometer; autoplay; encrypted-media; picture-in-picture"
+          allowFullScreen
+          loading="lazy"
+        />
       )}
     </>
   );
@@ -421,41 +210,38 @@ function Media({ post }) {
 
 function PostCard({
   post, person, user, likes, comments,
-  onLike, onComment, onProfile, onReport
+  saved, admin, onLike, onComment,
+  onDelete, onSave, onReport, onProfile
 }) {
   const liked = likes.some(l =>
     l.post_id === post.id && l.user_id === user.id
   );
 
-  function submit(e) {
-    e.preventDefault();
-
-    const form = e.currentTarget;
-    const text = new FormData(form).get("comment");
-
-    onComment(post.id, text).then(ok => {
-      if (ok) form.reset();
-    });
-  }
+  const isSaved = saved.some(s => s.post_id === post.id);
 
   return (
     <article className="card post">
       <div className="post-header">
         <Avatar person={person(post.user_id)} />
 
-        <button
-          className="plain"
-          onClick={() => onProfile(post.user_id)}
-        >
+        <button className="plain"
+          onClick={() => onProfile(post.user_id)}>
           <Name person={person(post.user_id)} />
         </button>
 
-        <button
-          className="ghost push"
-          onClick={() => onReport(post.id)}
-        >
-          ⋯
-        </button>
+        <div className="push actions">
+          {(post.user_id === user.id || admin) && (
+            <button className="ghost"
+              onClick={() => onDelete(post)}>
+              Sil
+            </button>
+          )}
+
+          <button className="ghost"
+            onClick={() => onReport(post.id)}>
+            ⋯
+          </button>
+        </div>
       </div>
 
       <Media post={post} />
@@ -463,59 +249,75 @@ function PostCard({
       <div className="post-actions">
         <button
           className={liked ? "liked" : "ghost"}
-          onClick={() => onLike(post.id)}
-        >
-          {liked ? "♥" : "♡"} {
-            likes.filter(l => l.post_id === post.id).length
-          }
+          onClick={() => onLike(post.id)}>
+          {liked ? "♥" : "♡"}
+          {" "}
+          {likes.filter(l =>
+            l.post_id === post.id).length}
         </button>
 
         <span>
-          Yorum {
-            comments.filter(c => c.post_id === post.id).length
-          }
+          Yorum {comments.filter(c =>
+            c.post_id === post.id).length}
         </span>
+
+        {post.kind !== "story" && (
+          <button className="ghost push"
+            onClick={() => onSave(post.id)}>
+            {isSaved ? "Kaydedildi" : "Kaydet"}
+          </button>
+        )}
       </div>
 
       <p>{post.body}</p>
 
       <small>
-        {new Date(post.created_at).toLocaleString("tr-TR")}
+        {new Date(post.created_at)
+          .toLocaleString("tr-TR")}
       </small>
 
-      {comments.filter(c => c.post_id === post.id)
-        .map(c => (
-          <div className="comment" key={c.id}>
-            <Name person={person(c.user_id)} />
-            <p>{c.body}</p>
-          </div>
-        ))}
+      {comments.filter(c =>
+        c.post_id === post.id).map(c => (
+        <div className="comment" key={c.id}>
+          <Name person={person(c.user_id)} />
+          <p>{c.body}</p>
+        </div>
+      ))}
 
-      <form className="inline" onSubmit={submit}>
-        <input
-          name="comment"
-          placeholder="Yorum yaz..."
+      <form className="inline" onSubmit={async e => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const text = new FormData(form).get("comment");
+        if (await onComment(post.id, text)) {
+          form.reset();
+        }
+      }}>
+        <input name="comment"
           maxLength="1000"
-          required
-        />
+          placeholder="Yorum yaz..." required />
         <button>Gönder</button>
       </form>
     </article>
   );
 }
 
-function Social({ user, profile, page, setPage, onEdit }) {
+function Social({
+  user, profile, page, setPage,
+  admin, onEdit
+}) {
   const [posts, setPosts] = useState([]);
   const [people, setPeople] = useState([]);
   const [likes, setLikes] = useState([]);
-  const [follows, setFollows] = useState([]);
   const [comments, setComments] = useState([]);
-  const [announcements, setAnnouncements] = useState([]);
+  const [follows, setFollows] = useState([]);
+  const [saved, setSaved] = useState([]);
   const [messages, setMessages] = useState([]);
+  const [announcements, setAnnouncements] = useState([]);
   const [target, setTarget] = useState(null);
   const [viewProfile, setViewProfile] = useState(null);
-  const [query, setQuery] = useState("");
+  const [openedPost, setOpenedPost] = useState(null);
   const [story, setStory] = useState(null);
+  const [viewers, setViewers] = useState([]);
   const [kind, setKind] = useState("post");
   const [musicOpen, setMusicOpen] = useState(false);
   const [selectedMusic, setSelectedMusic] = useState(null);
@@ -531,97 +333,87 @@ function Social({ user, profile, page, setPage, onEdit }) {
 
   async function run(fn) {
     try {
+      setNotice("");
       await fn();
       return true;
     } catch (e) {
-      setNotice(e.message);
+      setNotice(e.message || "Bir hata oluştu.");
       return false;
     }
   }
 
   async function load() {
-    const results = await Promise.all([
-      db.from("social_posts")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(100),
+    const tasks = [
+      ["Gönderiler",
+        db.from("social_posts").select("*")
+          .order("created_at", { ascending: false }).limit(100),
+        async rows => setPosts(await Promise.all(
+          rows.map(preparePost)))],
 
-      db.from("profiles").select("*").limit(500),
-      db.from("social_status").select("*"),
-      db.from("social_likes").select("*"),
-      db.from("social_follows").select("*"),
-      db.from("social_comments").select("*"),
-      db.from("social_announcements")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(5),
+      ["Takipçiler",
+        db.from("social_follows").select("*"),
+        setFollows],
 
-      db.from("social_music").select("*")
-    ]);
+      ["Beğeniler",
+        db.from("social_likes").select("*"),
+        setLikes],
 
-    const [p, u, v, l, f, c, a, music] =
-      results.map(check);
+      ["Yorumlar",
+        db.from("social_comments").select("*")
+          .order("created_at"),
+        setComments],
 
-    setPeople(u.map(x => ({
-      ...x,
-      verified: v.some(s =>
-        s.user_id === x.id && s.verified
-      )
-    })));
+      ["Kaydedilenler",
+        db.from("social_saved").select("*")
+          .eq("user_id", user.id),
+        setSaved],
 
-    setLikes(l);
-    setFollows(f);
-    setComments(c);
-    setAnnouncements(a);
+      ["Duyurular",
+        db.from("social_announcements").select("*")
+          .order("created_at", { ascending: false })
+          .limit(5),
+        setAnnouncements]
+    ];
 
-    const prepared = await Promise.all(
-      p.filter(item =>
-        item.kind !== "story" ||
-        new Date(item.expires_at).getTime() > Date.now()
-      ).map(async item => {
-        const song = music.find(
-          s => s.id === item.music_id
-        );
+    const errors = [];
 
-        const seconds = item.kind === "story"
-          ? Math.max(1, Math.min(
-              3600,
-              Math.floor(
-                (new Date(item.expires_at) - Date.now()) / 1000
-              )
-            ))
-          : 3600;
+    await Promise.all(tasks.map(async ([name, request, setter]) => {
+      try {
+        await setter(check(await request));
+      } catch (e) {
+        errors.push(name + ": " + e.message);
+      }
+    }));
 
-        return {
-          ...item,
-          song,
-          mediaUrl: await signed(
-            "social-media", item.media_path, seconds
-          ),
-          musicUrl: song
-            ? await signed(
-                "music-library", song.audio_path, seconds
-              )
-            : await signed(
-                "social-media", item.music_path, seconds
-              )
-        };
-      })
-    );
+    try {
+      const rows = check(await db.from("profiles")
+        .select("*").limit(500));
 
-    setPosts(prepared);
+      const status = check(await db.from("social_status")
+        .select("user_id,verified"));
+
+      setPeople(rows.map(p => ({
+        ...p,
+        verified: status.some(s =>
+          s.user_id === p.id && s.verified)
+      })));
+    } catch (e) {
+      errors.push("Profiller: " + e.message);
+    }
+
+    if (errors.length) {
+      setNotice(errors.join(" | "));
+    }
   }
 
   useEffect(() => {
-    run(load);
+    load();
 
     const clock = setInterval(
       () => setNow(Date.now()), 1000
     );
 
-    const refresh = setInterval(
-      () => run(load), 60000
-    );
+    const refresh = setInterval(load, 60000);
 
     return () => {
       clearInterval(clock);
@@ -629,9 +421,14 @@ function Social({ user, profile, page, setPage, onEdit }) {
     };
   }, []);
 
+  function create(type) {
+    setKind(type);
+    setSelectedMusic(null);
+    setPage("create");
+  }
+
   async function publish(e) {
     e.preventDefault();
-
     if (busy) return;
 
     const form = e.currentTarget;
@@ -640,42 +437,48 @@ function Social({ user, profile, page, setPage, onEdit }) {
     const body = String(data.get("body") || "").trim();
 
     let path = null;
-    let saved = false;
+    let inserted = false;
 
     setBusy(true);
     setNotice("");
 
     try {
-      if (!body && !file?.size) {
-        throw new Error("Fotoğraf, video veya açıklama ekleyin.");
+      if (!body && !file?.size && !selectedMusic) {
+        throw new Error("Bir içerik eklemelisin.");
       }
 
       if (kind !== "post" && !file?.size) {
-        throw new Error("Medya dosyası gerekli.");
-      }
-
-      if (file?.size && !/^(image|video)\//.test(file.type)) {
-        throw new Error("Geçerli fotoğraf veya video seçin.");
+        throw new Error("Fotoğraf veya video gerekli.");
       }
 
       if (kind === "reel" &&
           !file?.type.startsWith("video/")) {
-        throw new Error("Reels için video seçin.");
+        throw new Error("Reels için video seç.");
       }
 
       if (file?.size) {
-        path = await upload(
-          "social-media",
-          file,
-          user.id + "/"
-        );
+        path = await uploadMedia(file, user.id);
       }
+
+      const external =
+        selectedMusic?.type === "openverse";
+
+      if (external && (
+        !["cc0", "pdm"].includes(selectedMusic.license) ||
+        !safeUrl(selectedMusic.url)
+      )) {
+        throw new Error("Geçersiz müzik kaynağı.");
+      }
+
+      const youtube =
+        selectedMusic?.type === "youtube"
+          ? selectedMusic.videoId : null;
 
       check(await db.from("social_posts").insert({
         user_id: user.id,
         body: body || (
           kind === "story" ? "Hikâye" :
-          kind === "reel" ? "Reels" : "Fotoğraf"
+          kind === "reel" ? "Reels" : "Yeni paylaşım"
         ),
         kind,
         media_path: path,
@@ -683,27 +486,38 @@ function Social({ user, profile, page, setPage, onEdit }) {
           ? file.type.startsWith("video/")
             ? "video" : "image"
           : null,
+        music_id: null,
         music_path: null,
-        music_id: selectedMusic?.id || null
+        youtube_id: youtube,
+        external_music_source: external
+          ? "openverse" : null,
+        external_music_url: external
+          ? selectedMusic.url : null,
+        external_music_title: external
+          ? selectedMusic.title : null,
+        external_music_artist: external
+          ? selectedMusic.artist : null,
+        external_music_license: external
+          ? selectedMusic.license : null,
+        external_music_link: external
+          ? selectedMusic.link : null
       }));
 
-      saved = true;
-
+      inserted = true;
       form.reset();
-      setSelectedMusic(null);
-      setNotice("Başarıyla paylaşıldı.");
 
+      setSelectedMusic(null);
       setPage(
         kind === "story" ? "stories" :
         kind === "reel" ? "reels" : "home"
       );
 
+      setNotice("Paylaşım başarıyla yayınlandı.");
       await load();
 
     } catch (e) {
-      if (!saved && path) {
-        await db.storage
-          .from("social-media")
+      if (!inserted && path) {
+        await db.storage.from("social-media")
           .remove([path]);
       }
 
@@ -711,6 +525,46 @@ function Social({ user, profile, page, setPage, onEdit }) {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function deletePost(post) {
+    if (!confirm("Bu içerik kalıcı olarak silinsin mi?")) {
+      return;
+    }
+
+    await run(async () => {
+      const deleted = check(await db.from("social_posts")
+        .delete().eq("id", post.id)
+        .select("id").maybeSingle());
+
+      if (!deleted) {
+        throw new Error("Silme yetkiniz yok veya içerik bulunamadı.");
+      }
+
+      setPosts(old => old.filter(p => p.id !== post.id));
+      setStory(null);
+      setOpenedPost(null);
+
+      const paths = [
+        post.media_path,
+        post.music_path
+      ].filter(Boolean);
+
+      if (paths.length) {
+        const result = await db.storage
+          .from("social-media").remove([...new Set(paths)]);
+
+        if (result.error) {
+          throw new Error(
+            "İçerik silindi ancak medya temizlenemedi: " +
+            result.error.message
+          );
+        }
+      }
+
+      setNotice("İçerik silindi.");
+      await load();
+    });
   }
 
   async function like(id) {
@@ -721,8 +575,7 @@ function Social({ user, profile, page, setPage, onEdit }) {
 
       if (exists) {
         check(await db.from("social_likes")
-          .delete()
-          .eq("post_id", id)
+          .delete().eq("post_id", id)
           .eq("user_id", user.id));
       } else {
         check(await db.from("social_likes").insert({
@@ -730,6 +583,37 @@ function Social({ user, profile, page, setPage, onEdit }) {
           post_id: id
         }));
       }
+
+      await load();
+    });
+  }
+
+  async function save(id) {
+    await run(async () => {
+      if (saved.some(s => s.post_id === id)) {
+        check(await db.from("social_saved")
+          .delete().eq("user_id", user.id)
+          .eq("post_id", id));
+      } else {
+        check(await db.from("social_saved").insert({
+          user_id: user.id,
+          post_id: id
+        }));
+      }
+
+      await load();
+    });
+  }
+
+  async function comment(id, text) {
+    if (!text?.trim()) return false;
+
+    return run(async () => {
+      check(await db.from("social_comments").insert({
+        user_id: user.id,
+        post_id: id,
+        body: text.trim()
+      }));
 
       await load();
     });
@@ -745,8 +629,7 @@ function Social({ user, profile, page, setPage, onEdit }) {
       );
 
       if (exists) {
-        check(await db.from("social_follows")
-          .delete()
+        check(await db.from("social_follows").delete()
           .eq("follower_id", user.id)
           .eq("following_id", id));
       } else {
@@ -760,22 +643,8 @@ function Social({ user, profile, page, setPage, onEdit }) {
     });
   }
 
-  async function comment(id, body) {
-    if (!body?.trim()) return false;
-
-    return run(async () => {
-      check(await db.from("social_comments").insert({
-        user_id: user.id,
-        post_id: id,
-        body: body.trim()
-      }));
-
-      await load();
-    });
-  }
-
   async function report(id) {
-    const reason = prompt("Şikâyet nedeniniz:");
+    const reason = prompt("Şikâyet nedeni:");
 
     if (!reason?.trim()) return;
 
@@ -786,13 +655,34 @@ function Social({ user, profile, page, setPage, onEdit }) {
         reason: reason.trim().slice(0, 500)
       }));
 
-      setNotice("Şikâyetiniz yöneticilere iletildi.");
+      setNotice("Şikâyet yöneticilere gönderildi.");
+    });
+  }
+
+  async function openStory(post) {
+    setStory(post);
+    setViewers([]);
+
+    await run(async () => {
+      if (post.user_id !== user.id) {
+        const result = await db.from("social_views").insert({
+          user_id: user.id,
+          post_id: post.id
+        });
+
+        if (result.error &&
+            result.error.code !== "23505") {
+          throw result.error;
+        }
+      } else {
+        setViewers(check(await db.from("social_views")
+          .select("*").eq("post_id", post.id)));
+      }
     });
   }
 
   async function loadMessages() {
-    const data = check(await db
-      .from("social_messages")
+    const rows = check(await db.from("social_messages")
       .select("*")
       .or(
         "sender_id.eq." + user.id +
@@ -801,7 +691,7 @@ function Social({ user, profile, page, setPage, onEdit }) {
       .order("created_at", { ascending: false })
       .limit(500));
 
-    setMessages([...data].reverse());
+    setMessages([...rows].reverse());
 
     if (target) {
       check(await db.from("social_messages")
@@ -815,11 +705,12 @@ function Social({ user, profile, page, setPage, onEdit }) {
   useEffect(() => {
     if (page !== "messages") return;
 
-    run(loadMessages);
+    const refresh = () => loadMessages()
+      .catch(e => setNotice(e.message));
 
-    const timer = setInterval(
-      () => run(loadMessages), 2000
-    );
+    refresh();
+
+    const timer = setInterval(refresh, 2000);
 
     return () => clearInterval(timer);
   }, [page, target]);
@@ -846,6 +737,7 @@ function Social({ user, profile, page, setPage, onEdit }) {
   }
 
   function openProfile(id) {
+    setOpenedPost(null);
     setViewProfile(id);
     setPage("profile-view");
   }
@@ -853,12 +745,6 @@ function Social({ user, profile, page, setPage, onEdit }) {
   function openChat(id) {
     setTarget(id);
     setPage("messages");
-  }
-
-  function create(type) {
-    setKind(type);
-    setSelectedMusic(null);
-    setPage("create");
   }
 
   const stories = posts.filter(p =>
@@ -872,30 +758,22 @@ function Social({ user, profile, page, setPage, onEdit }) {
 
   const reels = posts.filter(p => p.kind === "reel");
 
-  const found = people.filter(p =>
-    p.id !== user.id &&
-    ((p.username || "") + " " + (p.full_name || ""))
-      .toLocaleLowerCase("tr-TR")
-      .includes(
-        query.replace(/^@/, "")
-          .toLocaleLowerCase("tr-TR")
-      )
-  );
-
-  function postCard(post) {
+  function renderPost(post) {
     return (
-      <PostCard
-        key={post.id}
+      <PostCard key={post.id}
         post={post}
         person={person}
         user={user}
         likes={likes}
         comments={comments}
+        saved={saved}
+        admin={admin}
         onLike={like}
         onComment={comment}
-        onProfile={openProfile}
+        onDelete={deletePost}
+        onSave={save}
         onReport={report}
-      />
+        onProfile={openProfile} />
     );
   }
 
@@ -903,17 +781,15 @@ function Social({ user, profile, page, setPage, onEdit }) {
     <div className="story-bar">
       <button className="story-item"
         onClick={() => create("story")}>
-        <div className="story-add">＋</div>
+        <div className="story-add">+</div>
         <small>Hikâye ekle</small>
       </button>
 
       {stories.map(s => (
-        <button
-          className="story-item"
+        <button className="story-item"
           key={s.id}
-          onClick={() => setStory(s)}
-        >
-          <Avatar person={person(s.user_id)} size={70} />
+          onClick={() => openStory(s)}>
+          <Avatar person={person(s.user_id)} size={72} />
           <small>
             {person(s.user_id).username}
             <Badge verified={person(s.user_id).verified} />
@@ -923,10 +799,14 @@ function Social({ user, profile, page, setPage, onEdit }) {
     </div>
   );
 
+  const profileId =
+    page === "profile" ? user.id : viewProfile;
+
   return (
     <div className="feed">
+
       {notice && (
-        <p className="message">
+        <p className="message" role="status">
           {notice}
           <button className="plain"
             onClick={() => setNotice("")}>×</button>
@@ -944,19 +824,37 @@ function Social({ user, profile, page, setPage, onEdit }) {
             </section>
           ))}
 
-          <section className="card heading">
+          <div className="heading card">
             <h2>Ana Sayfa</h2>
             <button onClick={() => create("post")}>
-              ＋ Gönderi
+              + Gönderi
             </button>
-          </section>
+          </div>
 
-          {!normal.length && (
-            <p>Henüz gönderi paylaşılmamış.</p>
-          )}
+          {normal.map(renderPost)}
 
-          {normal.map(postCard)}
+          {!normal.length && <p>Henüz gönderi yok.</p>}
         </>
+      )}
+
+      {page === "search" && (
+        <Explore
+          db={db}
+          user={user}
+          logo={logo}
+          onProfile={openProfile}
+          onPost={p => run(async () => {
+            setOpenedPost(await preparePost(p));
+          })}
+        />
+      )}
+
+      {page === "music" && (
+        <Music onSelect={song => {
+          setSelectedMusic(song);
+          setKind("post");
+          setPage("create");
+        }} />
       )}
 
       {page === "create" && (
@@ -964,41 +862,28 @@ function Social({ user, profile, page, setPage, onEdit }) {
           <h2>Yeni Paylaşım</h2>
 
           <form onSubmit={publish}>
-            <label>
-              Paylaşım türü
-
-              <select
-                value={kind}
-                onChange={e => setKind(e.target.value)}
-              >
+            <label>Paylaşım türü
+              <select value={kind}
+                onChange={e => setKind(e.target.value)}>
                 <option value="post">Gönderi</option>
                 <option value="story">Hikâye</option>
                 <option value="reel">Reels</option>
               </select>
             </label>
 
-            <textarea
-              name="body"
-              maxLength="2000"
-              placeholder="Bir açıklama yaz..."
-            />
+            <textarea name="body"
+              placeholder="Açıklama yaz..."
+              maxLength="2000" />
 
-            <label>
-              Fotoğraf veya video
-
-              <input
-                type="file"
-                name="media"
+            <label>Fotoğraf veya video
+              <input type="file" name="media"
                 accept={kind === "reel"
                   ? "video/mp4,video/webm"
-                  : "image/jpeg,image/png,image/webp,video/mp4,video/webm"}
-              />
+                  : "image/jpeg,image/png,image/webp,video/mp4,video/webm"} />
             </label>
 
-            <button
-              type="button"
-              onClick={() => setMusicOpen(true)}
-            >
+            <button type="button"
+              onClick={() => setMusicOpen(true)}>
               ♫ Müzik Ekle
             </button>
 
@@ -1007,23 +892,18 @@ function Social({ user, profile, page, setPage, onEdit }) {
                 <div className="song-cover">♫</div>
 
                 <div className="grow">
-                  <strong>{selectedMusic.title}</strong>
-                  <small>{selectedMusic.artist}</small>
+                  <strong>
+                    {selectedMusic.title || "YouTube videosu"}
+                  </strong>
+                  <small>{selectedMusic.artist || ""}</small>
                 </div>
 
-                <button
-                  type="button"
-                  className="ghost"
-                  onClick={() => setSelectedMusic(null)}
-                >
+                <button type="button" className="ghost"
+                  onClick={() => setSelectedMusic(null)}>
                   Kaldır
                 </button>
               </div>
             )}
-
-            <small>
-              Dosya boyutu en fazla 20 MB.
-            </small>
 
             <button disabled={busy}>
               {busy ? "Yükleniyor..." : "Paylaş"}
@@ -1042,157 +922,97 @@ function Social({ user, profile, page, setPage, onEdit }) {
 
       {page === "reels" && (
         <>
-          <section className="card heading">
+          <div className="card heading">
             <h2>Reels</h2>
             <button onClick={() => create("reel")}>
-              ＋ Reels Paylaş
+              + Reels Paylaş
             </button>
-          </section>
+          </div>
 
           <div className="reels">
+            {reels.map(renderPost)}
             {!reels.length && <p>Henüz Reels yok.</p>}
-            {reels.map(postCard)}
           </div>
         </>
       )}
 
-      {page === "search" && (
-        <section className="card">
-          <h2>Profil Ara</h2>
-
-          <input
-            placeholder="Kullanıcı adı veya isim..."
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-          />
-
-          {found.map(p => (
-            <div className="user-row" key={p.id}>
-              <Avatar person={p} />
-
-              <div className="grow">
-                <button
-                  className="plain"
-                  onClick={() => openProfile(p.id)}
-                >
-                  <Name person={p} />
-                </button>
-
-                <small>{p.full_name}</small>
-              </div>
-
-              <button onClick={() => follow(p.id)}>
-                {follows.some(f =>
-                  f.follower_id === user.id &&
-                  f.following_id === p.id
-                ) ? "Takiptesin" : "Takip Et"}
-              </button>
-
-              <button
-                className="ghost"
-                onClick={() => openChat(p.id)}
-              >
-                Mesaj
-              </button>
-            </div>
-          ))}
-
-          {!found.length && <p>Kullanıcı bulunamadı.</p>}
-        </section>
-      )}
-
-      {page === "profile-view" && viewProfile && (
+      {page === "saved" && (
         <>
-          <section className="card profile-view">
-            <Avatar person={person(viewProfile)} size={110} />
-
-            <h2><Name person={person(viewProfile)} /></h2>
-            <p>{person(viewProfile).full_name}</p>
-            <p>{person(viewProfile).bio}</p>
-
-            <div className="profile-counts">
-              <span>
-                {follows.filter(f =>
-                  f.following_id === viewProfile
-                ).length} Takipçi
-              </span>
-
-              <span>
-                {follows.filter(f =>
-                  f.follower_id === viewProfile
-                ).length} Takip
-              </span>
-            </div>
-
-            {viewProfile === user.id ? (
-              <button onClick={onEdit}>
-                Profili Düzenle
-              </button>
-            ) : (
-              <div className="actions">
-                <button onClick={() => follow(viewProfile)}>
-                  {follows.some(f =>
-                    f.follower_id === user.id &&
-                    f.following_id === viewProfile
-                  ) ? "Takibi Bırak" : "Takip Et"}
-                </button>
-
-                <button onClick={() => openChat(viewProfile)}>
-                  Mesaj Gönder
-                </button>
-              </div>
-            )}
-          </section>
+          <h2>Kaydedilenler</h2>
 
           {posts.filter(p =>
-            p.user_id === viewProfile &&
-            p.kind !== "story"
-          ).map(postCard)}
+            saved.some(s => s.post_id === p.id)
+          ).map(renderPost)}
+
+          {!saved.length && (
+            <p>Henüz kayıtlı gönderin yok.</p>
+          )}
         </>
       )}
 
-      {page === "profile" && (
-        <>
-          <section className="card profile-view">
-            <Avatar person={person(user.id)} size={110} />
-            <h2><Name person={person(user.id)} /></h2>
-            <p>{profile.full_name}</p>
-            <p>{profile.bio}</p>
+      {["profile", "profile-view"].includes(page) &&
+        profileId && (
+          <>
+            <section className="card profile-view">
+              <Avatar person={person(profileId)} size={115} />
+              <h2><Name person={person(profileId)} /></h2>
+              <p>{person(profileId).full_name}</p>
+              <p>{person(profileId).bio}</p>
 
-            <div className="profile-counts">
-              <span>
-                {posts.filter(p =>
-                  p.user_id === user.id &&
-                  p.kind !== "story"
-                ).length} Gönderi
-              </span>
+              {safeUrl(person(profileId).website) && (
+                <a href={safeUrl(person(profileId).website)}
+                  target="_blank" rel="noopener noreferrer">
+                  {person(profileId).website}
+                </a>
+              )}
 
-              <span>
-                {follows.filter(f =>
-                  f.following_id === user.id
-                ).length} Takipçi
-              </span>
+              <div className="profile-counts">
+                <span>
+                  {posts.filter(p =>
+                    p.user_id === profileId &&
+                    p.kind !== "story").length} Gönderi
+                </span>
 
-              <span>
-                {follows.filter(f =>
-                  f.follower_id === user.id
-                ).length} Takip
-              </span>
-            </div>
+                <span>
+                  {follows.filter(f =>
+                    f.following_id === profileId
+                  ).length} Takipçi
+                </span>
 
-            <button onClick={onEdit}>
-              Profili Düzenle
-            </button>
-          </section>
+                <span>
+                  {follows.filter(f =>
+                    f.follower_id === profileId
+                  ).length} Takip
+                </span>
+              </div>
 
-          {posts.filter(p =>
-            p.user_id === user.id &&
-            p.kind !== "story"
-          ).map(postCard)}
-        </>
-      )}
+              {profileId === user.id ? (
+                <button onClick={onEdit}>
+                  Profili Düzenle
+                </button>
+              ) : (
+                <div className="actions">
+                  <button onClick={() => follow(profileId)}>
+                    {follows.some(f =>
+                      f.follower_id === user.id &&
+                      f.following_id === profileId
+                    ) ? "Takibi Bırak" : "Takip Et"}
+                  </button>
 
-      {page === "music" && <MusicLibrary />}
+                  <button className="ghost"
+                    onClick={() => openChat(profileId)}>
+                    Mesaj Gönder
+                  </button>
+                </div>
+              )}
+            </section>
+
+            {posts.filter(p =>
+              p.user_id === profileId &&
+              p.kind !== "story"
+            ).map(renderPost)}
+          </>
+        )}
 
       {page === "messages" && (
         <section className="card">
@@ -1202,27 +1022,23 @@ function Social({ user, profile, page, setPage, onEdit }) {
             <div className="contacts">
               {people.filter(p => p.id !== user.id)
                 .map(p => (
-                  <button
-                    key={p.id}
+                  <button key={p.id}
                     className={target === p.id ? "" : "ghost"}
-                    onClick={() => setTarget(p.id)}
-                  >
-                    <Avatar person={p} size={32} />
+                    onClick={() => setTarget(p.id)}>
+                    <Avatar person={p} size={35} />
                     <Name person={p} />
 
                     {messages.some(m =>
                       m.sender_id === p.id &&
                       m.receiver_id === user.id &&
                       !m.read_at
-                    ) && <span className="red">●</span>}
+                    ) && <span>●</span>}
                   </button>
                 ))}
             </div>
 
             <div className="chat-panel">
-              {!target ? (
-                <p>Mesaj göndermek için kullanıcı seç.</p>
-              ) : (
+              {target ? (
                 <>
                   <div className="post-header">
                     <Avatar person={person(target)} />
@@ -1236,15 +1052,11 @@ function Social({ user, profile, page, setPage, onEdit }) {
                       (m.sender_id === target &&
                        m.receiver_id === user.id)
                     ).map(m => (
-                      <div
-                        className={
-                          "bubble " +
+                      <div key={m.id}
+                        className={"bubble " +
                           (m.sender_id === user.id
-                            ? "mine" : "theirs")
-                        }
-                        key={m.id}
-                      >
-                        <div>{m.message}</div>
+                            ? "mine" : "theirs")}>
+                        {m.message}
 
                         <small>
                           {new Date(m.created_at)
@@ -1264,15 +1076,17 @@ function Social({ user, profile, page, setPage, onEdit }) {
 
                   <form className="inline" onSubmit={send}>
                     <input
-                      placeholder="Mesaj yaz..."
-                      maxLength="2000"
                       value={chat}
                       onChange={e => setChat(e.target.value)}
-                    />
+                      placeholder="Mesaj yaz..."
+                      maxLength="2000"
+                      required />
 
                     <button disabled={busy}>Gönder</button>
                   </form>
                 </>
+              ) : (
+                <p>Mesajlaşmak için bir kullanıcı seç.</p>
               )}
             </div>
           </div>
@@ -1282,7 +1096,7 @@ function Social({ user, profile, page, setPage, onEdit }) {
       {musicOpen && (
         <div className="overlay">
           <div className="modal">
-            <MusicLibrary
+            <Music
               onClose={() => setMusicOpen(false)}
               onSelect={song => {
                 setSelectedMusic(song);
@@ -1293,32 +1107,52 @@ function Social({ user, profile, page, setPage, onEdit }) {
         </div>
       )}
 
+      {openedPost && (
+        <div className="overlay">
+          <div className="modal">
+            <button onClick={() => setOpenedPost(null)}>
+              Kapat ×
+            </button>
+            {renderPost(openedPost)}
+          </div>
+        </div>
+      )}
+
       {story &&
         new Date(story.expires_at).getTime() > now && (
           <div className="overlay">
-            <section className="modal card">
+            <div className="modal card story-viewer">
+
               <div className="post-header">
                 <Avatar person={person(story.user_id)} />
                 <Name person={person(story.user_id)} />
 
-                <button
-                  className="push"
-                  onClick={() => setStory(null)}
-                >
-                  ×
-                </button>
+                <button className="push"
+                  onClick={() => setStory(null)}>×</button>
               </div>
 
               <Media post={story} />
               <p>{story.body}</p>
 
-              <button
-                className="ghost"
-                onClick={() => report(story.id)}
-              >
-                Şikâyet Et
-              </button>
-            </section>
+              {story.user_id === user.id && (
+                <>
+                  <h3>{viewers.length} görüntüleme</h3>
+
+                  {viewers.map(v => (
+                    <div className="user-row" key={v.user_id}>
+                      <Avatar person={person(v.user_id)} />
+                      <Name person={person(v.user_id)} />
+                    </div>
+                  ))}
+                </>
+              )}
+
+              {(story.user_id === user.id || admin) && (
+                <button onClick={() => deletePost(story)}>
+                  Hikâyeyi Sil
+                </button>
+              )}
+            </div>
           </div>
         )}
     </div>
@@ -1327,16 +1161,16 @@ function Social({ user, profile, page, setPage, onEdit }) {
 
 function App() {
   const [session, setSession] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [allowed, setAllowed] = useState(false);
+  const [profile, setProfile] = useState({});
   const [admin, setAdmin] = useState(false);
-  const [profile, setProfile] = useState(empty);
+  const [allowed, setAllowed] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [page, setPage] = useState("home");
   const [mode, setMode] = useState("login");
+  const [editing, setEditing] = useState(false);
+  const [recovery, setRecovery] = useState(false);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [recovery, setRecovery] = useState(false);
-  const [editing, setEditing] = useState(false);
 
   async function run(fn) {
     setBusy(true);
@@ -1345,7 +1179,7 @@ function App() {
     try {
       await fn();
     } catch (e) {
-      setNotice(e.message);
+      setNotice(e.message || "Bir hata oluştu.");
     } finally {
       setBusy(false);
     }
@@ -1354,14 +1188,13 @@ function App() {
   useEffect(() => {
     db.auth.getSession().then(({ data, error }) => {
       if (error) setNotice(error.message);
-      setSession(data.session);
-      if (!data.session) setLoading(false);
+      setSession(data?.session || null);
+      if (!data?.session) setLoading(false);
     });
 
     const { data } = db.auth.onAuthStateChange(
       (event, s) => {
         setSession(s);
-
         if (event === "PASSWORD_RECOVERY") {
           setRecovery(true);
         }
@@ -1386,39 +1219,33 @@ function App() {
 
     async function load() {
       try {
-        const enabled = check(
-          await db.rpc("social_active")
-        );
+        const enabled = check(await db.rpc("social_active"));
 
         if (!enabled) {
-          throw new Error("Hesabınız askıya alınmış.");
+          throw new Error("Hesabınız yasaklanmış.");
         }
 
-        const results = await Promise.all([
-          db.from("profiles")
-            .select("*")
-            .eq("id", session.user.id)
-            .maybeSingle(),
+        const p = check(await db.from("profiles")
+          .select("*").eq("id", session.user.id)
+          .maybeSingle());
 
-          db.rpc("social_is_admin"),
+        const role = check(
+          await db.rpc("social_is_admin")
+        );
 
-          db.from("social_status")
-            .select("verified")
-            .eq("user_id", session.user.id)
-            .maybeSingle()
-        ]);
-
-        const [p, role, status] = results.map(check);
+        const status = check(await db.from("social_status")
+          .select("verified")
+          .eq("user_id", session.user.id)
+          .maybeSingle());
 
         if (!active) return;
 
         setProfile({
           ...(p || {
-            ...empty,
-            username:
-              session.user.user_metadata?.username || "",
-            full_name:
-              session.user.user_metadata?.full_name || ""
+            username: session.user.user_metadata?.username || "",
+            full_name: session.user.user_metadata?.full_name || "",
+            bio: "",
+            website: ""
           }),
           verified: status?.verified === true
         });
@@ -1426,8 +1253,6 @@ function App() {
         setAdmin(role === true);
         setAllowed(true);
         setEditing(!p);
-        setPage("home");
-
       } catch (e) {
         if (active) setNotice(e.message);
       } finally {
@@ -1438,7 +1263,6 @@ function App() {
     load();
 
     return () => { active = false; };
-
   }, [session?.user.id]);
 
   async function authenticate(e) {
@@ -1464,17 +1288,17 @@ function App() {
           password,
           options: {
             data: {
-              full_name: String(data.get("full_name")).trim(),
               username: String(data.get("username"))
-                .toLowerCase().trim()
+                .trim().toLowerCase(),
+              full_name: String(data.get("full_name")).trim()
             },
             emailRedirectTo: window.location.origin
           }
         }));
 
         setNotice(result.session
-          ? "Hesap oluşturuldu."
-          : "E-posta doğrulama bağlantısını kontrol edin.");
+          ? "Hesabınız oluşturuldu."
+          : "E-posta onay bağlantısını kontrol edin.");
 
       } else if (mode === "forgot") {
         check(await db.auth.resetPasswordForEmail(email, {
@@ -1485,8 +1309,7 @@ function App() {
 
       } else {
         check(await db.auth.signInWithPassword({
-          email,
-          password
+          email, password
         }));
       }
     });
@@ -1497,7 +1320,7 @@ function App() {
     const data = new FormData(e.currentTarget);
 
     await run(async () => {
-      let avatarUrl = profile.avatar_url;
+      let avatarUrl = profile.avatar_url || null;
       const file = data.get("avatar");
 
       if (file?.size) {
@@ -1508,7 +1331,7 @@ function App() {
         };
 
         if (!types[file.type] || file.size > 5242880) {
-          throw new Error("En fazla 5 MB JPG, PNG veya WEBP seçin.");
+          throw new Error("En fazla 5 MB JPG, PNG veya WEBP seç.");
         }
 
         const path =
@@ -1528,7 +1351,7 @@ function App() {
       const result = await db.from("profiles").upsert({
         id: session.user.id,
         username: String(data.get("username"))
-          .toLowerCase().trim(),
+          .trim().toLowerCase(),
         full_name: String(data.get("full_name")).trim(),
         bio: String(data.get("bio") || ""),
         website: String(data.get("website") || ""),
@@ -1553,20 +1376,19 @@ function App() {
   async function logout() {
     await run(async () => {
       check(await db.auth.signOut());
-
       setSession(null);
-      setMode("login");
-      setProfile(empty);
-      setEditing(false);
-      setRecovery(false);
+      setProfile({});
       setPage("home");
+      setMode("login");
+      setRecovery(false);
+      setEditing(false);
     });
   }
 
   if (loading) {
     return (
       <div className="auth-screen">
-        <img className="brand-logo" src={logo} alt="CAN SOCIAL" />
+        <img src={logo} className="brand-logo" alt="CAN SOCIAL" />
         <h2>CAN SOCIAL</h2>
         <p>Yükleniyor...</p>
       </div>
@@ -1577,8 +1399,7 @@ function App() {
     return (
       <div className="auth-screen">
         <section className="auth-card">
-          <img className="brand-logo" src={logo} alt="CAN SOCIAL" />
-
+          <img src={logo} className="brand-logo" alt="CAN SOCIAL" />
           <h1>CAN <span>SOCIAL</span></h1>
           <p>Türkiye'den dünyaya 🇹🇷</p>
 
@@ -1589,51 +1410,35 @@ function App() {
              "Giriş Yap"}
           </h2>
 
-          <form onSubmit={authenticate} key={mode}>
+          <form key={mode} onSubmit={authenticate}>
             {!recovery && mode === "register" && (
               <>
-                <input
-                  name="full_name"
+                <input name="full_name"
                   placeholder="Ad Soyad"
-                  maxLength="80"
-                  required
-                />
+                  maxLength="80" required />
 
-                <input
-                  name="username"
+                <input name="username"
                   placeholder="Kullanıcı adı"
                   pattern="[a-zA-Z0-9_.]{3,24}"
-                  required
-                />
+                  required />
               </>
             )}
 
             {!recovery && (
-              <input
-                name="email"
-                type="email"
-                placeholder="E-posta"
-                required
-              />
+              <input name="email" type="email"
+                placeholder="E-posta" required />
             )}
 
             {(recovery || mode !== "forgot") && (
-              <input
-                name="password"
-                type="password"
+              <input name="password" type="password"
                 placeholder="Şifre"
                 minLength={mode === "login" && !recovery ? 1 : 8}
-                required
-              />
+                required />
             )}
 
             {!recovery && mode === "register" && (
-              <input
-                name="repeat"
-                type="password"
-                placeholder="Şifre tekrar"
-                required
-              />
+              <input name="repeat" type="password"
+                placeholder="Şifre tekrar" required />
             )}
 
             <button disabled={busy}>
@@ -1647,21 +1452,17 @@ function App() {
 
           {!recovery && (
             <>
-              <button className="ghost"
-                onClick={() => {
-                  setMode(mode === "login"
-                    ? "register" : "login");
-                  setNotice("");
-                }}>
+              <button className="ghost" onClick={() => {
+                setMode(mode === "login" ? "register" : "login");
+                setNotice("");
+              }}>
                 {mode === "login"
                   ? "Hesap Oluştur" : "Girişe Dön"}
               </button>
 
               {mode === "login" && (
-                <button
-                  className="ghost"
-                  onClick={() => setMode("forgot")}
-                >
+                <button className="ghost"
+                  onClick={() => setMode("forgot")}>
                   Şifremi Unuttum
                 </button>
               )}
@@ -1670,7 +1471,7 @@ function App() {
 
           {notice && <p className="message">{notice}</p>}
 
-          <small>© 2026 CAN SOFTWARE</small>
+          <small>© 2026 CAN SOFTWARE · V4.0</small>
         </section>
       </div>
     );
@@ -1680,6 +1481,7 @@ function App() {
     return (
       <div className="auth-screen">
         <section className="auth-card">
+          <img src={logo} className="brand-logo" alt="CAN SOCIAL" />
           <p>{notice || "Hesap bilgileri yüklenemedi."}</p>
           <button onClick={logout}>Çıkış Yap</button>
         </section>
@@ -1689,48 +1491,39 @@ function App() {
 
   const menu = [
     ["home", "⌂", "Ana Sayfa"],
-    ["search", "⌕", "Profil Ara"],
+    ["search", "⌕", "Keşfet"],
     ["messages", "✉", "Mesajlar"],
     ["stories", "◉", "Hikâyeler"],
     ["reels", "▶", "Reels"],
     ["music", "♫", "Müzikler"],
-    ["create", "＋", "Paylaş"],
+    ["create", "+", "Oluştur"],
+    ["saved", "▣", "Kaydedilenler"],
     ["profile", "◎", "Profilim"]
   ];
 
   return (
     <div className="shell">
       <aside className="sidebar">
-        <img className="sidebar-logo" src={logo} alt="CAN SOCIAL" />
-
+        <img src={logo} className="sidebar-logo" alt="CAN SOCIAL" />
         <h2>CAN <span>SOCIAL</span></h2>
 
-        {menu.map(([key, icon, label]) => (
-          <button
-            key={key}
-            className={page === key ? "nav active" : "nav"}
+        {menu.map(([id, icon, label]) => (
+          <button key={id}
+            className={page === id ? "nav active" : "nav"}
             onClick={() => {
               setEditing(false);
-              setPage(key);
-            }}
-          >
+              setPage(id);
+            }}>
             <span>{icon}</span>
             <b>{label}</b>
           </button>
         ))}
 
         {admin && (
-          <>
-            <button className="nav"
-              onClick={() => setPage("admin")}>
-              🛡 Admin Paneli
-            </button>
-
-            <button className="nav"
-              onClick={() => setPage("admin-music")}>
-              ♫ Müzik Yönetimi
-            </button>
-          </>
+          <button className="nav"
+            onClick={() => setPage("admin")}>
+            🛡 Admin Paneli
+          </button>
         )}
 
         <button className="nav" onClick={logout}>
@@ -1742,80 +1535,55 @@ function App() {
         <div className="topbar">
           <img src={logo} alt="CAN SOCIAL" />
           <strong>CAN SOCIAL</strong>
+
           <div className="push">
             <Name person={profile} />
           </div>
         </div>
 
-        {notice && (
-          <p className="message">{notice}</p>
-        )}
+        {notice && <p className="message">{notice}</p>}
 
         {page === "admin" && admin ? (
           <Admin db={db} close={() => setPage("home")} />
-
-        ) : page === "admin-music" && admin ? (
-          <MusicLibrary admin />
-
         ) : editing || !profile.username ? (
           <section className="card">
             <h2>Profili Düzenle</h2>
-
             <Avatar person={profile} size={110} />
 
             <form onSubmit={saveProfile}>
-              <label>
-                Profil fotoğrafı
-                <input
-                  name="avatar"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                />
+              <label>Profil fotoğrafı
+                <input name="avatar" type="file"
+                  accept="image/jpeg,image/png,image/webp" />
               </label>
 
-              <label>
-                Ad Soyad
-                <input
-                  name="full_name"
+              <label>Ad Soyad
+                <input name="full_name"
                   defaultValue={profile.full_name}
-                  maxLength="80"
-                  required
-                />
+                  maxLength="80" required />
               </label>
 
-              <label>
-                Kullanıcı adı
-                <input
-                  name="username"
+              <label>Kullanıcı adı
+                <input name="username"
                   defaultValue={profile.username}
                   pattern="[a-zA-Z0-9_.]{3,24}"
-                  required
-                />
+                  required />
               </label>
 
-              <label>
-                Biyografi
-                <textarea
-                  name="bio"
+              <label>Biyografi
+                <textarea name="bio"
                   defaultValue={profile.bio}
-                  maxLength="150"
-                />
+                  maxLength="150" />
               </label>
 
-              <label>
-                Web sitesi
-                <input
-                  name="website"
+              <label>Web sitesi
+                <input name="website" type="url"
                   defaultValue={profile.website}
-                  type="url"
-                  maxLength="250"
-                />
+                  maxLength="250" />
               </label>
 
               <button disabled={busy}>Profili Kaydet</button>
             </form>
           </section>
-
         ) : (
           <Social
             key={session.user.id}
@@ -1823,6 +1591,7 @@ function App() {
             profile={profile}
             page={page}
             setPage={setPage}
+            admin={admin}
             onEdit={() => setEditing(true)}
           />
         )}
