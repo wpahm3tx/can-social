@@ -1,253 +1,464 @@
 
 import React, {
-  useEffect,
   useState,
+  useEffect,
   useRef
 } from "react";
 
-import { createClient } from "@supabase/supabase-js";
-
-import MusicLocal from "./MusicLocal.jsx";
-
-const db = createClient(
-  "https://ljxntffslaiktvowfrhy.supabase.co",
-  "sb_publishable_ocK6GDjELMi0f6qD0NrpVQ_ZkkmURzf"
-);
+const PAGE_SIZE = 20;
+const BUCKET = "music-library";
 
 function check(result) {
   if (result.error) throw result.error;
   return result.data;
 }
 
-function httpsUrl(value) {
-  const url = new URL(value);
-
-  if (url.protocol !== "https:") {
-    throw new Error("HTTPS bağlantısı gerekli.");
-  }
-
-  return url.href;
+function formatTime(value) {
+  const n = Math.max(0, Math.floor(Number(value) || 0));
+  return Math.floor(n / 60) + ":" +
+    String(n % 60).padStart(2, "0");
 }
 
-async function getFile(url, maxSize) {
-  const response = await fetch(
-    httpsUrl(url),
-    {
-      credentials: "omit",
-      signal: AbortSignal.timeout(60000)
-    }
-  );
-
-  if (!response.ok) {
-    throw new Error("Dosya alınamadı.");
-  }
-
-  const length = Number(
-    response.headers.get("content-length")
-  );
-
-  if (length > maxSize) {
-    throw new Error("Dosya çok büyük.");
-  }
-
-  const blob = await response.blob();
-
-  if (blob.size > maxSize || !blob.size) {
-    throw new Error("Geçersiz dosya boyutu.");
-  }
-
-  return blob;
-}
-
-async function audioDuration(blob) {
-  const url = URL.createObjectURL(blob);
+async function readDuration(file) {
+  const url = URL.createObjectURL(file);
   const audio = new Audio();
 
   try {
     return await new Promise((resolve, reject) => {
-
       const timer = setTimeout(() => {
         reject(new Error("Müzik süresi okunamadı."));
       }, 15000);
 
-      audio.onloadedmetadata = () => {
+      audio.preload = "metadata";
 
+      audio.onloadedmetadata = () => {
         clearTimeout(timer);
 
-        const seconds = Math.floor(audio.duration);
-
-        if (!Number.isFinite(seconds) || seconds < 1) {
-          reject(new Error("Geçersiz müzik süresi."));
+        if (!Number.isFinite(audio.duration)) {
+          reject(new Error("Geçersiz ses dosyası."));
           return;
         }
 
-        resolve(seconds);
-
+        resolve(Math.max(1, Math.floor(audio.duration)));
       };
 
       audio.onerror = () => {
         clearTimeout(timer);
-        reject(new Error("Ses dosyası açılamadı."));
+        reject(new Error("MP3 dosyası açılamadı."));
       };
 
       audio.src = url;
-
     });
 
   } finally {
+    audio.pause();
+    audio.onloadedmetadata = null;
+    audio.onerror = null;
     audio.removeAttribute("src");
+    audio.load();
     URL.revokeObjectURL(url);
   }
 }
 
-export default function Music({ onSelect, onClose }) {
+export default function MusicLocal({
+  db,
+  onSelect,
+  onClose
+}) {
+
+  const [songs, setSongs] = useState([]);
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("all");
+  const [page, setPage] = useState(0);
+  const [total, setTotal] = useState(0);
 
   const [admin, setAdmin] = useState(false);
   const [tab, setTab] = useState("library");
-  const [catalog, setCatalog] = useState("");
   const [notice, setNotice] = useState("");
-  const [progress, setProgress] = useState(0);
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(0);
-  const [count, setCount] = useState(0);
 
-  const running = useRef(false);
+  const [selected, setSelected] = useState(null);
+  const [audioUrl, setAudioUrl] = useState("");
+  const [start, setStart] = useState(0);
+  const [duration, setDuration] = useState(30);
+  const [editing, setEditing] = useState(null);
+  const [youtube, setYoutube] = useState("");
+
+  const [favorites, setFavorites] = useState(() => {
+    try {
+      const data = JSON.parse(
+        localStorage.getItem("can-social-music-favorites")
+        || "[]"
+      );
+
+      return Array.isArray(data) ? data : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const player = useRef(null);
+  const requestId = useRef(0);
+  const audioRequest = useRef(0);
+  const uploadLock = useRef(false);
+  const mounted = useRef(true);
+
+  const maxStart = Math.max(
+    0,
+    Number(selected?.duration || 0) - duration
+  );
+
+  const clipLength = Math.min(
+    duration,
+    Number(selected?.duration || duration)
+  );
 
   useEffect(() => {
+    mounted.current = true;
 
-    async function init() {
+    return () => {
+      mounted.current = false;
+      requestId.current++;
+      audioRequest.current++;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!db) return;
+
+    let active = true;
+
+    db.rpc("social_is_admin")
+      .then(result => {
+        if (active) {
+          setAdmin(
+            !result.error && result.data === true
+          );
+        }
+      })
+      .catch(() => {
+        if (active) setAdmin(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [db]);
+
+  // SAYFALANMIS MUZIK LISTESI
+
+  useEffect(() => {
+    if (!db) return;
+
+    const current = ++requestId.current;
+
+    setLoading(true);
+
+    const timer = setTimeout(async () => {
 
       try {
 
-        const role = check(
-          await db.rpc("social_is_admin")
-        );
-
-        setAdmin(role === true);
-
-        const result = await db
+        let query = db
           .from("social_music")
-          .select("id", {
-            count: "exact",
-            head: true
-          })
-          .eq("source", "catalog")
-          .eq("published", true);
-
-        setCount(result.count || 0);
-
-        if (role === true) {
-
-          const config = check(
-            await db
-              .from("social_music_config")
-              .select("catalog_url")
-              .eq("id", 1)
-              .maybeSingle()
+          .select(
+            "id,title,artist,album,category,language,audio_path,cover_path,duration,published,trending",
+            { count: "exact" }
           );
 
-          if (config?.catalog_url) {
-            setCatalog(config.catalog_url);
-          }
-
+        if (tab !== "manage" || !admin) {
+          query = query.eq("published", true);
         }
 
+        if (category === "turkish") {
+          query = query.eq("language", "turkish");
+        }
+
+        if (category === "global") {
+          query = query.eq("language", "global");
+        }
+
+        if (category === "trending") {
+          query = query.eq("trending", true);
+        }
+
+        if (category === "favorites") {
+
+          if (!favorites.length) {
+            if (current === requestId.current) {
+              setSongs([]);
+              setTotal(0);
+              setLoading(false);
+            }
+            return;
+          }
+
+          query = query.in("id", favorites);
+        }
+
+        const term = search
+          .trim()
+          .replace(/[,()%*_.]/g, " ")
+          .slice(0, 100);
+
+        if (term) {
+          query = query.or(
+            `title.ilike.%${term}%,artist.ilike.%${term}%`
+          );
+        }
+
+        const result = await query
+          .order("trending", { ascending: false })
+          .order("title", { ascending: true })
+          .order("id", { ascending: true })
+          .range(
+            page * PAGE_SIZE,
+            page * PAGE_SIZE + PAGE_SIZE - 1
+          );
+
+        const rows = check(result);
+
+        const prepared = await Promise.all(
+          (rows || []).map(async song => {
+
+            let coverUrl = "";
+
+            if (song.cover_path) {
+              const cover = await db.storage
+                .from(BUCKET)
+                .createSignedUrl(song.cover_path, 3600);
+
+              coverUrl = cover.data?.signedUrl || "";
+            }
+
+            return {
+              ...song,
+              coverUrl
+            };
+
+          })
+        );
+
+        if (current !== requestId.current) return;
+
+        setSongs(prepared);
+        setTotal(result.count || 0);
+
       } catch (e) {
+
+        if (current === requestId.current) {
+          setNotice(e.message);
+        }
+
+      } finally {
+
+        if (current === requestId.current) {
+          setLoading(false);
+        }
+
+      }
+
+    }, 300);
+
+    return () => {
+      clearTimeout(timer);
+      requestId.current++;
+    };
+
+  }, [
+    db,
+    search,
+    category,
+    page,
+    tab,
+    admin,
+    version,
+    favorites
+  ]);
+
+  // SES BELLEGINI TEMIZLE
+
+  function stopAudio() {
+
+    audioRequest.current++;
+
+    const audio = player.current;
+
+    if (audio) {
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+    }
+
+    setAudioUrl("");
+    setSelected(null);
+  }
+
+  useEffect(() => {
+    if (!audioUrl) return;
+
+    const audio = player.current;
+
+    return () => {
+
+      if (audio) {
+        audio.pause();
+        audio.removeAttribute("src");
+        audio.load();
+      }
+
+    };
+  }, [audioUrl]);
+
+  // MUZIK ONIZLEME
+
+  async function preview(song) {
+
+    stopAudio();
+
+    const current = ++audioRequest.current;
+
+    setNotice("");
+
+    try {
+
+      const result = await db.storage
+        .from(BUCKET)
+        .createSignedUrl(song.audio_path, 3600);
+
+      const data = check(result);
+
+      if (
+        !mounted.current ||
+        current !== audioRequest.current
+      ) return;
+
+      setStart(0);
+      setDuration(30);
+      setSelected(song);
+      setAudioUrl(data.signedUrl);
+
+    } catch (e) {
+
+      if (current === audioRequest.current) {
         setNotice(e.message);
       }
 
     }
+  }
 
-    init();
+  function changeLength(value) {
 
-  }, []);
+    setDuration(value);
 
-  async function saveCatalog() {
+    const limit = Math.max(
+      0,
+      Number(selected?.duration || 0) - value
+    );
+
+    const newStart = Math.min(start, limit);
+
+    setStart(newStart);
+
+    if (player.current) {
+      player.current.currentTime = newStart;
+    }
+  }
+
+  async function playClip() {
 
     try {
 
-      const url = httpsUrl(catalog.trim());
+      const audio = player.current;
 
-      check(await db
-        .from("social_music_config")
-        .update({
-          catalog_url: url,
-          updated_at: new Date().toISOString()
-        })
-        .eq("id", 1)
-      );
+      if (!audio) return;
 
-      setNotice("Katalog bağlantısı kaydedildi.");
+      audio.currentTime = start;
+
+      await audio.play();
 
     } catch (e) {
-      setNotice(e.message);
-    }
 
+      setNotice(e.message);
+
+    }
   }
 
-  async function importSong(song) {
+  function selectSong() {
 
-    const externalId = String(song.id || "");
+    if (!selected || !onSelect) return;
+
+    const song = {
+      type: "library",
+      id: selected.id,
+      title: selected.title,
+      artist: selected.artist,
+      start,
+      duration: clipLength,
+      cover: selected.coverUrl
+    };
+
+    stopAudio();
+
+    onSelect(song);
+  }
+
+  // FAVORILER
+
+  function toggleFavorite(id) {
+
+    const next = favorites.includes(id)
+      ? favorites.filter(item => item !== id)
+      : [...favorites, id];
+
+    setFavorites(next);
+
+    try {
+      localStorage.setItem(
+        "can-social-music-favorites",
+        JSON.stringify(next)
+      );
+    } catch {
+      // Tarayici depolamasi kapali olabilir.
+    }
+  }
+
+  // MP3 YUKLEME
+
+  async function uploadSong(file, metadata, coverFile) {
 
     if (
-      !externalId ||
-      !song.title ||
-      !song.artist ||
-      !song.audio_url
+      !file ||
+      !file.name.toLowerCase().endsWith(".mp3")
     ) {
-      throw new Error("Eksik şarkı bilgileri.");
+      throw new Error("Sadece MP3 dosyası yüklenebilir.");
     }
 
-    const exists = check(
-      await db.from("social_music")
-        .select("id")
-        .eq("source", "catalog")
-        .eq("external_id", externalId)
-        .maybeSingle()
-    );
-
-    if (exists) return false;
+    if (file.size > 20 * 1024 * 1024) {
+      throw new Error("MP3 en fazla 20 MB olabilir.");
+    }
 
     const id = crypto.randomUUID();
-
-    const audio = await getFile(
-      song.audio_url,
-      20 * 1024 * 1024
-    );
-
-    if (![
-      "audio/mpeg",
-      "audio/mp3",
-      "application/octet-stream"
-    ].includes(audio.type.split(";")[0])) {
-      throw new Error("MP3 formatı gerekli.");
-    }
-
-    const duration = await audioDuration(audio);
-
-    const audioPath = "songs/" + id + ".mp3";
+    const seconds = await readDuration(file);
+    const audioPath = `songs/${id}.mp3`;
 
     let coverPath = null;
-
     const uploaded = [];
 
     try {
 
       check(await db.storage
-        .from("music-library")
-        .upload(audioPath, audio, {
-          contentType: "audio/mpeg"
+        .from(BUCKET)
+        .upload(audioPath, file, {
+          contentType: "audio/mpeg",
+          upsert: false
         })
       );
 
       uploaded.push(audioPath);
 
-      if (song.cover_url) {
-
-        const cover = await getFile(
-          song.cover_url,
-          5 * 1024 * 1024
-        );
+      if (coverFile?.size) {
 
         const formats = {
           "image/jpeg": "jpg",
@@ -255,183 +466,89 @@ export default function Music({ onSelect, onClose }) {
           "image/webp": "webp"
         };
 
-        const extension = formats[cover.type];
+        const ext = formats[coverFile.type];
 
-        if (extension) {
-
-          coverPath =
-            "covers/" + id + "." + extension;
-
-          check(await db.storage
-            .from("music-library")
-            .upload(coverPath, cover, {
-              contentType: cover.type
-            })
+        if (
+          !ext ||
+          coverFile.size > 5 * 1024 * 1024
+        ) {
+          throw new Error(
+            "Kapak en fazla 5 MB JPG, PNG veya WEBP olmalı."
           );
-
-          uploaded.push(coverPath);
-
         }
 
+        coverPath = `covers/${id}.${ext}`;
+
+        check(await db.storage
+          .from(BUCKET)
+          .upload(coverPath, coverFile, {
+            contentType: coverFile.type,
+            upsert: false
+          })
+        );
+
+        uploaded.push(coverPath);
       }
 
-      check(await db
-        .from("social_music")
-        .insert({
+      check(await db.from("social_music").insert({
+        id,
+        title: metadata.title.slice(0, 250),
+        artist: metadata.artist.slice(0, 250),
+        album: metadata.album || "",
+        category: metadata.category || "Pop",
+        language: metadata.language || "turkish",
+        audio_path: audioPath,
+        cover_path: coverPath,
+        duration: seconds,
+        published: true,
+        trending: metadata.trending === true
+      }));
 
-          id,
-
-          title: String(song.title).slice(0, 250),
-
-          artist: String(song.artist).slice(0, 250),
-
-          album: String(song.album || ""),
-
-          category: String(song.category || "Pop"),
-
-          language:
-            song.language === "turkish"
-              ? "turkish"
-              : "global",
-
-          audio_path: audioPath,
-
-          cover_path: coverPath,
-
-          duration,
-
-          published: true,
-
-          trending: song.trending === true,
-
-          source: "catalog",
-
-          external_id: externalId,
-
-          release_date:
-            song.release_date || null,
-
-          imported_at:
-            new Date().toISOString()
-
-        })
-      );
-
-      return true;
-
-    } catch (error) {
+    } catch (e) {
 
       if (uploaded.length) {
-
         await db.storage
-          .from("music-library")
+          .from(BUCKET)
           .remove(uploaded);
-
       }
 
-      throw error;
+      throw e;
 
     }
-
   }
 
-  async function syncCatalog(url = catalog) {
+  async function singleUpload(e) {
 
-    if (!admin || running.current) return;
+    e.preventDefault();
 
-    if (!url.trim()) {
+    if (!admin || uploadLock.current) return;
 
-      setNotice(
-        "Önce müzik sağlayıcısının katalog bağlantısını gir."
-      );
+    const form = e.currentTarget;
+    const data = new FormData(form);
 
-      return;
-    }
-
-    running.current = true;
-
+    uploadLock.current = true;
     setBusy(true);
-    setProgress(0);
-    setNotice("Müzik kataloğu kontrol ediliyor...");
-
-    let added = 0;
-    let skipped = 0;
-
-    const errors = [];
+    setNotice("Müzik yükleniyor...");
 
     try {
 
-      const response = await fetch(
-        httpsUrl(url),
+      await uploadSong(
+        data.get("audio"),
         {
-          credentials: "omit",
-          cache: "no-store",
-          signal: AbortSignal.timeout(30000)
-        }
+          title: String(data.get("title") || "").trim(),
+          artist: String(data.get("artist") || "").trim(),
+          album: String(data.get("album") || "").trim(),
+          category: data.get("category"),
+          language: data.get("language"),
+          trending: data.get("trending") === "on"
+        },
+        data.get("cover")
       );
 
-      if (!response.ok) {
-        throw new Error(
-          "Katalog servisi: HTTP " + response.status
-        );
-      }
-
-      const data = await response.json();
-
-      const tracks = Array.isArray(data)
-        ? data
-        : data.tracks;
-
-      if (!Array.isArray(tracks)) {
-        throw new Error("Geçersiz katalog biçimi.");
-      }
-
-      for (let i = 0; i < tracks.length; i++) {
-
-        const song = tracks[i];
-
-        try {
-
-          const result = await importSong(song);
-
-          if (result) {
-            added++;
-          } else {
-            skipped++;
-          }
-
-        } catch (e) {
-
-          errors.push(
-            (song.title || "Şarkı") + ": " + e.message
-          );
-
-        }
-
-        setProgress(
-          Math.round(
-            (i + 1) / tracks.length * 100
-          )
-        );
-
-        setNotice(
-          `${i + 1}/${tracks.length} kontrol edildi.`
-        );
-
-      }
-
-      setCount(old => old + added);
+      form.reset();
 
       setVersion(old => old + 1);
-
-      setProgress(100);
-
-      setNotice(
-        added + " yeni şarkı eklendi. " +
-        skipped + " mevcut şarkı atlandı. " +
-        errors.length + " hata. " +
-        errors.slice(0, 5).join(" | ")
-      );
+      setNotice("Müzik başarıyla eklendi.");
 
     } catch (e) {
 
@@ -439,172 +556,910 @@ export default function Music({ onSelect, onClose }) {
 
     } finally {
 
-      running.current = false;
+      uploadLock.current = false;
+      setBusy(false);
+
+    }
+  }
+
+  // TOPLU MP3 YUKLEME
+
+  async function bulkUpload(e) {
+
+    e.preventDefault();
+
+    if (!admin || uploadLock.current) return;
+
+    const form = e.currentTarget;
+    const data = new FormData(form);
+
+    const files = data.getAll("files")
+      .filter(file => file.size > 0);
+
+    if (!files.length) return;
+
+    uploadLock.current = true;
+    setBusy(true);
+
+    let success = 0;
+    const errors = [];
+
+    try {
+
+      for (let i = 0; i < files.length; i++) {
+
+        if (!mounted.current) break;
+
+        const file = files[i];
+
+        setNotice(
+          `${i + 1}/${files.length} yükleniyor: ${file.name}`
+        );
+
+        const name = file.name.replace(/\.mp3$/i, "");
+        const parts = name.split(" - ");
+
+        const artist = parts.length > 1
+          ? parts.shift()
+          : "Bilinmeyen Sanatçı";
+
+        const title = parts.join(" - ") || name;
+
+        try {
+
+          await uploadSong(file, {
+            title,
+            artist,
+            album: "",
+            category: data.get("category"),
+            language: data.get("language"),
+            trending: false
+          });
+
+          success++;
+
+        } catch (e) {
+
+          errors.push(file.name + ": " + e.message);
+
+        }
+      }
+
+      if (mounted.current) {
+
+        form.reset();
+
+        setVersion(old => old + 1);
+
+        setNotice(
+          success + " müzik eklendi. " +
+          errors.length + " hata. " +
+          errors.slice(0, 3).join(" | ")
+        );
+
+      }
+
+    } finally {
+
+      uploadLock.current = false;
+      setBusy(false);
+
+    }
+  }
+
+  // YONETICI DUZENLEME
+
+  async function updateSong(id, values) {
+
+    if (!admin || busy) return;
+
+    setBusy(true);
+
+    try {
+
+      check(await db.from("social_music")
+        .update(values)
+        .eq("id", id)
+        .select("id")
+        .single()
+      );
+
+      setNotice("Müzik güncellendi.");
+      setEditing(null);
+      setVersion(old => old + 1);
+
+      if (selected?.id === id) {
+        stopAudio();
+      }
+
+    } catch (e) {
+
+      setNotice(e.message);
+
+    } finally {
 
       setBusy(false);
 
     }
-
   }
 
-  useEffect(() => {
+  async function saveEdit(e) {
 
-    if (!admin || !catalog.trim()) return;
+    e.preventDefault();
 
-    const timer = setInterval(() => {
+    if (!editing) return;
 
-      syncCatalog(catalog);
+    const data = new FormData(e.currentTarget);
 
-    }, 30 * 60 * 1000);
+    await updateSong(editing.id, {
+      title: String(data.get("title")).trim(),
+      artist: String(data.get("artist")).trim(),
+      album: String(data.get("album")).trim(),
+      category: data.get("category"),
+      language: data.get("language")
+    });
+  }
 
-    return () => clearInterval(timer);
+  async function deleteSong(song) {
 
-  }, [admin, catalog]);
+    if (!admin || busy) return;
+
+    if (!confirm(
+      song.title +
+      " silinsin mi? Bu işlem geri alınamaz."
+    )) return;
+
+    setBusy(true);
+
+    try {
+
+      check(await db.from("social_music")
+        .delete()
+        .eq("id", song.id)
+        .select("id")
+        .single()
+      );
+
+      if (selected?.id === song.id) {
+        stopAudio();
+      }
+
+      setVersion(old => old + 1);
+
+      const paths = [
+        song.audio_path,
+        song.cover_path
+      ].filter(Boolean);
+
+      if (paths.length) {
+
+        const result = await db.storage
+          .from(BUCKET)
+          .remove(paths);
+
+        if (result.error) {
+          throw new Error(
+            "Müzik kaydı silindi fakat dosya temizlenemedi: "
+            + result.error.message
+          );
+        }
+      }
+
+      setNotice("Müzik silindi.");
+
+    } catch (e) {
+
+      setNotice(e.message);
+
+    } finally {
+
+      setBusy(false);
+
+    }
+  }
+
+  function changeTab(value) {
+    stopAudio();
+    setTab(value);
+    setPage(0);
+    setCategory("all");
+    setEditing(null);
+    setNotice("");
+  }
+
+  // YOUTUBE EKLEME
+
+  function selectYoutube(e) {
+
+    e.preventDefault();
+
+    try {
+
+      const url = new URL(youtube.trim());
+
+      let id = "";
+
+      if (url.hostname === "youtu.be") {
+
+        id = url.pathname.split("/")[1];
+
+      } else if (
+        [
+          "youtube.com",
+          "www.youtube.com",
+          "m.youtube.com"
+        ].includes(url.hostname)
+      ) {
+
+        id = url.searchParams.get("v") ||
+          url.pathname.match(
+            /^\/(?:shorts|embed)\/([^/]+)/
+          )?.[1];
+
+      }
+
+      if (!/^[A-Za-z0-9_-]{11}$/.test(id || "")) {
+        throw new Error("Geçerli YouTube bağlantısı gir.");
+      }
+
+      stopAudio();
+
+      onSelect?.({
+        type: "youtube",
+        videoId: id,
+        title: "YouTube videosu"
+      });
+
+    } catch (e) {
+
+      setNotice(e.message);
+
+    }
+  }
+
+  if (!db) {
+    return (
+      <section className="card music-library">
+        <h2>CAN SOCIAL MUSIC</h2>
+        <p className="message">
+          Müzik veritabanı bağlantısı eksik.
+        </p>
+        {onClose && (
+          <button onClick={onClose}>Kapat</button>
+        )}
+      </section>
+    );
+  }
 
   return (
 
-    <div className="music-v51">
+    <section className="card music-library">
 
-      {admin && (
+      <div className="heading">
 
-        <section className="card">
+        <div>
+          <span className="eyebrow">
+            CAN SOFTWARE ENTERTAINMENT
+          </span>
+
+          <h2>CAN SOCIAL MUSIC</h2>
+
+          <small>
+            PREMIUM MUSIC EXPERIENCE · V6.0.1
+          </small>
+        </div>
+
+        {onClose && (
+          <button
+            className="ghost"
+            onClick={() => {
+              stopAudio();
+              onClose();
+            }}
+          >
+            Kapat ×
+          </button>
+        )}
+
+      </div>
+
+      <div className="categories">
+
+        <button
+          className={tab === "library" ? "" : "ghost"}
+          onClick={() => changeTab("library")}
+        >
+          ♫ Kütüphane
+        </button>
+
+        {onSelect && (
+          <button
+            className={tab === "youtube" ? "" : "ghost"}
+            onClick={() => changeTab("youtube")}
+          >
+            YouTube
+          </button>
+        )}
+
+        {admin && (
+          <>
+            <button
+              className={tab === "upload" ? "" : "ghost"}
+              onClick={() => changeTab("upload")}
+            >
+              + MP3 Ekle
+            </button>
+
+            <button
+              className={tab === "bulk" ? "" : "ghost"}
+              onClick={() => changeTab("bulk")}
+            >
+              Toplu Yükleme
+            </button>
+
+            <button
+              className={tab === "manage" ? "" : "ghost"}
+              onClick={() => changeTab("manage")}
+            >
+              Yönetim
+            </button>
+          </>
+        )}
+
+      </div>
+
+      {notice && (
+        <div className="message">{notice}</div>
+      )}
+
+      {["library", "manage"].includes(tab) && (
+
+        <>
+
+          <input
+            value={search}
+            placeholder="Şarkı veya sanatçı ara..."
+            onChange={e => {
+              setSearch(e.target.value);
+              setPage(0);
+            }}
+          />
 
           <div className="categories">
 
-            <button
-              className={
-                tab === "library" ? "" : "ghost"
-              }
-              onClick={() => setTab("library")}
-            >
-              Müzik Kütüphanesi
-            </button>
+            {[
+              ["all", "Tümü"],
+              ["turkish", "🇹🇷 Türkçe"],
+              ["global", "🌍 Global"],
+              ["trending", "🔥 Popüler"],
+              ["favorites", "♡ Favoriler"]
+            ].map(([id, name]) => (
 
-            <button
-              className={
-                tab === "catalog" ? "" : "ghost"
-              }
-              onClick={() => setTab("catalog")}
-            >
-              Otomatik Katalog
-            </button>
+              <button
+                key={id}
+                className={
+                  category === id ? "" : "ghost"
+                }
+                onClick={() => {
+                  setCategory(id);
+                  setPage(0);
+                }}
+              >
+                {name}
+              </button>
+
+            ))}
 
           </div>
 
-          {tab === "catalog" && (
+          <p className="muted">
+            {total} müzik
+          </p>
 
-            <>
+          {loading && (
+            <p>Müzikler yükleniyor...</p>
+          )}
 
-              <h2>CAN SOCIAL MUSIC API</h2>
+          {!loading && !songs.length && (
+            <p>Uygun müzik bulunamadı.</p>
+          )}
 
-              <p>
-                Türkçe ve global otomatik müzik aktarımı
-              </p>
+          {songs.map(song => (
 
-              <div className="stats">
+            <div className="song" key={song.id}>
 
-                <div>
-                  <b>{count}</b>
-                  <p>Otomatik Eklenen Müzik</p>
-                </div>
-
-                <div>
-                  <b>{busy ? "Aktif" : "Hazır"}</b>
-                  <p>Aktarım Sistemi</p>
-                </div>
-
-              </div>
-
-              <label>
-
-                Müzik sağlayıcısı katalog bağlantısı
-
-                <input
-                  type="url"
-                  value={catalog}
-                  placeholder="HTTPS katalog adresi"
-                  disabled={busy}
-                  onChange={e =>
-                    setCatalog(e.target.value)
-                  }
+              {song.coverUrl ? (
+                <img
+                  src={song.coverUrl}
+                  alt="Albüm kapağı"
+                  loading="lazy"
                 />
+              ) : (
+                <div className="song-cover">♫</div>
+              )}
 
-              </label>
+              <div className="grow">
 
-              <div className="actions">
+                <strong>{song.title}</strong>
 
-                <button
-                  disabled={busy}
-                  onClick={saveCatalog}
-                >
-                  Bağlantıyı Kaydet
-                </button>
+                <small>{song.artist}</small>
 
-                <button
-                  disabled={busy}
-                  onClick={() => syncCatalog()}
-                >
-                  {busy
-                    ? "Müzikler Aktarılıyor..."
-                    : "Kataloğu Güncelle"}
-                </button>
+                <small>
+                  {formatTime(song.duration)}
+                  {" · "}
+                  {song.category || "Müzik"}
+                </small>
 
-                {onClose && (
-
-                  <button
-                    className="ghost"
-                    onClick={onClose}
-                  >
-                    Kapat
-                  </button>
-
+                {!song.published && (
+                  <small>Gizli müzik</small>
                 )}
 
               </div>
 
-              <progress
-                value={progress}
-                max={100}
-                style={{
-                  width: "100%",
-                  accentColor: "#ff173b",
-                  marginTop: 18
-                }}
-              />
+              <button
+                className="ghost"
+                title="Favori"
+                onClick={() => toggleFavorite(song.id)}
+              >
+                {favorites.includes(song.id) ? "♥" : "♡"}
+              </button>
 
-              <p>%{progress}</p>
+              <button
+                className="ghost"
+                onClick={() => preview(song)}
+              >
+                {selected?.id === song.id
+                  ? "Seçildi" : "▶ Dinle"}
+              </button>
 
-              {notice && (
-                <p className="message">
-                  {notice}
-                </p>
+              {tab === "manage" && admin && (
+
+                <div className="actions">
+
+                  <button
+                    className="ghost"
+                    onClick={() => setEditing(song)}
+                  >
+                    Düzenle
+                  </button>
+
+                  <button
+                    className="ghost"
+                    disabled={busy}
+                    onClick={() => updateSong(song.id, {
+                      trending: !song.trending
+                    })}
+                  >
+                    {song.trending
+                      ? "Popülerden Çıkar"
+                      : "Popüler Yap"}
+                  </button>
+
+                  <button
+                    className="ghost"
+                    disabled={busy}
+                    onClick={() => updateSong(song.id, {
+                      published: !song.published
+                    })}
+                  >
+                    {song.published ? "Gizle" : "Yayınla"}
+                  </button>
+
+                  <button
+                    disabled={busy}
+                    onClick={() => deleteSong(song)}
+                  >
+                    Sil
+                  </button>
+
+                </div>
+
               )}
 
-              <small>
-                Yönetici müzik ekranı açıkken
-                30 dakikada bir katalog kontrol edilir.
-              </small>
+            </div>
 
-            </>
+          ))}
 
-          )}
+          <div className="actions">
 
-        </section>
+            <button
+              className="ghost"
+              disabled={page === 0 || loading}
+              onClick={() => setPage(old => old - 1)}
+            >
+              ‹ Önceki
+            </button>
+
+            <small>
+              Sayfa {page + 1} /
+              {Math.max(1, Math.ceil(total / PAGE_SIZE))}
+            </small>
+
+            <button
+              className="ghost"
+              disabled={
+                loading ||
+                (page + 1) * PAGE_SIZE >= total
+              }
+              onClick={() => setPage(old => old + 1)}
+            >
+              Sonraki ›
+            </button>
+
+          </div>
+
+        </>
 
       )}
 
-      {(!admin || tab === "library") && (
+      {selected && audioUrl && (
 
-        <MusicLocal
-          key={version}
-          onSelect={onSelect}
-          onClose={onClose}
-        />
+        <div className="card music-player">
+
+          <div className="heading">
+
+            <div>
+
+              <span className="eyebrow">
+                MUSIC STUDIO
+              </span>
+
+              <h3>{selected.title}</h3>
+              <p>{selected.artist}</p>
+
+            </div>
+
+            <button
+              className="ghost"
+              onClick={stopAudio}
+            >
+              ×
+            </button>
+
+          </div>
+
+          <audio
+            key={audioUrl}
+            ref={player}
+            src={audioUrl}
+            controls
+            preload="metadata"
+            onLoadedMetadata={e => {
+              e.currentTarget.currentTime = start;
+            }}
+            onTimeUpdate={e => {
+              const audio = e.currentTarget;
+
+              if (audio.currentTime >= start + clipLength) {
+                audio.pause();
+                audio.currentTime = start;
+              }
+            }}
+          />
+
+          <div className="categories">
+
+            {[15, 30, 60].map(seconds => (
+              <button
+                key={seconds}
+                className={
+                  duration === seconds ? "" : "ghost"
+                }
+                onClick={() => changeLength(seconds)}
+              >
+                {seconds} saniye
+              </button>
+            ))}
+
+          </div>
+
+          <label>
+
+            Başlangıç: {formatTime(start)}
+
+            <input
+              type="range"
+              min="0"
+              max={maxStart}
+              step="1"
+              value={start}
+              onChange={e => {
+
+                const value = Number(e.target.value);
+
+                setStart(value);
+
+                if (player.current) {
+                  player.current.currentTime = value;
+                }
+
+              }}
+            />
+
+          </label>
+
+          <p>
+            Seçilen bölüm:
+            {" "}{formatTime(start)}
+            {" — "}
+            {formatTime(start + clipLength)}
+          </p>
+
+          <div className="actions">
+
+            <button
+              className="ghost"
+              onClick={playClip}
+            >
+              ▶ Önizle
+            </button>
+
+            {onSelect && selected.published && (
+              <button onClick={selectSong}>
+                Bu Müziği Kullan
+              </button>
+            )}
+
+          </div>
+
+        </div>
 
       )}
 
-    </div>
+      {tab === "upload" && admin && (
+
+        <form onSubmit={singleUpload}>
+
+          <h3>Yeni Müzik Yükle</h3>
+
+          <label>
+            Şarkı adı
+            <input
+              name="title"
+              maxLength={250}
+              required
+            />
+          </label>
+
+          <label>
+            Sanatçı
+            <input
+              name="artist"
+              maxLength={250}
+              required
+            />
+          </label>
+
+          <label>
+            Albüm
+            <input name="album" />
+          </label>
+
+          <label>
+            Dil
+            <select name="language">
+              <option value="turkish">Türkçe</option>
+              <option value="global">Global</option>
+            </select>
+          </label>
+
+          <label>
+            Kategori
+            <select name="category">
+              {[
+                "Pop",
+                "Arabesk",
+                "Rap",
+                "Türkü",
+                "Rock",
+                "Elektronik",
+                "Remix",
+                "Diğer"
+              ].map(item => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
+          </label>
+
+          <label>
+            MP3 dosyası
+            <input
+              type="file"
+              name="audio"
+              accept=".mp3,audio/mpeg"
+              required
+            />
+          </label>
+
+          <label>
+            Albüm kapağı
+            <input
+              type="file"
+              name="cover"
+              accept="image/jpeg,image/png,image/webp"
+            />
+          </label>
+
+          <label className="inline">
+            <input
+              name="trending"
+              type="checkbox"
+            />
+            Popüler müziklere ekle
+          </label>
+
+          <small>
+            Yalnızca yayınlama hakkınız bulunan
+            müzikleri yükleyiniz.
+          </small>
+
+          <button disabled={busy}>
+            {busy ? "Yükleniyor..." : "Müziği Yayınla"}
+          </button>
+
+        </form>
+
+      )}
+
+      {tab === "bulk" && admin && (
+
+        <form onSubmit={bulkUpload}>
+
+          <h3>Toplu MP3 Yükleme</h3>
+
+          <p>
+            Dosyaları Sanatçı - Şarkı.mp3
+            şeklinde isimlendirebilirsin.
+          </p>
+
+          <label>
+            MP3 dosyaları
+            <input
+              name="files"
+              type="file"
+              accept=".mp3,audio/mpeg"
+              multiple
+              required
+            />
+          </label>
+
+          <label>
+            Dil
+            <select name="language">
+              <option value="turkish">Türkçe</option>
+              <option value="global">Global</option>
+            </select>
+          </label>
+
+          <label>
+            Kategori
+            <select name="category">
+              {[
+                "Pop",
+                "Arabesk",
+                "Rap",
+                "Türkü",
+                "Rock",
+                "Elektronik",
+                "Remix",
+                "Diğer"
+              ].map(item => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
+          </label>
+
+          <small>
+            Dosyalar RAM tasarrufu için
+            sırayla yüklenecektir.
+          </small>
+
+          <button disabled={busy}>
+            {busy ? "Yükleniyor..." : "Tümünü Yükle"}
+          </button>
+
+        </form>
+
+      )}
+
+      {editing && admin && (
+
+        <div className="overlay">
+
+          <section className="modal card">
+
+            <h2>Müziği Düzenle</h2>
+
+            <form onSubmit={saveEdit}>
+
+              <label>
+                Şarkı adı
+                <input
+                  name="title"
+                  defaultValue={editing.title}
+                  required
+                />
+              </label>
+
+              <label>
+                Sanatçı
+                <input
+                  name="artist"
+                  defaultValue={editing.artist}
+                  required
+                />
+              </label>
+
+              <label>
+                Albüm
+                <input
+                  name="album"
+                  defaultValue={editing.album || ""}
+                />
+              </label>
+
+              <label>
+                Kategori
+                <input
+                  name="category"
+                  defaultValue={editing.category || "Pop"}
+                />
+              </label>
+
+              <select
+                name="language"
+                defaultValue={editing.language}
+              >
+                <option value="turkish">Türkçe</option>
+                <option value="global">Global</option>
+              </select>
+
+              <button disabled={busy}>
+                Değişiklikleri Kaydet
+              </button>
+
+              <button
+                type="button"
+                className="ghost"
+                onClick={() => setEditing(null)}
+              >
+                İptal
+              </button>
+
+            </form>
+
+          </section>
+
+        </div>
+
+      )}
+
+      {tab === "youtube" && onSelect && (
+
+        <form onSubmit={selectYoutube}>
+
+          <h3>YouTube Videosu Ekle</h3>
+
+          <input
+            type="url"
+            value={youtube}
+            placeholder="https://www.youtube.com/watch?v=..."
+            onChange={e => setYoutube(e.target.value)}
+            required
+          />
+
+          <p>
+            Video paylaşımda YouTube oynatıcısı
+            olarak gösterilecektir.
+          </p>
+
+          <button>Videoyu Kullan</button>
+
+        </form>
+
+      )}
+
+    </section>
 
   );
-
 }
