@@ -1,13 +1,8 @@
 
-import React, {
-  useEffect,
-  useState
-} from "react";
+import React, { useState, useEffect } from "react";
 
 export function BlueTick() {
-
   return (
-
     <svg
       className="verified"
       width="19"
@@ -15,7 +10,6 @@ export function BlueTick() {
       viewBox="0 0 24 24"
       aria-label="Doğrulanmış hesap"
     >
-
       <path
         fill="#3897E9"
         d="M12 0L15 3L19 2L20 6L24 9L22 12L24 16L20 19L19 23L15 22L12 24L9 22L5 23L4 19L0 16L2 12L0 9L4 6L5 2L9 3Z"
@@ -27,27 +21,22 @@ export function BlueTick() {
         strokeWidth="2.8"
         fill="none"
         strokeLinejoin="round"
+        strokeLinecap="round"
       />
-
     </svg>
-
   );
-
 }
 
 export default function RoleBadge({
-
   db,
   userId,
   role,
   verified = false
-
 }) {
 
   const [badge, setBadge] = useState(null);
 
   useEffect(() => {
-
     let active = true;
 
     setBadge(null);
@@ -55,7 +44,6 @@ export default function RoleBadge({
     if (!db || !userId) return;
 
     async function load() {
-
       const result = await db
         .from("social_badges")
         .select("*")
@@ -63,14 +51,8 @@ export default function RoleBadge({
         .maybeSingle();
 
       if (active && !result.error) {
-
-        setBadge(result.data
-          ? { ...result.data }
-          : null
-        );
-
+        setBadge(result.data || null);
       }
-
     }
 
     load();
@@ -83,62 +65,58 @@ export default function RoleBadge({
     );
 
     return () => {
-
       active = false;
-
       clearInterval(timer);
 
       window.removeEventListener(
         "social-badges-updated",
         load
       );
-
     };
 
   }, [db, userId]);
 
-  const founder = badge
-    ? badge.founder_badge
-    : role === "owner";
+  const isOwner = role === "owner";
+  const isManager = role === "admin" || isOwner;
 
-  const admin = badge
-    ? badge.admin_badge
-    : role === "admin";
+  const founder =
+    isOwner ||
+    (isManager && badge?.founder_badge === true);
 
-  const blue = badge
-    ? badge.blue_tick
-    : verified || role === "owner";
+  const admin =
+    !isOwner &&
+    isManager &&
+    badge?.admin_badge === true;
+
+  const blue =
+    isOwner ||
+    (isManager
+      ? badge?.blue_tick === true
+      : verified === true);
 
   return (
-
     <span className="account-badges">
 
       {blue && <BlueTick />}
 
       {founder && (
-
         <span
           className="role-badge founder-badge"
           title="CAN SOCIAL Kurucu Rozeti"
         >
           👑 KURUCU
         </span>
-
       )}
 
       {admin && (
-
         <span
           className="role-badge admin-badge"
-          title="CAN SOCIAL Admin Rozeti"
+          title="CAN SOCIAL Yönetici Rozeti"
         >
-          🛡️ ADMİN
+          🛡 ADMİN
         </span>
-
       )}
 
     </span>
-
   );
-
 }
