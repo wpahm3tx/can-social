@@ -1,8 +1,13 @@
 
-import React from "react";
+import React, {
+  useEffect,
+  useState
+} from "react";
 
 export function BlueTick() {
+
   return (
+
     <svg
       className="verified"
       width="19"
@@ -10,6 +15,7 @@ export function BlueTick() {
       viewBox="0 0 24 24"
       aria-label="Doğrulanmış hesap"
     >
+
       <path
         fill="#3897E9"
         d="M12 0L15 3L19 2L20 6L24 9L22 12L24 16L20 19L19 23L15 22L12 24L9 22L5 23L4 19L0 16L2 12L0 9L4 6L5 2L9 3Z"
@@ -22,58 +28,117 @@ export function BlueTick() {
         fill="none"
         strokeLinejoin="round"
       />
+
     </svg>
+
   );
+
 }
 
 export default function RoleBadge({
+
+  db,
+  userId,
   role,
   verified = false
+
 }) {
+
+  const [badge, setBadge] = useState(null);
+
+  useEffect(() => {
+
+    let active = true;
+
+    setBadge(null);
+
+    if (!db || !userId) return;
+
+    async function load() {
+
+      const result = await db
+        .from("social_badges")
+        .select("*")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      if (active && !result.error) {
+
+        setBadge(result.data
+          ? { ...result.data }
+          : null
+        );
+
+      }
+
+    }
+
+    load();
+
+    const timer = setInterval(load, 30000);
+
+    window.addEventListener(
+      "social-badges-updated",
+      load
+    );
+
+    return () => {
+
+      active = false;
+
+      clearInterval(timer);
+
+      window.removeEventListener(
+        "social-badges-updated",
+        load
+      );
+
+    };
+
+  }, [db, userId]);
+
+  const founder = badge
+    ? badge.founder_badge
+    : role === "owner";
+
+  const admin = badge
+    ? badge.admin_badge
+    : role === "admin";
+
+  const blue = badge
+    ? badge.blue_tick
+    : verified || role === "owner";
+
   return (
+
     <span className="account-badges">
 
-      {(verified || role === "owner") && (
-        <BlueTick />
-      )}
+      {blue && <BlueTick />}
 
-      {role === "owner" && (
+      {founder && (
+
         <span
           className="role-badge founder-badge"
-          title="CAN SOCIAL Kurucusu"
+          title="CAN SOCIAL Kurucu Rozeti"
         >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-          >
-            <path d="M2 5L7 10L12 3L17 10L22 5L19 19H5Z"/>
-          </svg>
-
-          KURUCU
+          👑 KURUCU
         </span>
+
       )}
 
-      {role === "admin" && (
+      {admin && (
+
         <span
           className="role-badge admin-badge"
-          title="CAN SOCIAL Yöneticisi"
+          title="CAN SOCIAL Admin Rozeti"
         >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-          >
-            <path d="M12 2L22 6V12C22 18 12 23 12 23S2 18 2 12V6Z"/>
-          </svg>
-
-          ADMİN
+          🛡️ ADMİN
         </span>
+
       )}
 
     </span>
-  );
-}
 
+  );
+
+}
