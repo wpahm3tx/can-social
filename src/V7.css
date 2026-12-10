@@ -1,5 +1,26 @@
 
+/* =========================================
+   CAN SOCIAL V7.0
+   CAN SOFTWARE
+   Gelistirici: Ahmet Utku Can
+   ========================================= */
+
+
+/* =========================================
+   1. TEMA RENKLERI
+   ========================================= */
+
 :root {
+  --cs7-accent: #ff1744;
+  --cs7-bg: #09090e;
+  --cs7-card: #14141c;
+  --cs7-text: #ffffff;
+  --cs7-muted: #aaa5b2;
+  --cs7-border: #ffffff15;
+  --cs7-radius: 16px;
+}
+
+:root[data-cs-theme="red"] {
   --cs7-accent: #ff1744;
 }
 
@@ -19,19 +40,45 @@
   --cs7-accent: #777777;
 }
 
+
+/* =========================================
+   2. SITE ARKA PLANLARI
+   ========================================= */
+
+html[data-cs-background="default"] body {
+  background: #09090e;
+}
+
 html[data-cs-background="galaxy"] body {
   background:
-    radial-gradient(ellipse at 15% 20%, #391464, transparent 45%),
-    radial-gradient(ellipse at 80% 70%, #11234f, transparent 45%),
+    radial-gradient(
+      ellipse at 15% 20%,
+      #391464,
+      transparent 45%
+    ),
+    radial-gradient(
+      ellipse at 80% 70%,
+      #11234f,
+      transparent 45%
+    ),
     #080811;
+
   background-attachment: fixed;
 }
 
 html[data-cs-background="neon"] body {
   background:
-    radial-gradient(ellipse at top,
-      var(--cs7-accent), transparent 65%),
+    radial-gradient(
+      ellipse at top,
+      color-mix(
+        in srgb,
+        var(--cs7-accent) 35%,
+        transparent
+      ),
+      transparent 65%
+    ),
     #09090e;
+
   background-attachment: fixed;
 }
 
@@ -44,11 +91,18 @@ html[data-cs-background="matrix"] body {
       #060c08 1px,
       #060c08 25px
     );
+
+  background-attachment: fixed;
 }
 
 html[data-cs-background="minimal"] body {
   background: #111111;
 }
+
+
+/* =========================================
+   3. HAREKETLI ARKA PLAN
+   ========================================= */
 
 html[data-cs-animated="true"] body {
   background-size: 160% 160%;
@@ -56,126 +110,1325 @@ html[data-cs-animated="true"] body {
 }
 
 @keyframes cs7-background {
-  0%, 100% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
+
+  0% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+
+  100% {
+    background-position: 0% 50%;
+  }
+
 }
 
+
+/* =========================================
+   4. NEON EFEKTLERI
+   ========================================= */
+
 html[data-cs-neon="true"] .cs7-settings,
-html[data-cs-neon="true"] .cs7-analytics .card {
+html[data-cs-neon="true"] .cs7-analytics .card,
+html[data-cs-neon="true"] .cs7-profile-cover {
   border-color: var(--cs7-accent);
+
   box-shadow: 0 0 18px color-mix(
-    in srgb, var(--cs7-accent) 20%, transparent
+    in srgb,
+    var(--cs7-accent) 20%,
+    transparent
   );
 }
 
+html[data-cs-neon="false"] .cs7-settings,
+html[data-cs-neon="false"] .cs7-analytics .card,
+html[data-cs-neon="false"] .cs7-profile-cover {
+  box-shadow: none;
+  border-color: var(--cs7-border);
+}
+
+
+/* =========================================
+   5. SOHBET ARKA PLANLARI
+   ========================================= */
+
 html[data-cs-chat="hearts"] .chat-history {
+
   background-color: #26121c;
+
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Ctext x='12' y='25' font-size='18' fill='%235c263d'%3E%E2%99%A5%3C/text%3E%3C/svg%3E");
+
 }
 
 html[data-cs-chat="stars"] .chat-history {
+
   background:
-    radial-gradient(circle, #666 1px, transparent 2px),
+    radial-gradient(
+      circle,
+      #666 1px,
+      transparent 2px
+    ),
     #0b1021;
+
   background-size: 25px 25px;
+
 }
 
 html[data-cs-chat="neon"] .chat-history {
+
   background: linear-gradient(
-    135deg, #381229, #10101a
+    135deg,
+    #381229,
+    #10101a
   );
+
 }
+
+
+/* =========================================
+   6. TEMA AYARLARI
+   ========================================= */
 
 .cs7-settings {
   display: grid;
   gap: 18px;
+  width: 100%;
 }
+
+.cs7-settings h2 {
+  color: var(--cs7-accent);
+  margin-bottom: 10px;
+}
+
+.cs7-settings label {
+  display: grid;
+  gap: 10px;
+}
+
+.cs7-settings select,
+.cs7-settings textarea,
+.cs7-settings input:not([type="checkbox"]):not([type="file"]) {
+
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+
+  color: var(--cs7-text);
+  background: var(--cs7-bg);
+
+  border: 1px solid var(--cs7-border);
+  border-radius: 10px;
+  outline: none;
+
+}
+
+.cs7-settings select:focus,
+.cs7-settings textarea:focus,
+.cs7-settings input:focus {
+  border-color: var(--cs7-accent);
+}
+
+.cs7-settings input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--cs7-accent);
+  cursor: pointer;
+}
+
+.cs7-settings button:not(.ghost):not(.plain),
+.cs7-cover-actions button:not(.ghost) {
+
+  padding: 12px 18px;
+
+  color: #ffffff;
+  background: var(--cs7-accent);
+
+  border: none;
+  border-radius: 10px;
+
+  font-weight: 700;
+  cursor: pointer;
+
+  transition: opacity 0.2s ease;
+
+}
+
+.cs7-settings button:hover,
+.cs7-cover-actions button:hover {
+  opacity: 0.85;
+}
+
+.cs7-settings button:disabled,
+.cs7-cover-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+
+/* =========================================
+   7. RENK SECIMI
+   ========================================= */
 
 .cs7-colors {
   display: flex;
-  gap: 10px;
   flex-wrap: wrap;
+  gap: 10px;
 }
 
 .cs7-colors button {
   min-width: 70px;
   min-height: 45px;
-  color: white;
+
+  color: #ffffff;
+
+  border: 1px solid #ffffff30;
   border-radius: 10px;
+
+  font-weight: 700;
+  cursor: pointer;
+
+  transition: transform 0.2s ease;
 }
 
-.cs7-settings input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--cs7-accent);
+.cs7-colors button:hover {
+  transform: translateY(-2px);
 }
+
+
+/* =========================================
+   8. WHATSAPP KANALI VE DESTEK
+   ========================================= */
 
 .cs7-whatsapp {
   display: grid;
   gap: 12px;
 }
 
+.cs7-whatsapp h2 {
+  color: #25d366;
+}
+
+.cs7-whatsapp p {
+  color: var(--cs7-muted);
+  line-height: 1.6;
+}
+
 .cs7-whatsapp a,
 .cs7-whatsapp-floating {
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 12px 18px;
+
   background: #146c43;
   color: #ffffff;
+
   border: 1px solid #25d366;
   border-radius: 10px;
-  padding: 12px 18px;
+
   text-decoration: none;
   font-weight: 700;
+
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+
+}
+
+.cs7-whatsapp a:hover,
+.cs7-whatsapp-floating:hover {
+  background: #128c4a;
+  transform: translateY(-2px);
 }
 
 .cs7-whatsapp-floating {
+
   position: fixed;
-  bottom: 25px;
   right: 25px;
+  bottom: 25px;
+
   z-index: 90;
+
   box-shadow: 0 0 20px #25d36644;
+
 }
 
-.cs7-stats-grid {
+.cs7-whatsapp small {
+  color: #25d366;
+  text-align: center;
+}
+
+
+/* =========================================
+   9. CAN SOCIAL ANALYTICS
+   ========================================= */
+
+.cs7-analytics {
+  width: 100%;
   display: grid;
-  grid-template-columns:
-    repeat(auto-fit, minmax(150px, 1fr));
-  gap: 14px;
-  margin: 20px 0;
+  gap: 16px;
 }
 
 .cs7-analytics h1 {
   color: var(--cs7-accent);
+  font-size: 26px;
+  letter-spacing: 1px;
+}
+
+.cs7-analytics > small {
+  color: var(--cs7-muted);
+  letter-spacing: 2px;
+}
+
+.cs7-stats-grid {
+
+  display: grid;
+
+  grid-template-columns:
+    repeat(auto-fit, minmax(150px, 1fr));
+
+  gap: 14px;
+  margin: 20px 0;
+
+}
+
+.cs7-stats-grid .card {
+
+  min-width: 0;
+  padding: 20px;
+
+  background: var(--cs7-card);
+
+  border: 1px solid var(--cs7-border);
+  border-radius: var(--cs7-radius);
+
+  transition: transform 0.2s ease;
+
+}
+
+.cs7-stats-grid .card:hover {
+  transform: translateY(-3px);
+}
+
+.cs7-stats-grid small {
+
+  color: var(--cs7-muted);
+  font-size: 12px;
+  font-weight: 600;
+
+}
+
+.cs7-stats-grid h2 {
+
+  color: var(--cs7-accent);
+  font-size: 30px;
+  margin: 12px 0 0;
+
+  overflow-wrap: anywhere;
+
 }
 
 .cs7-analytics progress {
+
   display: block;
+
   width: 100%;
+  height: 12px;
+  margin: 10px 0;
+
   accent-color: var(--cs7-accent);
+
 }
+
+.cs7-analytics .actions {
+
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+}
+
+.cs7-analytics .actions button {
+  min-height: 40px;
+}
+
+
+/* =========================================
+   10. PROFIL KAPAK FOTOGRAFI
+   ========================================= */
+
+.cs7-profile-cover {
+
+  position: relative;
+
+  width: 100%;
+  min-height: 190px;
+
+  overflow: hidden;
+
+  border: 1px solid var(--cs7-border);
+  border-radius: 18px;
+
+  margin-bottom: 18px;
+
+  background: #101016;
+
+}
+
+.cs7-cover-image {
+
+  display: block;
+
+  width: 100%;
+  height: 240px;
+
+  object-fit: cover;
+  object-position: center;
+
+}
+
+.cs7-cover-default {
+
+  min-height: 240px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  gap: 12px;
+  padding: 15px;
+
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(
+      in srgb,
+      var(--cs7-accent) 35%,
+      #111116
+    ),
+    #08080d
+  );
+
+}
+
+.cs7-cover-default img {
+
+  width: 85px;
+  height: 85px;
+
+  border-radius: 50%;
+  object-fit: cover;
+
+  border: 2px solid var(--cs7-accent);
+
+}
+
+.cs7-cover-default strong {
+
+  color: #ffffff;
+  font-size: 24px;
+  letter-spacing: 3px;
+  text-align: center;
+
+}
+
+.cs7-cover-default small {
+
+  color: #c3b7c4;
+  letter-spacing: 2px;
+  font-size: 10px;
+  text-align: center;
+
+}
+
+.cs7-cover-actions {
+
+  display: flex;
+  flex-wrap: wrap;
+
+  gap: 8px;
+  padding: 12px;
+
+  background: #111116;
+
+}
+
+
+/* =========================================
+   11. GIZLILIK VE GUVENLIK
+   ========================================= */
+
+.cs7-switch {
+
+  display: flex !important;
+
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 16px;
+
+  padding: 20px 0;
+
+  border-bottom: 1px solid
+    var(--cs7-border);
+
+}
+
+.cs7-switch strong {
+  color: var(--cs7-text);
+  font-size: 15px;
+}
+
+.cs7-switch p {
+
+  color: var(--cs7-muted);
+  font-size: 12px;
+  line-height: 1.5;
+
+  margin: 5px 0 0;
+
+}
+
+.cs7-switch input {
+
+  flex-shrink: 0;
+
+  width: 22px !important;
+  height: 22px !important;
+
+  accent-color: var(--cs7-accent);
+
+}
+
+
+/* =========================================
+   12. TAKIP ISTEKLERI
+   ========================================= */
+
+.cs7-request {
+
+  display: flex;
+
+  align-items: center;
+  flex-wrap: wrap;
+
+  gap: 12px;
+
+  padding: 14px 0;
+
+  border-bottom: 1px solid
+    var(--cs7-border);
+
+}
+
+.cs7-request img {
+
+  width: 45px;
+  height: 45px;
+
+  border-radius: 50%;
+  object-fit: cover;
+
+}
+
+.cs7-request .grow {
+
+  flex: 1;
+  min-width: 100px;
+
+  overflow-wrap: anywhere;
+  text-align: left;
+
+}
+
+.cs7-request button {
+
+  padding: 9px 14px;
+
+  border-radius: 8px;
+
+  font-weight: 600;
+  cursor: pointer;
+
+}
+
+.cs7-request button:disabled {
+
+  opacity: 0.5;
+  cursor: not-allowed;
+
+}
+
+
+/* =========================================
+   13. OTO HESAP ETIKETI
+   ========================================= */
 
 .cs7-bot-badge {
-  display: inline-block;
-  color: #bfc2ce;
-  font-size: 9px;
-  padding: 4px 7px;
+
+  display: inline-flex;
+
+  align-items: center;
+  justify-content: center;
+
+  padding: 3px 7px;
   margin-left: 5px;
+
   background: #252631;
+  color: #bfc2ce;
+
   border: 1px solid #555663;
   border-radius: 5px;
+
+  font-size: 9px;
+  font-weight: 600;
+
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+
 }
 
+
+/* =========================================
+   14. YAKIN ARKADASLAR
+   ========================================= */
+
+.cs7-close-friends {
+
+  display: grid;
+  gap: 12px;
+
+}
+
+.cs7-close-friend {
+
+  display: flex;
+
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 12px;
+
+  padding: 12px;
+
+  background: var(--cs7-card);
+
+  border: 1px solid #22c55e35;
+  border-radius: 12px;
+
+}
+
+.cs7-close-friend img {
+
+  width: 45px;
+  height: 45px;
+
+  border-radius: 50%;
+  object-fit: cover;
+
+}
+
+.cs7-close-friends-ring {
+  border: 3px solid #22c55e !important;
+}
+
+.cs7-close-friends-label {
+
+  color: #22c55e;
+  font-size: 11px;
+  font-weight: 700;
+
+}
+
+
+/* =========================================
+   15. ONE CIKAN HIKAYELER
+   ========================================= */
+
+.cs7-highlights {
+
+  display: flex;
+
+  gap: 18px;
+  padding: 15px 0;
+
+  overflow-x: auto;
+
+}
+
+.cs7-highlight {
+
+  flex-shrink: 0;
+
+  display: flex;
+  flex-direction: column;
+
+  align-items: center;
+
+  width: 85px;
+  gap: 8px;
+
+  cursor: pointer;
+
+}
+
+.cs7-highlight img,
+.cs7-highlight-cover {
+
+  width: 72px;
+  height: 72px;
+
+  box-sizing: border-box;
+
+  border-radius: 50%;
+  border: 2px solid var(--cs7-accent);
+
+  object-fit: cover;
+
+}
+
+.cs7-highlight-cover {
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  background: var(--cs7-card);
+
+  color: var(--cs7-accent);
+  font-size: 32px;
+
+}
+
+.cs7-highlight span {
+
+  max-width: 85px;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  font-size: 12px;
+
+}
+
+
+/* =========================================
+   16. BOT MANAGER
+   ========================================= */
+
+.cs7-bot-manager {
+
+  display: grid;
+  gap: 18px;
+
+}
+
+.cs7-bot-manager h1 {
+  color: var(--cs7-accent);
+}
+
+.cs7-bot-grid {
+
+  display: grid;
+
+  grid-template-columns:
+    repeat(auto-fit, minmax(240px, 1fr));
+
+  gap: 15px;
+
+}
+
+.cs7-bot-card {
+
+  min-width: 0;
+
+  padding: 18px;
+
+  background: var(--cs7-card);
+
+  border: 1px solid var(--cs7-border);
+  border-radius: var(--cs7-radius);
+
+}
+
+.cs7-bot-avatar {
+
+  width: 65px;
+  height: 65px;
+
+  border-radius: 50%;
+  object-fit: cover;
+
+  border: 2px solid var(--cs7-accent);
+
+}
+
+.cs7-bot-status-active {
+
+  color: #22c55e;
+  font-size: 12px;
+  font-weight: 700;
+
+}
+
+.cs7-bot-status-passive {
+
+  color: #ef4444;
+  font-size: 12px;
+  font-weight: 700;
+
+}
+
+.cs7-bot-actions {
+
+  display: flex;
+  flex-wrap: wrap;
+
+  gap: 8px;
+  margin-top: 15px;
+
+}
+
+
+/* =========================================
+   17. CEVRIMICI KULLANICI DURUMU
+   ========================================= */
+
+.cs7-online-dot {
+
+  display: inline-block;
+
+  width: 10px;
+  height: 10px;
+
+  margin-right: 5px;
+
+  background: #22c55e;
+
+  border-radius: 50%;
+
+  box-shadow: 0 0 8px #22c55e66;
+
+}
+
+.cs7-offline-dot {
+
+  display: inline-block;
+
+  width: 10px;
+  height: 10px;
+
+  margin-right: 5px;
+
+  background: #777777;
+
+  border-radius: 50%;
+
+}
+
+
+/* =========================================
+   18. MESAJ YAZIYOR BILDIRIMI
+   ========================================= */
+
+.cs7-typing {
+
+  display: flex;
+  align-items: center;
+
+  gap: 5px;
+
+  padding: 8px;
+
+  color: var(--cs7-muted);
+  font-size: 12px;
+
+}
+
+.cs7-typing-dot {
+
+  width: 6px;
+  height: 6px;
+
+  background: var(--cs7-accent);
+
+  border-radius: 50%;
+
+  animation:
+    cs7-typing-animation 1.3s infinite;
+
+}
+
+.cs7-typing-dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.cs7-typing-dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes cs7-typing-animation {
+
+  0%, 60%, 100% {
+
+    transform: translateY(0);
+    opacity: 0.5;
+
+  }
+
+  30% {
+
+    transform: translateY(-5px);
+    opacity: 1;
+
+  }
+
+}
+
+
+/* =========================================
+   19. IKI ASAMALI DOGRULAMA
+   ========================================= */
+
+.cs7-security {
+
+  display: grid;
+  gap: 18px;
+
+}
+
+.cs7-security h2 {
+  color: var(--cs7-accent);
+}
+
+.cs7-security-qr {
+
+  width: 210px;
+  max-width: 100%;
+
+  padding: 12px;
+
+  background: #ffffff;
+
+  border-radius: 12px;
+
+}
+
+.cs7-security-qr img,
+.cs7-security-qr svg {
+
+  display: block;
+
+  width: 100%;
+  height: auto;
+
+}
+
+.cs7-security-code {
+
+  width: 100%;
+  max-width: 300px;
+
+  box-sizing: border-box;
+
+  padding: 15px;
+
+  background: var(--cs7-bg);
+  color: #ffffff;
+
+  border: 1px solid var(--cs7-accent);
+  border-radius: 10px;
+
+  font-size: 24px;
+  letter-spacing: 8px;
+  text-align: center;
+
+}
+
+
+/* =========================================
+   20. DESTEK MERKEZI
+   ========================================= */
+
+.cs7-support {
+
+  display: grid;
+  gap: 15px;
+
+}
+
+.cs7-support h1 {
+  color: var(--cs7-accent);
+}
+
+.cs7-support-ticket {
+
+  padding: 18px;
+
+  background: var(--cs7-card);
+
+  border: 1px solid var(--cs7-border);
+  border-radius: 12px;
+
+}
+
+.cs7-support-open {
+  color: #22c55e;
+  font-weight: 700;
+}
+
+.cs7-support-pending {
+  color: #f59e0b;
+  font-weight: 700;
+}
+
+.cs7-support-closed {
+  color: #9ca3af;
+  font-weight: 700;
+}
+
+.cs7-support textarea {
+
+  width: 100%;
+  min-height: 120px;
+
+  box-sizing: border-box;
+
+  padding: 14px;
+
+  background: var(--cs7-bg);
+  color: #ffffff;
+
+  border: 1px solid var(--cs7-border);
+  border-radius: 12px;
+
+  resize: vertical;
+
+}
+
+
+/* =========================================
+   21. GELISMIS ADMIN PANELI
+   ========================================= */
+
+.cs7-admin-grid {
+
+  display: grid;
+
+  grid-template-columns:
+    repeat(auto-fit, minmax(200px, 1fr));
+
+  gap: 15px;
+
+}
+
+.cs7-admin-card {
+
+  display: grid;
+  gap: 12px;
+
+  padding: 20px;
+
+  background: var(--cs7-card);
+
+  border: 1px solid var(--cs7-border);
+  border-radius: 15px;
+
+}
+
+.cs7-admin-card h3 {
+  color: var(--cs7-accent);
+}
+
+.cs7-admin-table-wrapper {
+
+  width: 100%;
+
+  overflow-x: auto;
+
+}
+
+.cs7-admin-table {
+
+  width: 100%;
+
+  border-collapse: collapse;
+
+}
+
+.cs7-admin-table th,
+.cs7-admin-table td {
+
+  padding: 12px;
+
+  text-align: left;
+
+  border-bottom: 1px solid
+    var(--cs7-border);
+
+}
+
+.cs7-admin-table th {
+
+  background: var(--cs7-card);
+  color: var(--cs7-accent);
+
+}
+
+.cs7-admin-table tr:hover {
+  background: #ffffff05;
+}
+
+
+/* =========================================
+   22. PWA UYGULAMA YUKLEME
+   ========================================= */
+
+.cs7-install-app {
+
+  display: flex;
+
+  align-items: center;
+  justify-content: space-between;
+
+  flex-wrap: wrap;
+
+  padding: 15px;
+  gap: 12px;
+
+  background: var(--cs7-card);
+
+  border: 1px solid var(--cs7-accent);
+  border-radius: 14px;
+
+}
+
+.cs7-install-app button {
+
+  padding: 10px 18px;
+
+  background: var(--cs7-accent);
+  color: #ffffff;
+
+  border: none;
+  border-radius: 10px;
+
+  font-weight: 700;
+  cursor: pointer;
+
+}
+
+
+/* =========================================
+   23. GENEL BILDIRIMLER
+   ========================================= */
+
+.cs7-success {
+
+  padding: 12px 15px;
+
+  color: #22c55e;
+  background: #22c55e12;
+
+  border: 1px solid #22c55e40;
+  border-radius: 10px;
+
+}
+
+.cs7-error {
+
+  padding: 12px 15px;
+
+  color: #ff6b6b;
+  background: #ef444412;
+
+  border: 1px solid #ef444440;
+  border-radius: 10px;
+
+}
+
+.cs7-warning {
+
+  padding: 12px 15px;
+
+  color: #fbbf24;
+  background: #f59e0b12;
+
+  border: 1px solid #f59e0b40;
+  border-radius: 10px;
+
+}
+
+.cs7-empty {
+
+  padding: 25px;
+
+  color: var(--cs7-muted);
+
+  text-align: center;
+
+}
+
+.cs7-loading {
+
+  padding: 25px;
+
+  color: var(--cs7-accent);
+
+  text-align: center;
+
+}
+
+
+/* =========================================
+   24. MOBIL UYUMLULUK
+   ========================================= */
+
 @media (max-width: 760px) {
+
   .cs7-whatsapp-floating {
-    bottom: 85px;
+
     right: 12px;
+
+    bottom: calc(
+      85px + env(safe-area-inset-bottom, 0px)
+    );
+
+    padding: 10px 14px;
+    font-size: 12px;
+
   }
 
   .cs7-stats-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap: 10px;
+
   }
+
+  .cs7-stats-grid .card {
+    padding: 15px;
+  }
+
+  .cs7-stats-grid h2 {
+    font-size: 23px;
+  }
+
+  .cs7-analytics h1 {
+    font-size: 21px;
+  }
+
+  .cs7-cover-image {
+    height: 175px;
+  }
+
+  .cs7-cover-default {
+    min-height: 175px;
+  }
+
+  .cs7-cover-default img {
+
+    width: 55px;
+    height: 55px;
+
+  }
+
+  .cs7-cover-default strong {
+    font-size: 19px;
+  }
+
+  .cs7-cover-actions button {
+    font-size: 12px;
+  }
+
+  .cs7-request button {
+    font-size: 12px;
+  }
+
+  .cs7-bot-grid,
+  .cs7-admin-grid {
+
+    grid-template-columns: 1fr;
+
+  }
+
+  .cs7-highlight {
+
+    width: 65px;
+    gap: 6px;
+
+  }
+
+  .cs7-highlight img,
+  .cs7-highlight-cover {
+
+    width: 58px;
+    height: 58px;
+
+  }
+
+  .cs7-highlight span {
+    max-width: 65px;
+  }
+
+  .cs7-settings {
+    gap: 12px;
+  }
+
+  .cs7-switch {
+    gap: 10px;
+  }
+
+  .cs7-security-code {
+
+    font-size: 20px;
+    letter-spacing: 5px;
+
+  }
+
 }
 
+
+/* =========================================
+   25. ERISILEBILIRLIK
+   ========================================= */
+
 @media (prefers-reduced-motion: reduce) {
+
   html[data-cs-animated="true"] body {
-    animation: none;
+
+    animation: none !important;
+
   }
+
+  .cs7-typing-dot {
+
+    animation: none !important;
+
+  }
+
+  .cs7-colors button,
+  .cs7-stats-grid .card,
+  .cs7-whatsapp a,
+  .cs7-whatsapp-floating {
+
+    transition: none;
+
+  }
+
 }
+
+
+/* =========================================
+   CAN SOCIAL V7.0
+   CAN SOFTWARE OFFICIAL
+   YERLI YAZILIM - GLOBAL HEDEF
+   ========================================= */
