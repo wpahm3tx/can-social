@@ -1,0 +1,161 @@
+
+.cs-plus {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.cs-plus-active {
+  color: #ff1744 !important;
+  background: #ff174420 !important;
+  border: 1px solid #ff1744 !important;
+  box-shadow: 0 0 14px #ff174433;
+}
+
+.cs-plus-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  z-index: 50;
+  width: 245px;
+  max-width: 80vw;
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  color: #fff;
+  background: linear-gradient(
+    145deg,
+    #29121d,
+    #111116
+  );
+  border: 1px solid #ff1744;
+  border-radius: 15px;
+  box-shadow:
+    0 10px 40px #0009,
+    0 0 20px #ff174422;
+}
+
+.cs-plus-menu h3 {
+  font-size: 14px;
+  margin: 0 0 10px;
+  color: #ff6484;
+}
+
+.cs-plus-menu button {
+  text-align: left;
+  min-height: 42px;
+}
+
+.cs-plus-notice {
+  display: block;
+  color: #ff839d;
+  font-size: 11px;
+  padding: 8px;
+  overflow-wrap: anywhere;
+}
+
+.cs-plus-modal {
+  width: min(500px, 94vw);
+  padding: 24px;
+  background: #141118;
+  border: 1px solid #ff1744;
+  border-radius: 18px;
+  box-shadow: 0 0 40px #ff174425;
+}
+
+.cs-plus-modal h2 {
+  color: #ff6484;
+}
+
+.cs-plus-modal textarea {
+  min-height: 110px;
+  width: 100%;
+  resize: vertical;
+}
+
+.cs-plus-modal form {
+  display: grid;
+  gap: 12px;
+}
+
+.cs-plus-drafts {
+  display: grid;
+  gap: 12px;
+}
+
+.cs-plus-draft {
+  padding: 16px;
+  border: 1px solid #5b2437;
+  background: #1b131c;
+  border-radius: 12px;
+}
+
+.cs-plus-draft strong {
+  color: #ff6484;
+}
+
+.cs-plus-draft p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cs-plus-draft .actions {
+  margin-top: 12px;
+}
+
+.cs-repost-label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: #ff6484;
+  font-size: 12px;
+  padding: 10px 15px;
+}
+
+.cs-shared-story {
+  position: relative;
+  min-height: 420px;
+  padding: 18px;
+  display: grid;
+  align-content: center;
+  border: 1px solid #ff1744;
+  border-radius: 18px;
+  background: radial-gradient(
+    ellipse at center,
+    #58152c,
+    #0c0a10
+  );
+}
+
+.cs-shared-story img,
+.cs-shared-story video {
+  max-width: 100%;
+  max-height: 480px;
+  object-fit: contain;
+  border-radius: 12px;
+}
+
+.cs-shared-story-author {
+  margin-bottom: 14px;
+  color: #ff6484;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+@media (max-width: 760px) {
+
+  .cs-plus-menu {
+    width: 210px;
+  }
+
+  .cs-plus-modal {
+    padding: 16px;
+  }
+
+  .cs-shared-story {
+    min-height: 320px;
+  }
+
+}
