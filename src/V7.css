@@ -1,0 +1,181 @@
+
+:root {
+  --cs7-accent: #ff1744;
+}
+
+:root[data-cs-theme="purple"] {
+  --cs7-accent: #aa55ff;
+}
+
+:root[data-cs-theme="blue"] {
+  --cs7-accent: #258cff;
+}
+
+:root[data-cs-theme="green"] {
+  --cs7-accent: #22c55e;
+}
+
+:root[data-cs-theme="dark"] {
+  --cs7-accent: #777777;
+}
+
+html[data-cs-background="galaxy"] body {
+  background:
+    radial-gradient(ellipse at 15% 20%, #391464, transparent 45%),
+    radial-gradient(ellipse at 80% 70%, #11234f, transparent 45%),
+    #080811;
+  background-attachment: fixed;
+}
+
+html[data-cs-background="neon"] body {
+  background:
+    radial-gradient(ellipse at top,
+      var(--cs7-accent), transparent 65%),
+    #09090e;
+  background-attachment: fixed;
+}
+
+html[data-cs-background="matrix"] body {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      #00220c 0px,
+      #00220c 1px,
+      #060c08 1px,
+      #060c08 25px
+    );
+}
+
+html[data-cs-background="minimal"] body {
+  background: #111111;
+}
+
+html[data-cs-animated="true"] body {
+  background-size: 160% 160%;
+  animation: cs7-background 18s ease infinite;
+}
+
+@keyframes cs7-background {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+html[data-cs-neon="true"] .cs7-settings,
+html[data-cs-neon="true"] .cs7-analytics .card {
+  border-color: var(--cs7-accent);
+  box-shadow: 0 0 18px color-mix(
+    in srgb, var(--cs7-accent) 20%, transparent
+  );
+}
+
+html[data-cs-chat="hearts"] .chat-history {
+  background-color: #26121c;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Ctext x='12' y='25' font-size='18' fill='%235c263d'%3E%E2%99%A5%3C/text%3E%3C/svg%3E");
+}
+
+html[data-cs-chat="stars"] .chat-history {
+  background:
+    radial-gradient(circle, #666 1px, transparent 2px),
+    #0b1021;
+  background-size: 25px 25px;
+}
+
+html[data-cs-chat="neon"] .chat-history {
+  background: linear-gradient(
+    135deg, #381229, #10101a
+  );
+}
+
+.cs7-settings {
+  display: grid;
+  gap: 18px;
+}
+
+.cs7-colors {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cs7-colors button {
+  min-width: 70px;
+  min-height: 45px;
+  color: white;
+  border-radius: 10px;
+}
+
+.cs7-settings input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--cs7-accent);
+}
+
+.cs7-whatsapp {
+  display: grid;
+  gap: 12px;
+}
+
+.cs7-whatsapp a,
+.cs7-whatsapp-floating {
+  background: #146c43;
+  color: #ffffff;
+  border: 1px solid #25d366;
+  border-radius: 10px;
+  padding: 12px 18px;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.cs7-whatsapp-floating {
+  position: fixed;
+  bottom: 25px;
+  right: 25px;
+  z-index: 90;
+  box-shadow: 0 0 20px #25d36644;
+}
+
+.cs7-stats-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px;
+  margin: 20px 0;
+}
+
+.cs7-analytics h1 {
+  color: var(--cs7-accent);
+}
+
+.cs7-analytics progress {
+  display: block;
+  width: 100%;
+  accent-color: var(--cs7-accent);
+}
+
+.cs7-bot-badge {
+  display: inline-block;
+  color: #bfc2ce;
+  font-size: 9px;
+  padding: 4px 7px;
+  margin-left: 5px;
+  background: #252631;
+  border: 1px solid #555663;
+  border-radius: 5px;
+}
+
+@media (max-width: 760px) {
+  .cs7-whatsapp-floating {
+    bottom: 85px;
+    right: 12px;
+  }
+
+  .cs7-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-cs-animated="true"] body {
+    animation: none;
+  }
+}
