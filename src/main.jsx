@@ -1040,7 +1040,7 @@ function Messages({
                     : "chat-bubble"
                 }
               >
-                {m.body}
+                {m.message}
               </div>
             ))}
 
