@@ -10,28 +10,17 @@ import { createClient } from "@supabase/supabase-js";
 import V7Admin from "./V7Admin.jsx";
 import V7Settings from "./V7Settings.jsx";
 import V7System from "./V7System.jsx";
+
 import BotBadge from "./BotBadge.jsx";
 import OnlineStatus from "./OnlineStatus.jsx";
 import ProfileCover from "./ProfileCover.jsx";
 import FollowButton from "./FollowButton.jsx";
 import BlockButton from "./BlockButton.jsx";
 
-import Highlights, {
-  AddToHighlight
-} from "./Highlights.jsx";
+import { StoryAudience } from "./CloseFriends.jsx";
+import { MFAGate } from "./Security.jsx";
 
-import {
-  StoryAudience
-} from "./CloseFriends.jsx";
-
-import {
-  MFAGate
-} from "./Security.jsx";
-
-import TypingStatus, {
-  useTyping
-} from "./TypingStatus.jsx";
-
+import Messages from "./Messages.jsx";
 import MusicLocal from "./MusicLocal.jsx";
 import WhatsApp from "./WhatsApp.jsx";
 import InstallApp from "./InstallApp.jsx";
@@ -42,6 +31,13 @@ import logo from "../Uluyan Kurt ve Kızıl Dünya Logo.png";
 import "./style.css";
 import "./V7.css";
 
+
+// ========================================
+// CAN SOCIAL V7.0
+// CAN SOFTWARE OFFICIAL
+// FOUNDER: AHMET UTKU CAN
+// ========================================
+
 const VERSION = "7.0.0";
 
 const db = createClient(
@@ -49,25 +45,54 @@ const db = createClient(
   "sb_publishable_ocK6GDjELMi0f6qD0NrpVQ_ZkkmURzf"
 );
 
+
 function check(result) {
-  if (result.error) throw result.error;
+  if (result.error) {
+    throw result.error;
+  }
+
   return result.data;
 }
 
+
+// ========================================
+// PROFIL FOTOGRAFI
+// ========================================
+
 function Avatar({ person, size = 44 }) {
+
   return (
+
     <img
       className="avatar"
       src={person?.avatar_url || logo}
       width={size}
       height={size}
       alt=""
+      style={{
+        objectFit: "cover",
+        borderRadius: "50%"
+      }}
+      onError={e => {
+        if (e.currentTarget.src !== logo) {
+          e.currentTarget.src = logo;
+        }
+      }}
     />
+
   );
+
 }
 
+
+// ========================================
+// KULLANICI ADI VE OTO HESAP
+// ========================================
+
 function Name({ person }) {
+
   return (
+
     <span className="account-name">
 
       <strong>
@@ -75,17 +100,27 @@ function Name({ person }) {
       </strong>
 
       {person?.id && (
+
         <BotBadge
           db={db}
           userId={person.id}
         />
+
       )}
 
     </span>
+
   );
+
 }
 
+
+// ========================================
+// GIRIS VE KAYIT
+// ========================================
+
 function Auth() {
+
   const [register, setRegister] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -93,66 +128,130 @@ function Auth() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
+
   async function submit(e) {
+
     e.preventDefault();
+
+    if (busy) return;
+
     setBusy(true);
     setNotice("");
 
     try {
+
       if (register) {
+
+        const name =
+          username.trim().toLowerCase();
+
+        if (!/^[a-z0-9_.]{3,24}$/.test(name)) {
+
+          throw new Error(
+            "Kullanıcı adı 3-24 karakter olmalıdır."
+          );
+
+        }
+
+        if (
+          new TextEncoder().encode(password).length > 72
+        ) {
+
+          throw new Error(
+            "Parola 72 bayttan uzun olamaz."
+          );
+
+        }
+
         check(await db.auth.signUp({
-          email,
+
+          email: email.trim(),
+
           password,
+
           options: {
+
             data: {
-              username: username.trim()
+              username: name
             }
+
           }
+
         }));
 
         setNotice(
-          "Kayıt işlemi tamamlandı. " +
-          "Gerekirse e-postanı doğrula."
+          "Kayıt tamamlandı. Gerekirse e-posta adresini doğrula."
         );
 
       } else {
+
         check(await db.auth.signInWithPassword({
-          email,
+
+          email: email.trim(),
+
           password
+
         }));
+
       }
 
     } catch (e) {
+
       setNotice(e.message);
+
     } finally {
+
       setBusy(false);
+
     }
+
   }
 
+
   async function resetPassword() {
-    if (!email) {
+
+    if (!email.trim()) {
+
       setNotice("E-posta adresini gir.");
       return;
+
     }
 
+    setBusy(true);
+
     try {
-      check(await db.auth.resetPasswordForEmail(
-        email,
-        {
-          redirectTo: window.location.origin
-        }
-      ));
+
+      check(
+        await db.auth.resetPasswordForEmail(
+
+          email.trim(),
+
+          {
+            redirectTo: window.location.origin
+          }
+
+        )
+      );
 
       setNotice(
         "Şifre sıfırlama bağlantısı gönderildi."
       );
 
     } catch (e) {
+
       setNotice(e.message);
+
+    } finally {
+
+      setBusy(false);
+
     }
+
   }
 
+
   return (
+
     <div className="auth-page">
 
       <div className="auth-card">
@@ -170,22 +269,27 @@ function Auth() {
         <form onSubmit={submit}>
 
           {register && (
+
             <input
               placeholder="Kullanıcı adı"
               value={username}
-              required
               minLength={3}
-              maxLength={30}
-              pattern="[a-zA-Z0-9_.]+"
+              maxLength={24}
+              pattern="[a-z0-9_.]+"
+              required
               onChange={e =>
-                setUsername(e.target.value)
+                setUsername(
+                  e.target.value.toLowerCase()
+                )
               }
             />
+
           )}
 
           <input
             type="email"
             placeholder="E-posta"
+            autoComplete="email"
             value={email}
             required
             onChange={e =>
@@ -196,6 +300,11 @@ function Auth() {
           <input
             type="password"
             placeholder="Şifre"
+            autoComplete={
+              register
+                ? "new-password"
+                : "current-password"
+            }
             value={password}
             minLength={6}
             required
@@ -205,35 +314,52 @@ function Auth() {
           />
 
           <button disabled={busy}>
+
             {busy
               ? "İşleniyor..."
               : register
                 ? "Kayıt Ol"
                 : "Giriş Yap"}
+
           </button>
 
         </form>
 
         <button
           className="ghost"
-          onClick={() => setRegister(!register)}
+          disabled={busy}
+          onClick={() => {
+
+            setRegister(!register);
+            setNotice("");
+
+          }}
         >
+
           {register
             ? "Zaten hesabın var mı? Giriş Yap"
             : "Hesabın yok mu? Kayıt Ol"}
+
         </button>
 
         {!register && (
+
           <button
             className="plain"
+            disabled={busy}
             onClick={resetPassword}
           >
+
             Şifremi Unuttum
+
           </button>
+
         )}
 
         {notice && (
+
           <p className="message">{notice}</p>
+
         )}
 
         <InstallApp />
@@ -241,16 +367,27 @@ function Auth() {
         <WhatsApp db={db} />
 
         <footer>
+
           CAN SOFTWARE © 2026
+
           <br />
+
           V{VERSION}
+
         </footer>
 
       </div>
 
     </div>
+
   );
+
 }
+
+
+// ========================================
+// PROFIL DUZENLEME
+// ========================================
 
 function ProfileEditor({
   user,
@@ -267,18 +404,51 @@ function ProfileEditor({
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
+
+  useEffect(() => {
+
+    setUsername(profile?.username || "");
+    setBio(profile?.bio || "");
+
+  }, [profile?.username, profile?.bio]);
+
+
   async function save(e) {
+
     e.preventDefault();
+
+    if (busy) return;
+
     setBusy(true);
+    setNotice("");
 
     try {
+
+      const name =
+        username.trim().toLowerCase();
+
+      if (!/^[a-z0-9_.]{3,24}$/.test(name)) {
+
+        throw new Error(
+          "Geçersiz kullanıcı adı."
+        );
+
+      }
+
       check(await db
+
         .from("profiles")
+
         .upsert({
+
           id: user.id,
-          username: username.trim(),
-          bio: bio.trim()
+
+          username: name,
+
+          bio: bio.trim().slice(0,150)
+
         })
+
       );
 
       setNotice("Profil kaydedildi.");
@@ -286,13 +456,20 @@ function ProfileEditor({
       await reload();
 
     } catch (e) {
+
       setNotice(e.message);
+
     } finally {
+
       setBusy(false);
+
     }
+
   }
 
+
   return (
+
     <form
       className="card cs7-settings"
       onSubmit={save}
@@ -304,32 +481,49 @@ function ProfileEditor({
         value={username}
         required
         minLength={3}
-        maxLength={30}
-        pattern="[a-zA-Z0-9_.]+"
+        maxLength={24}
+        pattern="[a-z0-9_.]+"
         placeholder="Kullanıcı adı"
         onChange={e =>
-          setUsername(e.target.value)
+          setUsername(
+            e.target.value.toLowerCase()
+          )
         }
       />
 
       <textarea
         value={bio}
-        maxLength={300}
+        maxLength={150}
         placeholder="Biyografi"
         onChange={e =>
           setBio(e.target.value)
         }
       />
 
+      <small>
+        {bio.length}/150
+      </small>
+
       <button disabled={busy}>
-        Profili Kaydet
+
+        {busy
+          ? "Kaydediliyor..."
+          : "Profili Kaydet"}
+
       </button>
 
       {notice && <p>{notice}</p>}
 
     </form>
+
   );
+
 }
+
+
+// ========================================
+// GONDERI HIKAYE REELS OLUSTURMA
+// ========================================
 
 function Composer({
   user,
@@ -338,21 +532,35 @@ function Composer({
 
   const [body, setBody] = useState("");
   const [kind, setKind] = useState("post");
+
   const [audience, setAudience] =
     useState("everyone");
 
   const [file, setFile] = useState(null);
+
+  const [fileKey, setFileKey] = useState(0);
+
   const [music, setMusic] = useState(null);
+
   const [musicOpen, setMusicOpen] =
     useState(false);
 
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
+
   async function publish() {
 
-    if (busy || (!body.trim() && !file)) {
+    if (busy) return;
+
+    if (!body.trim() && !file) {
+
+      setNotice(
+        "Bir metin, fotoğraf veya video ekle."
+      );
+
       return;
+
     }
 
     setBusy(true);
@@ -360,87 +568,136 @@ function Composer({
 
     let mediaPath = null;
     let committed = false;
+    let uploaded = false;
 
     try {
 
+      if (kind === "reel" && !file) {
+
+        throw new Error(
+          "Reels için video seçmelisin."
+        );
+
+      }
+
       if (file) {
 
-        if (file.size > 50 * 1024 * 1024) {
+        if (file.size > 20 * 1024 * 1024) {
+
           throw new Error(
-            "Dosya en fazla 50 MB olabilir."
+            "Dosya en fazla 20 MB olabilir."
           );
+
         }
 
-        if (
-          !file.type.startsWith("image/") &&
-          !file.type.startsWith("video/")
-        ) {
+        const isImage =
+          file.type.startsWith("image/");
+
+        const isVideo =
+          file.type.startsWith("video/");
+
+        if (!isImage && !isVideo) {
+
           throw new Error(
             "Fotoğraf veya video seç."
           );
+
         }
 
-        if (
-          kind === "reel" &&
-          !file.type.startsWith("video/")
-        ) {
+        if (kind === "reel" && !isVideo) {
+
           throw new Error(
             "Reels için video seçmelisin."
           );
+
         }
 
-        const ext =
-          file.name.split(".").pop()
-            .replace(/[^a-zA-Z0-9]/g, "");
+        const ext = (
+
+          file.name.split(".").pop() || "bin"
+
+        ).replace(/[^a-zA-Z0-9]/g, "");
 
         mediaPath =
+
           user.id + "/" +
-          crypto.randomUUID() + "." + ext;
+
+          crypto.randomUUID() +
+
+          "." + ext;
 
         check(await db.storage
-          .from("social-media")
-          .upload(mediaPath, file, {
-            contentType: file.type
-          })
-        );
-      }
 
-      if (kind === "reel" && !mediaPath) {
-        throw new Error("Reels videosu seç.");
+          .from("social-media")
+
+          .upload(mediaPath, file, {
+
+            contentType: file.type,
+
+            upsert: false
+
+          })
+
+        );
+
+        uploaded = true;
+
       }
 
       const post = {
+
         user_id: user.id,
+
         body: body.trim(),
+
         kind,
+
         audience:
+
           kind === "story"
+
             ? audience
+
             : "everyone",
 
         expires_at:
+
           kind === "story"
+
             ? new Date(
+
                 Date.now() + 86400000
+
               ).toISOString()
+
             : null,
 
         media_path: mediaPath,
 
         media_type:
+
           file?.type.startsWith("video/")
+
             ? "video"
+
             : file
+
               ? "image"
+
               : null
+
       };
+
+
+      // MUZIK BAGLANTISI
 
       if (music?.type === "library") {
 
         post.music_id = music.id;
+
         post.music_start = music.start || 0;
-        post.music_duration =
-          music.duration || 30;
+
+        post.music_duration = music.duration || 30;
 
       } else if (
         music?.type === "youtube"
@@ -451,37 +708,56 @@ function Composer({
 
       }
 
+
       check(await db
+
         .from("social_posts")
+
         .insert(post)
+
       );
 
       committed = true;
 
       setBody("");
       setFile(null);
+      setFileKey(old => old + 1);
       setMusic(null);
+      setMusicOpen(false);
 
-      setNotice("İçerik paylaşıldı.");
+      setNotice("İçerik başarıyla paylaşıldı.");
 
       await reload();
 
     } catch (e) {
 
-      if (mediaPath && !committed) {
+      if (
+        mediaPath &&
+        uploaded &&
+        !committed
+      ) {
+
         await db.storage
+
           .from("social-media")
+
           .remove([mediaPath]);
+
       }
 
       setNotice(e.message);
 
     } finally {
+
       setBusy(false);
+
     }
+
   }
 
+
   return (
+
     <section className="card composer">
 
       <h2>Yeni Paylaşım</h2>
@@ -489,19 +765,28 @@ function Composer({
       <div className="actions">
 
         {[
+
           ["post", "Gönderi"],
+
           ["story", "Hikâye"],
+
           ["reel", "Reels"]
+
         ].map(([id, label]) => (
+
           <button
             key={id}
+            disabled={busy}
             className={
               kind === id ? "" : "ghost"
             }
             onClick={() => setKind(id)}
           >
+
             {label}
+
           </button>
+
         ))}
 
       </div>
@@ -510,92 +795,198 @@ function Composer({
         placeholder="Bugün neler oluyor?"
         value={body}
         maxLength={5000}
-        onChange={e => setBody(e.target.value)}
+        onChange={e =>
+          setBody(e.target.value)
+        }
       />
 
       <input
+        key={fileKey}
         type="file"
+        disabled={busy}
         accept={
           kind === "reel"
             ? "video/*"
             : "image/*,video/*"
         }
         onChange={e =>
-          setFile(e.target.files?.[0] || null)
+          setFile(
+            e.target.files?.[0] || null
+          )
         }
       />
 
+      <small>
+        Fotoğraf ve video sınırı: 20 MB
+      </small>
+
+      {file && (
+
+        <p>
+          Seçilen dosya: {file.name}
+        </p>
+
+      )}
+
       {kind === "story" && (
+
         <StoryAudience
           audience={audience}
           setAudience={setAudience}
         />
+
       )}
 
       <button
         className="ghost"
-        onClick={() => setMusicOpen(!musicOpen)}
+        disabled={busy}
+        onClick={() =>
+          setMusicOpen(!musicOpen)
+        }
       >
+
         🎵 {music?.title || "Müzik Ekle"}
+
       </button>
 
+      {music && (
+
+        <button
+          className="ghost"
+          onClick={() => setMusic(null)}
+        >
+
+          Müziği Kaldır
+
+        </button>
+
+      )}
+
       {musicOpen && (
+
         <MusicLocal
+
           db={db}
+
           user={user}
+
           onSelect={item => {
+
             setMusic(item);
             setMusicOpen(false);
+
           }}
-          close={() => setMusicOpen(false)}
+
+          close={() =>
+            setMusicOpen(false)
+          }
+
         />
+
       )}
 
       <button
         disabled={busy}
         onClick={publish}
       >
-        {busy ? "Paylaşılıyor..." : "Paylaş"}
+
+        {busy
+          ? "Paylaşılıyor..."
+          : "Paylaş"}
+
       </button>
 
-      {notice && <p>{notice}</p>}
+      {notice && (
+
+        <p className="message">
+          {notice}
+        </p>
+
+      )}
 
     </section>
+
   );
+
 }
+
+
+// ========================================
+// MEDYA GORUNTULEME
+// ========================================
 
 function Media({ post }) {
 
   const [url, setUrl] = useState("");
+  const [error, setError] = useState("");
+
 
   useEffect(() => {
+
     let active = true;
 
     setUrl("");
+    setError("");
 
     if (!post.media_path) return;
 
-    db.storage
-      .from("social-media")
-      .createSignedUrl(
-        post.media_path,
-        120
-      )
-      .then(({ data, error }) => {
+    async function load() {
 
-        if (active && !error) {
-          setUrl(data.signedUrl);
-        }
+      const result = await db.storage
 
-      });
+        .from("social-media")
+
+        .createSignedUrl(
+          post.media_path,
+          120
+        );
+
+      if (!active) return;
+
+      if (result.error) {
+
+        setUrl("");
+        setError(
+          "Medya görüntülenemiyor."
+        );
+
+      } else {
+
+        setError("");
+        setUrl(result.data.signedUrl);
+
+      }
+
+    }
+
+    load();
+
+    const timer = setInterval(
+      load,
+      100000
+    );
 
     return () => {
+
       active = false;
+
+      clearInterval(timer);
+
     };
 
   }, [post.media_path]);
 
+
+  if (error) {
+
+    return (
+      <p className="muted">{error}</p>
+    );
+
+  }
+
   if (!url) return null;
+
 
   return post.media_type === "video" ? (
 
@@ -617,7 +1008,13 @@ function Media({ post }) {
     />
 
   );
+
 }
+
+
+// ========================================
+// GONDERI BEGENI YORUM
+// ========================================
 
 function Post({
   post,
@@ -628,87 +1025,138 @@ function Post({
   openProfile
 }) {
 
-  const [comments, setComments] =
-    useState([]);
+  const [comments, setComments] = useState([]);
 
   const [comment, setComment] = useState("");
+
   const [likes, setLikes] = useState(0);
+
   const [liked, setLiked] = useState(false);
+
   const [showComments, setShowComments] =
     useState(false);
 
   const [notice, setNotice] = useState("");
+
   const [busy, setBusy] = useState(false);
+
 
   async function load() {
 
-    const [a, b, c] = await Promise.all([
+    try {
 
-      db.from("social_likes")
-        .select("*", {
-          count: "exact",
-          head: true
-        })
-        .eq("post_id", post.id),
+      const [a,b,c] = await Promise.all([
 
-      db.from("social_likes")
-        .select("user_id")
-        .eq("post_id", post.id)
-        .eq("user_id", user.id)
-        .maybeSingle(),
+        db.from("social_likes")
 
-      db.from("social_comments")
-        .select("*")
-        .eq("post_id", post.id)
-        .order("created_at")
+          .select("*", {
+            count: "exact",
+            head: true
+          })
 
-    ]);
+          .eq("post_id", post.id),
 
-    setLikes(a.count || 0);
-    setLiked(Boolean(b.data));
-    setComments(c.data || []);
+        db.from("social_likes")
+
+          .select("user_id")
+
+          .eq("post_id", post.id)
+
+          .eq("user_id", user.id)
+
+          .maybeSingle(),
+
+        db.from("social_comments")
+
+          .select("*")
+
+          .eq("post_id", post.id)
+
+          .order("created_at")
+
+      ]);
+
+      if (a.error) throw a.error;
+      if (b.error) throw b.error;
+      if (c.error) throw c.error;
+
+      setLikes(a.count || 0);
+
+      setLiked(Boolean(b.data));
+
+      setComments(c.data || []);
+
+    } catch (e) {
+
+      setNotice(e.message);
+
+    }
+
   }
 
+
   useEffect(() => {
+
     load();
+
   }, [post.id, user.id]);
+
 
   async function toggleLike() {
 
     if (busy) return;
 
     setBusy(true);
+    setNotice("");
 
     try {
 
       if (liked) {
 
         check(await db
+
           .from("social_likes")
+
           .delete()
+
           .eq("post_id", post.id)
+
           .eq("user_id", user.id)
+
         );
 
       } else {
 
         check(await db
+
           .from("social_likes")
+
           .insert({
+
             post_id: post.id,
+
             user_id: user.id
+
           })
+
         );
+
       }
 
       await load();
 
     } catch (e) {
+
       setNotice(e.message);
+
     } finally {
+
       setBusy(false);
+
     }
+
   }
+
 
   async function addComment(e) {
 
@@ -717,66 +1165,143 @@ function Post({
     if (!comment.trim() || busy) return;
 
     setBusy(true);
+    setNotice("");
 
     try {
 
       check(await db
+
         .from("social_comments")
+
         .insert({
+
           post_id: post.id,
+
           user_id: user.id,
+
           body: comment.trim()
+
         })
+
       );
 
       setComment("");
+
       await load();
 
     } catch (e) {
+
       setNotice(e.message);
+
     } finally {
+
       setBusy(false);
+
     }
+
   }
+
 
   async function remove() {
 
     if (post.user_id !== user.id) return;
 
-    if (!confirm("İçerik silinsin mi?")) return;
+    if (busy) return;
+
+    if (!window.confirm(
+      "Bu içerik silinsin mi?"
+    )) return;
+
+    setBusy(true);
 
     try {
 
       check(await db
+
         .from("social_posts")
+
         .delete()
+
         .eq("id", post.id)
+
         .eq("user_id", user.id)
+
       );
 
       if (post.media_path) {
-        await db.storage
+
+        const result = await db.storage
+
           .from("social-media")
+
           .remove([post.media_path]);
+
+        if (result.error) {
+
+          console.warn(result.error.message);
+
+        }
+
       }
 
       await reload();
 
     } catch (e) {
+
       setNotice(e.message);
+
+    } finally {
+
+      setBusy(false);
+
     }
+
   }
 
+
+  async function share() {
+
+    try {
+
+      await navigator.clipboard.writeText(
+
+        location.origin +
+
+        "/?post=" +
+
+        post.id
+
+      );
+
+      setNotice(
+        "Bağlantı kopyalandı."
+      );
+
+    } catch {
+
+      setNotice(
+        "Bağlantı kopyalanamadı."
+      );
+
+    }
+
+  }
+
+
   return (
+
     <article className="card post">
 
       <div className="post-header">
 
         <button
+
           className="plain user-row"
+
           onClick={() =>
             openProfile(post.user_id)
           }
+
         >
 
           <Avatar person={person} />
@@ -786,29 +1311,46 @@ function Post({
         </button>
 
         {post.user_id === user.id && (
+
           <button
+
             className="ghost"
+
+            disabled={busy}
+
             onClick={remove}
+
           >
+
             Sil
+
           </button>
+
         )}
 
       </div>
 
       <small className="muted">
+
         {new Date(post.created_at)
           .toLocaleString("tr-TR")}
+
       </small>
 
       {post.audience === "close_friends" && (
+
         <small className="cs7-close-friends-label">
+
           🟢 Yakın Arkadaşlar
+
         </small>
+
       )}
 
       <p className="post-body">
+
         {post.body}
+
       </p>
 
       <Media post={post} />
@@ -816,44 +1358,43 @@ function Post({
       <div className="actions">
 
         <button
+
           className="ghost"
+
           disabled={busy}
+
           onClick={toggleLike}
+
         >
+
           {liked ? "❤️" : "♡"} {likes}
+
         </button>
 
         <button
+
           className="ghost"
+
           onClick={() =>
             setShowComments(!showComments)
           }
+
         >
+
           💬 {comments.length}
+
         </button>
 
         <button
+
           className="ghost"
-          onClick={async () => {
 
-            try {
+          onClick={share}
 
-              await navigator.clipboard.writeText(
-                location.origin +
-                "/?post=" + post.id
-              );
-
-              setNotice("Bağlantı kopyalandı.");
-
-            } catch {
-              setNotice(
-                "Bağlantı kopyalanamadı."
-              );
-            }
-
-          }}
         >
+
           Paylaş
+
         </button>
 
       </div>
@@ -863,34 +1404,48 @@ function Post({
         <div className="comments">
 
           {comments.map(c => (
+
             <div
-              key={c.id}
               className="comment"
+              key={c.id}
             >
 
-              <Name person={people[c.user_id]} />
+              <Name
+                person={people[c.user_id]}
+              />
 
               <p>{c.body}</p>
 
             </div>
+
           ))}
 
           <form
+
             className="actions"
+
             onSubmit={addComment}
+
           >
 
             <input
+
               value={comment}
+
               placeholder="Yorum yaz..."
+
               maxLength={1000}
+
               onChange={e =>
                 setComment(e.target.value)
               }
+
             />
 
             <button disabled={busy}>
+
               Gönder
+
             </button>
 
           </form>
@@ -900,308 +1455,291 @@ function Post({
       )}
 
       {notice && (
-        <p className="message">{notice}</p>
+
+        <p className="message">
+          {notice}
+        </p>
+
       )}
 
     </article>
+
   );
+
 }
 
-function Messages({
-  user,
-  people,
-  targetId,
-  setTargetId
-}) {
 
-  const [messages, setMessages] =
-    useState([]);
-
-  const [body, setBody] = useState("");
-  const [notice, setNotice] = useState("");
-
-  const { typing, stopTyping } = useTyping({
-    db,
-    userId: user.id,
-    receiverId: targetId
-  });
-
-  useEffect(() => {
-
-    let active = true;
-
-    setMessages([]);
-
-    if (!targetId) return;
-
-    async function load() {
-
-      const { data, error } = await db
-        .from("social_messages")
-        .select("*")
-        .or(
-          `and(sender_id.eq.${user.id},receiver_id.eq.${targetId}),` +
-          `and(sender_id.eq.${targetId},receiver_id.eq.${user.id})`
-        )
-        .order("created_at")
-        .limit(500);
-
-      if (!active) return;
-
-      if (error) {
-        setNotice(error.message);
-      } else {
-        setMessages(data || []);
-      }
-    }
-
-    load();
-
-    const timer = setInterval(load, 2500);
-
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
-
-  }, [user.id, targetId]);
-
-  async function send(e) {
-
-    e.preventDefault();
-
-    if (!targetId || !body.trim()) return;
-
-    try {
-
-      check(await db
-        .from("social_messages")
-        .insert({
-          sender_id: user.id,
-          receiver_id: targetId,
-          body: body.trim()
-        })
-      );
-
-      setBody("");
-      await stopTyping();
-
-    } catch (e) {
-      setNotice(e.message);
-    }
-  }
-
-  return (
-    <section className="card">
-
-      <h2>Mesajlar</h2>
-
-      <select
-        value={targetId || ""}
-        onChange={e =>
-          setTargetId(e.target.value)
-        }
-      >
-
-        <option value="">
-          Kullanıcı seç
-        </option>
-
-        {Object.values(people)
-          .filter(p => p.id !== user.id)
-          .map(p => (
-            <option
-              key={p.id}
-              value={p.id}
-            >
-              @{p.username}
-            </option>
-          ))}
-
-      </select>
-
-      {targetId && (
-
-        <>
-
-          <OnlineStatus
-            db={db}
-            userId={targetId}
-          />
-
-          <div className="chat-history">
-
-            {messages.map(m => (
-              <div
-                key={m.id}
-                className={
-                  m.sender_id === user.id
-                    ? "chat-bubble mine"
-                    : "chat-bubble"
-                }
-              >
-                {m.message}
-              </div>
-            ))}
-
-          </div>
-
-          <TypingStatus
-            db={db}
-            userId={user.id}
-            receiverId={targetId}
-          />
-
-          <form
-            className="actions"
-            onSubmit={send}
-          >
-
-            <input
-              value={body}
-              placeholder="Mesaj yaz..."
-              maxLength={5000}
-              onChange={e => {
-                setBody(e.target.value);
-                typing();
-              }}
-            />
-
-            <button>Gönder</button>
-
-          </form>
-
-        </>
-
-      )}
-
-      {notice && <p>{notice}</p>}
-
-    </section>
-  );
-}
+// ========================================
+// ANA UYGULAMA
+// ========================================
 
 function Dashboard({ session }) {
 
   const user = session.user;
 
   const [page, setPage] = useState("home");
+
   const [people, setPeople] = useState({});
+
   const [posts, setPosts] = useState([]);
 
   const [profileId, setProfileId] =
     useState(user.id);
 
-  const [targetId, setTargetId] =
+  const [admin, setAdmin] = useState(false);
+
+  const [search, setSearch] = useState("");
+
+  const [editing, setEditing] = useState(false);
+
+  const [story, setStory] = useState(null);
+
+  const [notice, setNotice] = useState("");
+
+  const [loading, setLoading] = useState(true);
+
+  const [messageTarget, setMessageTarget] =
     useState("");
 
-  const [admin, setAdmin] = useState(false);
-  const [search, setSearch] = useState("");
-  const [editing, setEditing] = useState(false);
-  const [story, setStory] = useState(null);
-  const [notice, setNotice] = useState("");
 
   async function load() {
 
     try {
 
-      const [p, f, a] =
-        await Promise.all([
+      const [p,f,a] = await Promise.all([
 
-          db.from("profiles")
-            .select("*")
-            .limit(1000),
+        db.from("profiles")
 
-          db.from("social_posts")
-            .select("*")
-            .order("created_at", {
-              ascending: false
-            })
-            .limit(200),
+          .select("*")
 
-          db.rpc("social_is_admin")
+          .limit(1000),
 
-        ]);
+        db.from("social_posts")
+
+          .select("*")
+
+          .order("created_at", {
+
+            ascending: false
+
+          })
+
+          .limit(200),
+
+        db.rpc("social_is_admin")
+
+      ]);
 
       setPeople(
+
         Object.fromEntries(
+
           (check(p) || []).map(
-            person => [person.id, person]
+
+            person => [
+
+              person.id,
+              person
+
+            ]
+
           )
+
         )
+
       );
 
       setPosts(check(f) || []);
 
       setAdmin(
-        !a.error && a.data === true
+
+        !a.error &&
+        a.data === true
+
       );
 
+      setNotice("");
+
     } catch (e) {
+
       setNotice(e.message);
+
+    } finally {
+
+      setLoading(false);
+
     }
+
   }
 
+
   useEffect(() => {
+
     load();
+
   }, [user.id]);
+
+
+  useEffect(() => {
+
+    if (!story?.expires_at) return;
+
+    const remaining =
+
+      new Date(story.expires_at).getTime() -
+
+      Date.now();
+
+    if (remaining <= 0) {
+
+      setStory(null);
+      return;
+
+    }
+
+    const timer = setTimeout(() => {
+
+      setStory(null);
+
+    }, remaining);
+
+    return () => clearTimeout(timer);
+
+  }, [story]);
+
 
   const me = people[user.id];
 
+
   function openProfile(id) {
+
     setProfileId(id);
+
     setEditing(false);
+
     setPage("profile");
+
   }
+
+
+  function openMessages(id = "") {
+
+    setMessageTarget(id);
+
+    setPage("messages");
+
+  }
+
 
   function renderPost(post) {
+
     return (
+
       <Post
+
         key={post.id}
+
         post={post}
+
         user={user}
-        people={people}
+
         person={people[post.user_id]}
+
+        people={people}
+
         openProfile={openProfile}
+
         reload={load}
+
       />
+
     );
+
   }
 
+
   const stories = posts.filter(
+
     p =>
+
       p.kind === "story" &&
+
       new Date(p.expires_at).getTime() >
+
         Date.now()
+
   );
+
 
   const menus = [
 
     ["home", "⌂", "Ana Sayfa"],
+
     ["explore", "⌕", "Keşfet"],
+
     ["reels", "▶", "Reels"],
+
     ["create", "＋", "Paylaş"],
+
     ["messages", "✉", "Mesajlar"],
+
     ["live", "🔴", "Canlı Yayın"],
+
     ["profile", "♙", "Profil"],
+
     ["settings", "⚙", "Ayarlar"]
 
   ];
 
+
   if (admin) {
+
     menus.push(
+
       ["admin", "◆", "Yönetim"]
+
     );
+
   }
 
+
+  const sharedPostId =
+
+    new URLSearchParams(
+      window.location.search
+    ).get("post");
+
+
+  const sharedPost = posts.find(
+
+    post =>
+
+      post.id === sharedPostId &&
+
+      post.kind !== "story"
+
+  );
+
+
   return (
+
     <div className="app-shell">
 
+
+      {/* V7 SISTEM BILESENLERI */}
+
       <V7System
+
         db={db}
+
         user={user}
+
         page={page}
+
       />
+
+
+      {/* SOL MENU */}
 
       <aside className="sidebar">
 
@@ -1210,8 +1748,11 @@ function Dashboard({ session }) {
           <img src={logo} alt="" />
 
           <div>
+
             <h2>CAN SOCIAL</h2>
+
             <small>V{VERSION}</small>
+
           </div>
 
         </div>
@@ -1219,24 +1760,43 @@ function Dashboard({ session }) {
         {menus.map(([id, icon, label]) => (
 
           <button
+
             key={id}
+
             className={
+
               page === id
+
                 ? "nav active"
+
                 : "nav"
+
             }
+
             onClick={() => {
 
               if (id === "profile") {
+
                 openProfile(user.id);
+
+              } else if (
+                id === "messages"
+              ) {
+
+                openMessages();
+
               } else {
+
                 setPage(id);
+
               }
 
             }}
+
           >
 
             <span>{icon}</span>
+
             <b>{label}</b>
 
           </button>
@@ -1244,13 +1804,33 @@ function Dashboard({ session }) {
         ))}
 
         <button
+
           className="nav"
-          onClick={() => db.auth.signOut()}
+
+          onClick={async () => {
+
+            try {
+
+              check(await db.auth.signOut());
+
+            } catch (e) {
+
+              setNotice(e.message);
+
+            }
+
+          }}
+
         >
+
           🚪 Çıkış Yap
+
         </button>
 
       </aside>
+
+
+      {/* ANA ICERIK */}
 
       <main className="content">
 
@@ -1259,60 +1839,129 @@ function Dashboard({ session }) {
           <strong>CAN SOCIAL</strong>
 
           <button
+
             className="plain"
-            onClick={() => openProfile(user.id)}
+
+            onClick={() =>
+              openProfile(user.id)
+            }
+
           >
+
             <Avatar person={me} />
+
           </button>
 
         </header>
 
         {notice && (
-          <p className="message">{notice}</p>
+
+          <p className="message">
+
+            {notice}
+
+          </p>
+
         )}
+
+        {loading && (
+
+          <p className="muted">
+
+            İçerikler yükleniyor...
+
+          </p>
+
+        )}
+
+
+        {/* ANA SAYFA */}
 
         {page === "home" && (
 
           <>
 
+            {sharedPost && (
+
+              <section className="card">
+
+                <h3>Paylaşılan Gönderi</h3>
+
+                {renderPost(sharedPost)}
+
+              </section>
+
+            )}
+
             <div className="story-strip">
 
               <button
+
                 className="story-item plain"
+
                 onClick={() =>
                   setPage("create")
                 }
+
               >
+
                 <div className="story-ring">
+
                   ＋
+
                 </div>
+
                 <small>Hikâyen</small>
+
               </button>
 
               {stories.map(s => (
 
                 <button
+
                   key={s.id}
+
                   className="story-item plain"
+
                   onClick={() => setStory(s)}
+
                 >
 
-                  <div className={
-                    s.audience === "close_friends"
-                      ? "story-ring cs7-close-friends-ring"
-                      : "story-ring"
-                  }>
+                  <div
+
+                    className={
+
+                      s.audience === "close_friends"
+
+                        ? "story-ring cs7-close-friends-ring"
+
+                        : "story-ring"
+
+                    }
+
+                  >
 
                     <Avatar
+
                       person={people[s.user_id]}
+
                       size={58}
+
                     />
 
                   </div>
 
                   <small>
-                    {people[s.user_id]?.username}
+
+                    {people[s.user_id]?.username ||
+                      "kullanici"}
+
                   </small>
+
+                  <BotBadge
+                    db={db}
+                    userId={s.user_id}
+                  />
 
                 </button>
 
@@ -1321,21 +1970,46 @@ function Dashboard({ session }) {
             </div>
 
             <Composer
+
               user={user}
+
               reload={load}
+
             />
 
             {posts
-              .filter(p => p.kind !== "story")
+
+              .filter(p =>
+
+                p.kind !== "story" &&
+
+                p.id !== sharedPost?.id
+
+              )
+
               .map(renderPost)}
 
           </>
 
         )}
 
+
+        {/* YENI PAYLASIM */}
+
         {page === "create" && (
-          <Composer user={user} reload={load} />
+
+          <Composer
+
+            user={user}
+
+            reload={load}
+
+          />
+
         )}
+
+
+        {/* KESFET */}
 
         {page === "explore" && (
 
@@ -1344,27 +2018,43 @@ function Dashboard({ session }) {
             <h2>Keşfet</h2>
 
             <input
+
               placeholder="Kullanıcı ara..."
+
               value={search}
+
               onChange={e =>
                 setSearch(e.target.value)
               }
+
             />
 
             {Object.values(people)
+
               .filter(p =>
+
                 (p.username || "")
+
                   .toLowerCase()
-                  .includes(search.toLowerCase())
+
+                  .includes(
+                    search.toLowerCase()
+                  )
+
               )
+
               .map(p => (
 
                 <button
+
                   key={p.id}
+
                   className="plain user-row"
+
                   onClick={() =>
                     openProfile(p.id)
                   }
+
                 >
 
                   <Avatar person={p} />
@@ -1379,46 +2069,111 @@ function Dashboard({ session }) {
 
         )}
 
-        {page === "reels" &&
-          posts
-            .filter(p => p.kind === "reel")
-            .map(renderPost)}
+
+        {/* REELS */}
+
+        {page === "reels" && (
+
+          <>
+
+            <h2>Reels</h2>
+
+            {posts
+
+              .filter(p =>
+                p.kind === "reel"
+              )
+
+              .map(renderPost)}
+
+          </>
+
+        )}
+
+
+        {/* YENI MESAJLASMA SISTEMI */}
+        {/* ESKI BODY SUTUNU KALDIRILDI */}
 
         {page === "messages" && (
+
           <Messages
+
+            key={messageTarget || "messages"}
+
+            db={db}
+
             user={user}
-            people={people}
-            targetId={targetId}
-            setTargetId={setTargetId}
+
+            logo={logo}
+
+            profiles={Object.values(people)}
+
+            initialTargetId={messageTarget}
+
           />
+
         )}
+
+
+        {/* MEVCUT CANLI YAYIN */}
+        {/* V8.0'A KADAR DEGISMEYECEK */}
 
         {page === "live" && (
+
           <Live
+
             db={db}
+
             user={user}
+
             profile={me}
+
             logo={logo}
+
           />
+
         )}
+
+
+        {/* AYARLAR */}
 
         {page === "settings" && (
+
           <V7Settings
+
             db={db}
+
             user={user}
+
             logo={logo}
+
             onProfile={openProfile}
+
             onUpdated={load}
+
           />
+
         )}
 
+
+        {/* YONETIM */}
+
         {page === "admin" && admin && (
+
           <V7Admin
+
             db={db}
+
             user={user}
+
             close={() => setPage("home")}
+
           />
+
         )}
+
+
+        {/* PROFIL */}
 
         {page === "profile" && (
 
@@ -1426,35 +2181,50 @@ function Dashboard({ session }) {
 
             <section className="card">
 
-              {people[profileId] && (
+              {people[profileId] ? (
 
                 <>
 
                   <ProfileCover
+
                     key={profileId}
+
                     db={db}
+
                     user={user}
+
                     profile={people[profileId]}
+
                     logo={logo}
+
                     onUpdated={load}
+
                   />
 
                   <div className="profile-header">
 
                     <Avatar
+
                       person={people[profileId]}
+
                       size={90}
+
                     />
 
                     <div>
 
                       <Name
+
                         person={people[profileId]}
+
                       />
 
                       <OnlineStatus
+
                         db={db}
+
                         userId={profileId}
+
                       />
 
                     </div>
@@ -1462,7 +2232,9 @@ function Dashboard({ session }) {
                   </div>
 
                   <p>
+
                     {people[profileId]?.bio}
+
                   </p>
 
                   <div className="actions">
@@ -1470,11 +2242,15 @@ function Dashboard({ session }) {
                     {profileId === user.id ? (
 
                       <button
+
                         onClick={() =>
                           setEditing(!editing)
                         }
+
                       >
+
                         Profili Düzenle
+
                       </button>
 
                     ) : (
@@ -1482,27 +2258,41 @@ function Dashboard({ session }) {
                       <>
 
                         <FollowButton
+
                           db={db}
+
                           user={user}
+
                           targetId={profileId}
+
                           onUpdated={load}
+
                         />
 
                         <BlockButton
+
                           db={db}
+
                           user={user}
+
                           targetId={profileId}
+
                           onUpdated={load}
+
                         />
 
                         <button
+
                           className="ghost"
-                          onClick={() => {
-                            setTargetId(profileId);
-                            setPage("messages");
-                          }}
+
+                          onClick={() =>
+                            openMessages(profileId)
+                          }
+
                         >
+
                           Mesaj Gönder
+
                         </button>
 
                       </>
@@ -1511,36 +2301,46 @@ function Dashboard({ session }) {
 
                   </div>
 
-                  <Highlights
-                    db={db}
-                    user={user}
-                    profile={people[profileId]}
-                    logo={logo}
-                    onStory={setStory}
-                  />
-
                 </>
+
+              ) : (
+
+                <p>Profil bulunamadı.</p>
 
               )}
 
             </section>
 
-            {(editing ||
-              (profileId === user.id && !me)) && (
 
-              <ProfileEditor
-                user={user}
-                profile={me}
-                reload={load}
-              />
+            {profileId === user.id &&
 
-            )}
+              (editing || !me) && (
+
+                <ProfileEditor
+
+                  key={user.id}
+
+                  user={user}
+
+                  profile={me}
+
+                  reload={load}
+
+                />
+
+              )}
+
 
             {posts
+
               .filter(p =>
+
                 p.user_id === profileId &&
+
                 p.kind !== "story"
+
               )
+
               .map(renderPost)}
 
           </>
@@ -1549,15 +2349,40 @@ function Dashboard({ session }) {
 
       </main>
 
+
+      {/* SAG MENU */}
+
       <aside className="rightbar">
 
         <section className="card">
 
-          <Avatar person={me} size={65} />
+          <Avatar
+
+            person={me}
+
+            size={65}
+
+          />
 
           <Name person={me} />
 
-          <p>CAN SOCIAL V{VERSION}</p>
+          <p>
+
+            CAN SOCIAL V{VERSION}
+
+          </p>
+
+          <button
+
+            className="ghost"
+
+            onClick={load}
+
+          >
+
+            Yenile
+
+          </button>
 
         </section>
 
@@ -1567,10 +2392,12 @@ function Dashboard({ session }) {
 
         <footer>
 
-          CAN SOFTWARE
+          CAN SOFTWARE OFFICIAL
+
           <br />
 
           Kurucu ve Geliştirici
+
           <br />
 
           Ahmet Utku Can
@@ -1579,32 +2406,64 @@ function Dashboard({ session }) {
 
       </aside>
 
+
+      {/* 24 SAATLIK HIKAYE */}
+
       {story && (
 
-        <div className="modal-backdrop">
+        <div
 
-          <section className="story-modal">
+          className="modal-backdrop"
+
+          onClick={() => setStory(null)}
+
+        >
+
+          <section
+
+            className="story-modal"
+
+            onClick={e =>
+              e.stopPropagation()
+            }
+
+          >
 
             <button
+
               className="ghost"
-              onClick={() => setStory(null)}
+
+              onClick={() =>
+                setStory(null)
+              }
+
             >
+
               ✕ Kapat
+
             </button>
 
             <Name
+
               person={people[story.user_id]}
+
             />
+
+            {story.audience === "close_friends" && (
+
+              <p style={{
+                color: "#22c55e"
+              }}>
+
+                🟢 Yakın Arkadaşlar
+
+              </p>
+
+            )}
 
             <Media post={story} />
 
             <p>{story.body}</p>
-
-            <AddToHighlight
-              db={db}
-              user={user}
-              story={story}
-            />
 
           </section>
 
@@ -1613,8 +2472,15 @@ function Dashboard({ session }) {
       )}
 
     </div>
+
   );
+
 }
+
+
+// ========================================
+// OTURUM VE MFA KONTROLU
+// ========================================
 
 function App() {
 
@@ -1633,49 +2499,125 @@ function App() {
   const [notice, setNotice] =
     useState("");
 
+  const [busy, setBusy] =
+    useState(false);
+
+
   useEffect(() => {
 
     let active = true;
 
     db.auth.getSession().then(
-      ({ data }) => {
+
+      ({ data, error }) => {
 
         if (!active) return;
 
-        setSession(data.session);
+        if (error) {
+
+          setNotice(error.message);
+
+        }
+
+        setSession(data?.session || null);
+
         setLoading(false);
 
       }
+
     );
 
+
     const {
+
       data: { subscription }
+
     } = db.auth.onAuthStateChange(
+
       (event, next) => {
+
+        if (!active) return;
 
         setSession(next);
 
+        setLoading(false);
+
         if (event === "PASSWORD_RECOVERY") {
+
           setRecovery(true);
+
         }
 
         if (event === "SIGNED_OUT") {
+
           setRecovery(false);
+
         }
 
       }
+
     );
 
+
     return () => {
+
       active = false;
+
       subscription.unsubscribe();
+
     };
 
   }, []);
 
+
+  async function updatePassword(e) {
+
+    e.preventDefault();
+
+    if (busy) return;
+
+    setBusy(true);
+    setNotice("");
+
+    try {
+
+      if (
+        new TextEncoder().encode(password).length > 72
+      ) {
+
+        throw new Error(
+          "Parola 72 bayttan uzun olamaz."
+        );
+
+      }
+
+      check(await db.auth.updateUser({
+
+        password
+
+      }));
+
+      setPassword("");
+
+      setRecovery(false);
+
+    } catch (e) {
+
+      setNotice(e.message);
+
+    } finally {
+
+      setBusy(false);
+
+    }
+
+  }
+
+
   if (loading) {
 
     return (
+
       <div className="loading-screen">
 
         <img src={logo} alt="" />
@@ -1685,76 +2627,121 @@ function App() {
         <p>V{VERSION} yükleniyor...</p>
 
       </div>
+
     );
+
   }
+
 
   if (recovery && session) {
 
     return (
+
       <div className="auth-page">
 
         <form
+
           className="auth-card"
-          onSubmit={async e => {
 
-            e.preventDefault();
+          onSubmit={updatePassword}
 
-            try {
-
-              check(await db.auth.updateUser({
-                password
-              }));
-
-              setRecovery(false);
-
-            } catch (e) {
-              setNotice(e.message);
-            }
-
-          }}
         >
+
+          <img
+
+            src={logo}
+
+            className="auth-logo"
+
+            alt="CAN SOCIAL"
+
+          />
 
           <h2>Yeni Şifre Belirle</h2>
 
           <input
+
             type="password"
+
+            autoComplete="new-password"
+
             required
+
             minLength={6}
+
             value={password}
+
             onChange={e =>
               setPassword(e.target.value)
             }
+
           />
 
-          <button>Şifreyi Güncelle</button>
+          <button disabled={busy}>
+
+            {busy
+
+              ? "Güncelleniyor..."
+
+              : "Şifreyi Güncelle"}
+
+          </button>
 
           {notice && <p>{notice}</p>}
 
         </form>
 
       </div>
+
     );
+
   }
+
 
   if (!session) {
+
     return <Auth />;
+
   }
 
+
   return (
+
     <MFAGate
+
       db={db}
+
+      logo={logo}
+
       key={session.user.id}
+
     >
 
       <Dashboard
+
         key={session.user.id}
+
         session={session}
+
       />
 
     </MFAGate>
+
   );
+
 }
 
+
+// ========================================
+// UYGULAMAYI BASLAT
+// ========================================
+
 createRoot(
+
   document.getElementById("root")
-).render(<App />);
+
+).render(
+
+  <App />
+
+);
