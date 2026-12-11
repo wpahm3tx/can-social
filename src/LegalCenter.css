@@ -1,0 +1,220 @@
+
+/* CAN SOCIAL LEGAL CENTER V7.0 */
+
+.legal-center {
+  --legal-red: #dc2626;
+  width: 100%;
+  max-width: 1100px;
+  margin: auto;
+  padding: 16px;
+  color: #fff;
+  box-sizing: border-box;
+}
+
+.legal-header {
+  text-align: center;
+  background: linear-gradient(
+    135deg,
+    #09090d,
+    #310808
+  );
+  border: 1px solid #dc2626;
+  border-radius: 18px;
+  padding: 30px 15px;
+  margin-bottom: 18px;
+  box-shadow: 0 0 24px rgba(220,38,38,.18);
+}
+
+.legal-header h1 {
+  color: #ef4444;
+  font-size: clamp(22px, 4vw, 34px);
+  letter-spacing: 2px;
+  margin: 15px 0;
+}
+
+.legal-header small {
+  color: #aaa;
+  letter-spacing: 3px;
+}
+
+.legal-nav {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.legal-center button {
+  background: #19191f;
+  color: white;
+  border: 1px solid #3a3a42;
+  padding: 12px 18px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.legal-center button:hover,
+.legal-center button.active {
+  background: #991b1b;
+  border-color: #ef4444;
+}
+
+.legal-center button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.legal-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: #111116;
+  border: 1px solid #303037;
+  padding: 22px;
+  border-radius: 15px;
+  margin-bottom: 16px;
+}
+
+.legal-card h2 {
+  color: #ef4444;
+  margin: 0 0 10px;
+}
+
+.legal-center select,
+.legal-center textarea {
+  width: 100%;
+  box-sizing: border-box;
+  background: #1b1b22;
+  border: 1px solid #38383f;
+  border-radius: 10px;
+  color: white;
+  padding: 14px;
+  outline: none;
+  font: inherit;
+}
+
+.legal-center textarea {
+  min-height: 150px;
+  resize: vertical;
+}
+
+.legal-center textarea:focus,
+.legal-center select:focus {
+  border-color: #dc2626;
+}
+
+.legal-document {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.9;
+  color: #e5e5e5;
+  padding: 15px 0;
+}
+
+.legal-document-button {
+  width: 100%;
+  text-align: left;
+}
+
+.legal-switch {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 15px;
+  background: #1b1b22;
+  border-radius: 10px;
+}
+
+.legal-switch input {
+  width: 20px;
+  height: 20px;
+  accent-color: #dc2626;
+}
+
+.legal-request {
+  background: #19191f;
+  border: 1px solid #36363d;
+  padding: 18px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+
+.legal-request p,
+.legal-response p {
+  white-space: pre-wrap;
+}
+
+.legal-response {
+  border-left: 3px solid #22c55e;
+  background: #10271a;
+  padding: 15px;
+  border-radius: 8px;
+  margin-top: 12px;
+}
+
+.legal-stats {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(140px, 1fr)
+  );
+  gap: 12px;
+}
+
+.legal-error,
+.legal-success,
+.legal-warning {
+  padding: 15px;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+  margin-bottom: 12px;
+}
+
+.legal-error {
+  background: #450a0a;
+  color: #fecaca;
+}
+
+.legal-success {
+  background: #052e16;
+  color: #bbf7d0;
+}
+
+.legal-warning {
+  background: #422006;
+  color: #fde68a;
+}
+
+.legal-muted {
+  color: #a1a1aa;
+  font-size: 13px;
+}
+
+.legal-footer {
+  text-align: center;
+  font-size: 12px;
+  color: #a1a1aa;
+  line-height: 1.8;
+  padding: 25px;
+}
+
+@media (max-width: 600px) {
+  .legal-center {
+    padding: 8px;
+  }
+
+  .legal-card {
+    padding: 15px;
+  }
+
+  .legal-nav button {
+    flex: 1 1 40%;
+    font-size: 12px;
+  }
+
+  .legal-header {
+    padding: 20px 10px;
+  }
+}
