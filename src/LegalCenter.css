@@ -1,220 +1,1030 @@
 
-/* CAN SOCIAL LEGAL CENTER V7.0 */
+/* ==========================================
+   CAN SOCIAL V7.0
+   CAN SOCIAL LEGAL CENTER
+   CAN SOFTWARE OFFICIAL
+   FOUNDER: AHMET UTKU CAN
+   BLACK & RED NEON DESIGN
+========================================== */
 
-.legal-center {
+
+/* GENEL AYARLAR */
+
+.legal-center,
+.legal-cookie-banner {
   --legal-red: #dc2626;
-  width: 100%;
-  max-width: 1100px;
-  margin: auto;
-  padding: 16px;
-  color: #fff;
+  --legal-neon: #ff3030;
+  --legal-dark: #09090d;
+  --legal-card: #111116;
+  --legal-border: #303037;
+  --legal-text: #ffffff;
+  --legal-muted: #a1a1aa;
+
+  color: var(--legal-text);
+  font-family: inherit;
   box-sizing: border-box;
 }
 
+.legal-center *,
+.legal-cookie-banner * {
+  box-sizing: border-box;
+}
+
+.legal-center {
+  width: 100%;
+  max-width: 1150px;
+  margin: 0 auto;
+  padding: 20px;
+  animation: legalFadeIn .35s ease;
+}
+
+@keyframes legalFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+
+/* ==========================================
+   LEGAL CENTER BASLIK
+========================================== */
+
 .legal-header {
+  position: relative;
+  overflow: hidden;
+
   text-align: center;
+
+  padding: 35px 20px;
+  margin-bottom: 22px;
+
   background: linear-gradient(
     135deg,
-    #09090d,
-    #310808
+    #08080c 0%,
+    #190709 55%,
+    #390909 100%
   );
+
   border: 1px solid #dc2626;
-  border-radius: 18px;
-  padding: 30px 15px;
-  margin-bottom: 18px;
-  box-shadow: 0 0 24px rgba(220,38,38,.18);
+  border-radius: 20px;
+
+  box-shadow:
+    0 0 25px rgba(220,38,38,.18),
+    inset 0 0 30px rgba(220,38,38,.04);
+}
+
+.legal-header::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 10%;
+  width: 80%;
+  height: 2px;
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #ff3030,
+    transparent
+  );
+
+  pointer-events: none;
+}
+
+.legal-header img {
+  object-fit: cover;
+  border: 2px solid #dc2626;
+
+  box-shadow:
+    0 0 20px rgba(220,38,38,.45);
 }
 
 .legal-header h1 {
-  color: #ef4444;
-  font-size: clamp(22px, 4vw, 34px);
+  margin: 16px 0;
+
+  color: #ff4141;
+
+  font-size: clamp(22px, 4vw, 36px);
+  font-weight: 800;
   letter-spacing: 2px;
-  margin: 15px 0;
+
+  text-shadow:
+    0 0 15px rgba(255,48,48,.4);
+}
+
+.legal-header p {
+  color: #d4d4d8;
+  font-size: 15px;
+  line-height: 1.7;
 }
 
 .legal-header small {
-  color: #aaa;
+  color: #a1a1aa;
+  font-size: 11px;
   letter-spacing: 3px;
+  font-weight: 600;
 }
+
+
+/* ==========================================
+   MENU VE SEKME SISTEMI
+========================================== */
 
 .legal-nav {
   display: flex;
-  gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 18px;
+  gap: 10px;
+
+  padding: 12px;
+  margin-bottom: 22px;
+
+  background: #111116;
+  border: 1px solid #29292f;
+  border-radius: 14px;
 }
 
-.legal-center button {
-  background: #19191f;
-  color: white;
-  border: 1px solid #3a3a42;
+.legal-nav button {
+  flex: 1 1 auto;
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+
+/* ==========================================
+   BUTON TASARIMLARI
+========================================== */
+
+.legal-center button,
+.legal-cookie-banner button {
+  display: inline-flex;
+
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
   padding: 12px 18px;
+
+  border: 1px solid #38383f;
   border-radius: 10px;
+
+  background: #1b1b22;
+  color: #ffffff;
+
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+
   cursor: pointer;
-  transition: .2s;
+
+  transition:
+    background .2s ease,
+    border-color .2s ease,
+    box-shadow .2s ease,
+    transform .2s ease;
 }
 
-.legal-center button:hover,
-.legal-center button.active {
-  background: #991b1b;
+.legal-center button:hover:not(:disabled),
+.legal-cookie-banner button:hover:not(:disabled) {
+  background: #421010;
   border-color: #ef4444;
+
+  box-shadow:
+    0 0 12px rgba(220,38,38,.15);
 }
 
-.legal-center button:disabled {
-  opacity: .5;
-  cursor: not-allowed;
+.legal-center button.active {
+  background: linear-gradient(
+    135deg,
+    #dc2626,
+    #991b1b
+  );
+
+  border-color: #ef4444;
+
+  box-shadow:
+    0 0 15px rgba(220,38,38,.25);
 }
+
+.legal-center button:active:not(:disabled),
+.legal-cookie-banner button:active:not(:disabled) {
+  transform: scale(.98);
+}
+
+.legal-center button:disabled,
+.legal-cookie-banner button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.legal-center button:focus-visible,
+.legal-cookie-banner button:focus-visible {
+  outline: 2px solid #ff4141;
+  outline-offset: 3px;
+}
+
+
+/* ==========================================
+   YASAL BELGE KARTLARI
+========================================== */
 
 .legal-card {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 15px;
+
+  min-width: 0;
+
+  padding: 24px;
+  margin-bottom: 18px;
+
   background: #111116;
+  color: #ffffff;
+
   border: 1px solid #303037;
-  padding: 22px;
-  border-radius: 15px;
-  margin-bottom: 16px;
+  border-radius: 16px;
+
+  box-shadow:
+    0 4px 15px rgba(0,0,0,.15);
 }
 
 .legal-card h2 {
-  color: #ef4444;
-  margin: 0 0 10px;
+  margin: 0 0 8px;
+  font-size: 23px;
+  color: #ff4141;
 }
 
-.legal-center select,
-.legal-center textarea {
+.legal-card h3 {
+  margin: 8px 0;
+  font-size: 18px;
+  color: #f4f4f5;
+}
+
+.legal-card p {
+  margin: 4px 0;
+  line-height: 1.7;
+  color: #d4d4d8;
+}
+
+.legal-card small {
+  color: #a1a1aa;
+  font-size: 12px;
+}
+
+.legal-card label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #e4e4e7;
+}
+
+.legal-document-button {
+  position: relative;
+
   width: 100%;
-  box-sizing: border-box;
+  min-height: 56px;
+
+  justify-content: flex-start !important;
+  text-align: left;
+
+  padding-right: 40px !important;
+  border-left: 3px solid #dc2626 !important;
+}
+
+.legal-document-button::after {
+  content: "›";
+
+  position: absolute;
+  right: 17px;
+  top: 50%;
+
+  transform: translateY(-50%);
+
+  color: #ef4444;
+  font-size: 24px;
+}
+
+
+/* ==========================================
+   YASAL METIN OKUMA EKRANI
+========================================== */
+
+.legal-document {
+  width: 100%;
+
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+
+  padding: 20px 0;
+
+  color: #e4e4e7;
+
+  font-size: 15px;
+  line-height: 1.95;
+
+  user-select: text;
+}
+
+.legal-document h1,
+.legal-document h2,
+.legal-document h3 {
+  color: #ff4141;
+  line-height: 1.4;
+}
+
+.legal-document a {
+  color: #ff6464;
+  text-decoration: underline;
+}
+
+.legal-document a:hover {
+  color: #ffffff;
+}
+
+
+/* ==========================================
+   FORM ALANLARI
+========================================== */
+
+.legal-center select,
+.legal-center textarea,
+.legal-center input:not([type="checkbox"]),
+.legal-cookie-banner select,
+.legal-cookie-banner textarea {
+  width: 100%;
+  min-width: 0;
+
   background: #1b1b22;
+  color: #ffffff;
+
   border: 1px solid #38383f;
   border-radius: 10px;
-  color: white;
+
   padding: 14px;
+
   outline: none;
+
   font: inherit;
+  font-size: 14px;
+
+  transition:
+    border-color .2s ease,
+    box-shadow .2s ease;
 }
 
 .legal-center textarea {
   min-height: 150px;
   resize: vertical;
+  line-height: 1.6;
 }
 
+.legal-center textarea::placeholder,
+.legal-center input::placeholder {
+  color: #8b8b95;
+}
+
+.legal-center select:focus,
 .legal-center textarea:focus,
-.legal-center select:focus {
-  border-color: #dc2626;
+.legal-center input:not([type="checkbox"]):focus {
+  border-color: #ef4444;
+
+  box-shadow:
+    0 0 0 3px rgba(220,38,38,.10);
 }
 
-.legal-document {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  line-height: 1.9;
-  color: #e5e5e5;
-  padding: 15px 0;
+.legal-center select option {
+  background: #19191f;
+  color: #ffffff;
 }
 
-.legal-document-button {
-  width: 100%;
-  text-align: left;
-}
+
+/* ==========================================
+   KVKK VE GIZLILIK ONAY KUTULARI
+========================================== */
 
 .legal-switch {
   display: flex;
+
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  padding: 15px;
+
+  gap: 18px;
+
+  padding: 17px;
+
   background: #1b1b22;
-  border-radius: 10px;
+
+  border: 1px solid #303037;
+  border-radius: 12px;
+
+  cursor: pointer;
+
+  transition:
+    background .2s ease,
+    border-color .2s ease;
 }
 
-.legal-switch input {
-  width: 20px;
-  height: 20px;
-  accent-color: #dc2626;
+.legal-switch:hover {
+  background: #211a20;
+  border-color: #713131;
 }
+
+.legal-switch span {
+  flex: 1;
+
+  font-size: 14px;
+  line-height: 1.7;
+
+  color: #e4e4e7;
+}
+
+.legal-switch input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+
+  position: relative;
+
+  width: 46px;
+  height: 25px;
+
+  flex: 0 0 46px;
+
+  padding: 0;
+  margin: 0;
+
+  background: #41414a;
+
+  border: 1px solid #55555f;
+  border-radius: 20px;
+
+  outline: none;
+  cursor: pointer;
+
+  transition:
+    background .2s ease,
+    border-color .2s ease;
+}
+
+.legal-switch input[type="checkbox"]::before {
+  content: "";
+
+  position: absolute;
+  top: 3px;
+  left: 3px;
+
+  width: 17px;
+  height: 17px;
+
+  background: #ffffff;
+  border-radius: 50%;
+
+  transition: transform .2s ease;
+}
+
+.legal-switch input[type="checkbox"]:checked {
+  background: #dc2626;
+  border-color: #ef4444;
+
+  box-shadow:
+    0 0 10px rgba(220,38,38,.3);
+}
+
+.legal-switch input[type="checkbox"]:checked::before {
+  transform: translateX(21px);
+}
+
+.legal-switch input[type="checkbox"]:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.legal-switch input[type="checkbox"]:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+
+/* ==========================================
+   KVKK BASVURULARI
+========================================== */
 
 .legal-request {
   background: #19191f;
+
   border: 1px solid #36363d;
-  padding: 18px;
+  border-left: 3px solid #dc2626;
   border-radius: 12px;
+
+  padding: 18px;
+
   overflow-wrap: anywhere;
+
+  transition: border-color .2s ease;
 }
 
-.legal-request p,
-.legal-response p {
+.legal-request:hover {
+  border-color: #713131;
+}
+
+.legal-request h3 {
+  color: #f4f4f5;
+  margin-top: 0;
+}
+
+.legal-request p {
   white-space: pre-wrap;
+  line-height: 1.7;
+}
+
+.legal-request small {
+  display: block;
+  margin-bottom: 8px;
 }
 
 .legal-response {
-  border-left: 3px solid #22c55e;
-  background: #10271a;
+  margin-top: 15px;
   padding: 15px;
-  border-radius: 8px;
-  margin-top: 12px;
+
+  background: #10271a;
+
+  border: 1px solid #166534;
+  border-left: 3px solid #22c55e;
+  border-radius: 10px;
 }
+
+.legal-response strong {
+  color: #86efac;
+}
+
+.legal-response p {
+  color: #d1fae5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+
+/* ==========================================
+   LEGAL ADMIN ISTATISTIKLERI
+========================================== */
 
 .legal-stats {
   display: grid;
-  grid-template-columns: repeat(
-    auto-fit,
-    minmax(140px, 1fr)
-  );
-  gap: 12px;
+
+  grid-template-columns:
+    repeat(auto-fit, minmax(150px, 1fr));
+
+  gap: 14px;
+
+  margin-bottom: 20px;
 }
+
+.legal-stats .legal-card {
+  position: relative;
+
+  overflow: hidden;
+
+  margin: 0;
+  padding: 20px;
+
+  text-align: center;
+
+  border-top: 2px solid #dc2626;
+}
+
+.legal-stats .legal-card small {
+  color: #a1a1aa;
+  font-size: 12px;
+}
+
+.legal-stats .legal-card h2 {
+  margin: 6px 0 0;
+  font-size: 32px;
+  color: #ff4141;
+}
+
+
+/* ==========================================
+   HATA VE BASARI MESAJLARI
+========================================== */
 
 .legal-error,
 .legal-success,
 .legal-warning {
   padding: 15px;
+  margin-bottom: 14px;
+
   border-radius: 10px;
+
   overflow-wrap: anywhere;
-  margin-bottom: 12px;
+
+  font-size: 14px;
+  line-height: 1.7;
 }
 
 .legal-error {
   background: #450a0a;
   color: #fecaca;
+  border: 1px solid #991b1b;
 }
 
 .legal-success {
   background: #052e16;
   color: #bbf7d0;
+  border: 1px solid #166534;
 }
 
 .legal-warning {
   background: #422006;
   color: #fde68a;
+  border: 1px solid #854d0e;
 }
 
 .legal-muted {
-  color: #a1a1aa;
-  font-size: 13px;
+  color: #a1a1aa !important;
+
+  font-size: 13px !important;
+  line-height: 1.7;
 }
+
+
+/* ==========================================
+   COOKIE CONSENT
+   GIZLILIK TERCIH PANELI
+========================================== */
+
+.legal-cookie-banner {
+  position: fixed;
+
+  bottom: 22px;
+  left: 20px;
+  right: 20px;
+
+  width: calc(100% - 40px);
+  max-width: 850px;
+  max-height: 80vh;
+
+  margin: 0 auto;
+  padding: 25px;
+
+  overflow-y: auto;
+
+  z-index: 9999;
+
+  background: linear-gradient(
+    135deg,
+    #111116,
+    #170b0d
+  );
+
+  color: #ffffff;
+
+  border: 1px solid #dc2626;
+  border-radius: 18px;
+
+  box-shadow:
+    0 0 35px rgba(220,38,38,.25),
+    0 10px 40px rgba(0,0,0,.55);
+
+  animation: legalCookieEnter .35s ease;
+}
+
+@keyframes legalCookieEnter {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.legal-cookie-banner h2 {
+  margin: 10px 0 15px;
+
+  color: #ff4141;
+
+  font-size: 23px;
+  font-weight: 800;
+}
+
+.legal-cookie-banner p {
+  margin: 10px 0;
+
+  color: #d4d4d8;
+
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.legal-cookie-banner small {
+  color: #a1a1aa;
+
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+
+.legal-cookie-banner .legal-card {
+  margin-top: 18px;
+  padding: 16px;
+}
+
+.legal-cookie-actions {
+  display: flex;
+  flex-wrap: wrap;
+
+  gap: 10px;
+
+  margin-top: 20px;
+}
+
+.legal-cookie-actions button {
+  flex: 1 1 42%;
+
+  min-height: 44px;
+
+  font-size: 13px;
+
+  border: 1px solid #55555f;
+}
+
+/* Kabul ve ret seçenekleri eşit vurguda */
+
+.legal-cookie-actions button:nth-child(1),
+.legal-cookie-actions button:nth-child(2) {
+  background: #1b1b22;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+.legal-cookie-actions button:nth-child(1):hover,
+.legal-cookie-actions button:nth-child(2):hover {
+  background: #421010;
+  border-color: #ef4444;
+}
+
+
+/* ==========================================
+   LEGAL GATE
+   SOZLESME ONAY EKRANI
+========================================== */
+
+main.legal-center {
+  min-height: 100vh;
+}
+
+main.legal-center .legal-header {
+  margin-top: 15px;
+}
+
+main.legal-center .legal-card {
+  width: 100%;
+}
+
+main.legal-center .legal-switch {
+  min-height: 65px;
+}
+
+
+/* ==========================================
+   ALT BILGI
+========================================== */
 
 .legal-footer {
+  padding: 28px 15px;
+  margin-top: 18px;
+
   text-align: center;
-  font-size: 12px;
+
   color: #a1a1aa;
-  line-height: 1.8;
-  padding: 25px;
+
+  font-size: 12px;
+  line-height: 1.9;
+  letter-spacing: .5px;
+
+  border-top: 1px solid #29292f;
 }
 
+.legal-footer::before {
+  content: "";
+
+  display: block;
+
+  width: 80px;
+  height: 2px;
+
+  margin: 0 auto 20px;
+
+  background: #dc2626;
+
+  box-shadow:
+    0 0 10px rgba(220,38,38,.5);
+}
+
+
+/* ==========================================
+   SCROLLBAR TASARIMI
+========================================== */
+
+.legal-center,
+.legal-cookie-banner {
+  scrollbar-width: thin;
+  scrollbar-color: #991b1b #111116;
+}
+
+.legal-center ::-webkit-scrollbar,
+.legal-cookie-banner::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.legal-center ::-webkit-scrollbar-track,
+.legal-cookie-banner::-webkit-scrollbar-track {
+  background: #111116;
+}
+
+.legal-center ::-webkit-scrollbar-thumb,
+.legal-cookie-banner::-webkit-scrollbar-thumb {
+  background: #991b1b;
+  border-radius: 10px;
+}
+
+
+/* ==========================================
+   TABLET UYUMLULUGU
+========================================== */
+
+@media (max-width: 900px) {
+
+  .legal-center {
+    padding: 14px;
+  }
+
+  .legal-header {
+    padding: 28px 18px;
+  }
+
+  .legal-card {
+    padding: 20px;
+  }
+
+  .legal-stats {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+}
+
+
+/* ==========================================
+   TELEFON UYUMLULUGU
+========================================== */
+
 @media (max-width: 600px) {
+
   .legal-center {
     padding: 8px;
   }
 
-  .legal-card {
-    padding: 15px;
+  .legal-header {
+    padding: 22px 12px;
+    border-radius: 14px;
+  }
+
+  .legal-header h1 {
+    font-size: 23px;
+    letter-spacing: 1px;
+  }
+
+  .legal-header p {
+    font-size: 13px;
+  }
+
+  .legal-header small {
+    font-size: 10px;
+    letter-spacing: 2px;
+  }
+
+  .legal-nav {
+    gap: 8px;
+    padding: 8px;
   }
 
   .legal-nav button {
     flex: 1 1 40%;
+    white-space: normal;
     font-size: 12px;
+    padding: 10px;
   }
 
-  .legal-header {
-    padding: 20px 10px;
+  .legal-card {
+    padding: 15px;
+    gap: 12px;
+    border-radius: 12px;
   }
+
+  .legal-card h2 {
+    font-size: 20px;
+  }
+
+  .legal-document {
+    font-size: 14px;
+    line-height: 1.85;
+  }
+
+  .legal-switch {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .legal-switch span {
+    font-size: 13px;
+  }
+
+  .legal-request {
+    padding: 14px;
+  }
+
+  .legal-stats {
+    gap: 8px;
+  }
+
+  .legal-stats .legal-card {
+    padding: 15px 10px;
+  }
+
+  .legal-stats .legal-card h2 {
+    font-size: 25px;
+  }
+
+  .legal-cookie-banner {
+    bottom: 10px;
+    left: 10px;
+    right: 10px;
+
+    width: calc(100% - 20px);
+    max-height: 85vh;
+
+    padding: 17px;
+
+    border-radius: 14px;
+  }
+
+  .legal-cookie-banner h2 {
+    font-size: 20px;
+  }
+
+  .legal-cookie-banner p {
+    font-size: 13px;
+  }
+
+  .legal-cookie-actions {
+    gap: 8px;
+  }
+
+  .legal-cookie-actions button {
+    flex: 1 1 100%;
+    min-height: 43px;
+  }
+
+  .legal-center textarea,
+  .legal-center select,
+  .legal-center input:not([type="checkbox"]) {
+    font-size: 16px;
+  }
+
 }
+
+
+/* ==========================================
+   ERISILEBILIRLIK
+========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .legal-center,
+  .legal-cookie-banner,
+  .legal-center *,
+  .legal-cookie-banner * {
+    animation: none !important;
+    transition: none !important;
+  }
+
+}
+
+
+/* ==========================================
+   CAN SOCIAL LEGAL CENTER
+   VERSION 7.0.0
+
+   CAN SOFTWARE OFFICIAL
+   AHMET UTKU CAN
+
+   END OF FILE
+========================================== */
