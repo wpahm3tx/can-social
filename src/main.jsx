@@ -7,7 +7,9 @@ import React, {
 import { createRoot } from "react-dom/client";
 import { createClient } from "@supabase/supabase-js";
 
+// ==========================================
 // V7.0 SISTEMLERI
+// ==========================================
 
 import V7Admin from "./V7Admin.jsx";
 import V7Settings from "./V7Settings.jsx";
@@ -22,7 +24,9 @@ import BlockButton from "./BlockButton.jsx";
 import { StoryAudience } from "./CloseFriends.jsx";
 import { MFAGate } from "./Security.jsx";
 
+// ==========================================
 // MESAJLASMA VE MEDYA
+// ==========================================
 
 import Messages from "./Messages.jsx";
 import MusicLocal from "./MusicLocal.jsx";
@@ -30,24 +34,38 @@ import WhatsApp from "./WhatsApp.jsx";
 import InstallApp from "./InstallApp.jsx";
 import Live from "./Live.jsx";
 
+// ==========================================
 // LEGAL CENTER
+// ==========================================
 
 import LegalCenter from "./LegalCenter.jsx";
 import LegalAdmin from "./LegalAdmin.jsx";
 import LegalGate from "./LegalGate.jsx";
 import CookieConsent from "./CookieConsent.jsx";
 
-// TASARIM
+// ==========================================
+// YAPAY ZEKA SISTEMI
+// ==========================================
+
+import AISupport from "./AISupport.jsx";
+import AIAdmin from "./AIAdmin.jsx";
+
+// ==========================================
+// LOGO VE TASARIM
+// ==========================================
 
 import logo from "../Uluyan Kurt ve Kızıl Dünya Logo.png";
 
 import "./style.css";
 import "./V7.css";
 import "./LegalCenter.css";
+import "./AISupport.css";
+import "./AIAdmin.css";
 
 
 // ==========================================
 // CAN SOCIAL V7.0
+// AI & LEGAL CENTER EDITION
 // CAN SOFTWARE OFFICIAL
 // FOUNDER: AHMET UTKU CAN
 // ==========================================
@@ -55,9 +73,13 @@ import "./LegalCenter.css";
 const VERSION = "7.0.0";
 
 const db = createClient(
+
   "https://ljxntffslaiktvowfrhy.supabase.co",
+
   "sb_publishable_ocK6GDjELMi0f6qD0NrpVQ_ZkkmURzf"
+
 );
+
 
 function check(result) {
 
@@ -79,20 +101,35 @@ function Avatar({ person, size = 44 }) {
   return (
 
     <img
+
       className="avatar"
+
       src={person?.avatar_url || logo}
+
       width={size}
+
       height={size}
+
       alt=""
+
       style={{
+
         objectFit: "cover",
+
         borderRadius: "50%"
+
       }}
+
       onError={e => {
+
         if (e.currentTarget.src !== logo) {
+
           e.currentTarget.src = logo;
+
         }
+
       }}
+
     />
 
   );
@@ -111,14 +148,19 @@ function Name({ person }) {
     <span className="account-name">
 
       <strong>
+
         @{person?.username || "kullanici"}
+
       </strong>
 
       {person?.id && (
 
         <BotBadge
+
           db={db}
+
           userId={person.id}
+
         />
 
       )}
@@ -136,18 +178,39 @@ function Name({ person }) {
 
 function Auth() {
 
-  const [register, setRegister] = useState(false);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [username, setUsername] = useState("");
-  const [notice, setNotice] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [register, setRegister] =
+    useState(false);
 
-  const [legalOpen, setLegalOpen] = useState(false);
-  const [documents, setDocuments] = useState([]);
-  const [termsChecked, setTermsChecked] = useState(false);
-  const [docsLoading, setDocsLoading] = useState(true);
-  const [docsError, setDocsError] = useState("");
+  const [email, setEmail] =
+    useState("");
+
+  const [password, setPassword] =
+    useState("");
+
+  const [username, setUsername] =
+    useState("");
+
+  const [notice, setNotice] =
+    useState("");
+
+  const [busy, setBusy] =
+    useState(false);
+
+  const [legalOpen, setLegalOpen] =
+    useState(false);
+
+  const [documents, setDocuments] =
+    useState([]);
+
+  const [termsChecked, setTermsChecked] =
+    useState(false);
+
+  const [docsLoading, setDocsLoading] =
+    useState(true);
+
+  const [docsError, setDocsError] =
+    useState("");
+
 
   useEffect(() => {
 
@@ -158,30 +221,48 @@ function Auth() {
       try {
 
         const result = await db
+
           .from("social_legal_documents")
-          .select("id,title,version,document_type")
+
+          .select(
+            "id,title,version,document_type"
+          )
+
           .eq("active", true)
-          .in("document_type", ["terms", "kvkk"]);
+
+          .in(
+            "document_type",
+            ["terms", "kvkk"]
+          );
 
         if (result.error) {
+
           throw result.error;
+
         }
 
         if (active) {
+
           setDocuments(result.data || []);
+
           setDocsError("");
+
         }
 
       } catch (e) {
 
         if (active) {
+
           setDocsError(e.message);
+
         }
 
       } finally {
 
         if (active) {
+
           setDocsLoading(false);
+
         }
 
       }
@@ -191,17 +272,24 @@ function Auth() {
     loadDocuments();
 
     return () => {
+
       active = false;
+
     };
 
   }, []);
 
+
   const terms = documents.find(
+
     doc => doc.document_type === "terms"
+
   );
 
   const kvkk = documents.find(
+
     doc => doc.document_type === "kvkk"
+
   );
 
 
@@ -212,6 +300,7 @@ function Auth() {
     if (busy) return;
 
     setBusy(true);
+
     setNotice("");
 
     try {
@@ -221,41 +310,59 @@ function Auth() {
         if (docsLoading || docsError) {
 
           throw new Error(
-            "Yasal belgeler kontrol edilemedi. Sayfayı yenileyin."
+
+            "Yasal belgeler kontrol edilemedi."
+
           );
 
         }
 
+
         const name = username
+
           .trim()
+
           .toLowerCase();
+
 
         if (!/^[a-z0-9_.]{3,24}$/.test(name)) {
 
           throw new Error(
+
             "Kullanıcı adı 3-24 karakter olmalıdır."
+
           );
 
         }
+
 
         if (terms && !termsChecked) {
 
           throw new Error(
+
             "Kullanım koşullarını kabul etmelisiniz."
+
           );
 
         }
 
+
         if (
+
           new TextEncoder()
+
             .encode(password).length > 72
+
         ) {
 
           throw new Error(
+
             "Parola 72 bayttan uzun olamaz."
+
           );
 
         }
+
 
         check(await db.auth.signUp({
 
@@ -266,28 +373,39 @@ function Auth() {
           options: {
 
             data: {
+
               username: name
+
             }
 
           }
 
         }));
 
+
         setNotice(
+
           "Kayıt tamamlandı. Gerekirse e-posta adresinizi doğrulayın."
+
         );
+
 
       } else {
 
-        check(await db.auth.signInWithPassword({
+        check(
 
-          email: email.trim(),
+          await db.auth.signInWithPassword({
 
-          password
+            email: email.trim(),
 
-        }));
+            password
+
+          })
+
+        );
 
       }
+
 
     } catch (e) {
 
@@ -304,32 +422,48 @@ function Auth() {
 
   async function resetPassword() {
 
+    if (busy) return;
+
     if (!email.trim()) {
 
-      setNotice("E-posta adresinizi girin.");
+      setNotice(
+        "E-posta adresinizi girin."
+      );
+
       return;
 
     }
 
     setBusy(true);
 
+    setNotice("");
+
     try {
 
       check(
+
         await db.auth.resetPasswordForEmail(
 
           email.trim(),
 
           {
-            redirectTo: window.location.origin
+
+            redirectTo:
+              window.location.origin
+
           }
 
         )
+
       );
 
+
       setNotice(
+
         "Hesap mevcutsa şifre sıfırlama bağlantısı gönderilecektir."
+
       );
+
 
     } catch (e) {
 
@@ -349,15 +483,27 @@ function Auth() {
     return (
 
       <div style={{
+
         minHeight: "100vh",
+
         background: "#09090d",
+
         padding: "15px"
+
       }}>
 
         <LegalCenter
+
           db={db}
+
           user={null}
-          onClose={() => setLegalOpen(false)}
+
+          onClose={() =>
+
+            setLegalOpen(false)
+
+          }
+
         />
 
       </div>
@@ -374,106 +520,186 @@ function Auth() {
       <div className="auth-card">
 
         <img
+
           className="auth-logo"
+
           src={logo}
+
           alt="CAN SOCIAL"
+
         />
 
         <h1>CAN SOCIAL</h1>
 
         <p>Türkiye'den Dünyaya</p>
 
+
         <form onSubmit={submit}>
 
           {register && (
 
             <input
+
               placeholder="Kullanıcı adı"
+
               value={username}
+
               minLength={3}
+
               maxLength={24}
+
               required
+
               onChange={e =>
+
                 setUsername(
+
                   e.target.value.toLowerCase()
+
                 )
+
               }
+
             />
 
           )}
 
-          <input
-            type="email"
-            placeholder="E-posta"
-            autoComplete="email"
-            value={email}
-            required
-            onChange={e =>
-              setEmail(e.target.value)
-            }
-          />
 
           <input
-            type="password"
-            placeholder="Şifre"
-            autoComplete={
-              register
-                ? "new-password"
-                : "current-password"
-            }
-            value={password}
-            minLength={6}
+
+            type="email"
+
+            placeholder="E-posta"
+
+            autoComplete="email"
+
+            value={email}
+
             required
+
             onChange={e =>
-              setPassword(e.target.value)
+
+              setEmail(e.target.value)
+
             }
+
           />
+
+
+          <input
+
+            type="password"
+
+            placeholder="Şifre"
+
+            autoComplete={
+
+              register
+
+                ? "new-password"
+
+                : "current-password"
+
+            }
+
+            value={password}
+
+            minLength={6}
+
+            required
+
+            onChange={e =>
+
+              setPassword(e.target.value)
+
+            }
+
+          />
+
 
           {register && docsError && (
 
             <p className="legal-error">
+
               {docsError}
+
             </p>
 
           )}
 
+
           {register && kvkk && (
 
             <button
+
               type="button"
+
               className="ghost"
-              onClick={() => setLegalOpen(true)}
+
+              onClick={() =>
+
+                setLegalOpen(true)
+
+              }
+
             >
+
               KVKK Aydınlatma Metni
+
             </button>
 
           )}
+
 
           {register && terms && (
 
             <>
 
               <button
+
                 type="button"
+
                 className="ghost"
-                onClick={() => setLegalOpen(true)}
+
+                onClick={() =>
+
+                  setLegalOpen(true)
+
+                }
+
               >
+
                 Kullanım Koşullarını İncele
+
               </button>
+
 
               <label className="legal-switch">
 
                 <span>
+
                   Kullanım Koşullarını kabul ediyorum.
+
                 </span>
 
                 <input
+
                   type="checkbox"
+
                   required
+
                   checked={termsChecked}
+
                   onChange={e =>
-                    setTermsChecked(e.target.checked)
+
+                    setTermsChecked(
+
+                      e.target.checked
+
+                    )
+
                   }
+
                 />
 
               </label>
@@ -482,79 +708,136 @@ function Auth() {
 
           )}
 
+
           <button
+
             type="submit"
+
             disabled={
+
               busy ||
+
               (
+
                 register &&
+
                 (
+
                   docsLoading ||
+
                   Boolean(docsError) ||
+
                   (terms && !termsChecked)
+
                 )
+
               )
+
             }
+
           >
 
-            {busy
-              ? "İşleniyor..."
-              : register
-                ? "Kayıt Ol"
-                : "Giriş Yap"}
+            {
+
+              busy
+
+                ? "İşleniyor..."
+
+                : register
+
+                  ? "Kayıt Ol"
+
+                  : "Giriş Yap"
+
+            }
 
           </button>
 
         </form>
 
+
         <button
+
           className="ghost"
+
           disabled={busy}
+
           onClick={() => {
 
             setRegister(!register);
+
             setNotice("");
+
             setTermsChecked(false);
 
           }}
+
         >
 
-          {register
-            ? "Zaten hesabın var mı? Giriş Yap"
-            : "Hesabın yok mu? Kayıt Ol"}
+          {
+
+            register
+
+              ? "Zaten hesabın var mı? Giriş Yap"
+
+              : "Hesabın yok mu? Kayıt Ol"
+
+          }
 
         </button>
+
 
         {!register && (
 
           <button
+
             className="plain"
+
             disabled={busy}
+
             onClick={resetPassword}
+
           >
+
             Şifremi Unuttum
+
           </button>
 
         )}
 
+
         {notice && (
 
-          <p className="message">{notice}</p>
+          <p className="message">
+
+            {notice}
+
+          </p>
 
         )}
 
+
         <button
+
           className="ghost"
-          onClick={() => setLegalOpen(true)}
+
+          onClick={() =>
+
+            setLegalOpen(true)
+
+          }
+
         >
 
           🛡️ Yasal Bilgilendirme Merkezi
 
         </button>
 
+
         <InstallApp />
 
         <WhatsApp db={db} />
+
 
         <footer>
 
@@ -580,26 +863,56 @@ function Auth() {
 // ==========================================
 
 function ProfileEditor({
+
   user,
+
   profile,
+
   reload
+
 }) {
 
   const [username, setUsername] =
+
     useState(profile?.username || "");
 
+
   const [bio, setBio] =
+
     useState(profile?.bio || "");
 
-  const [notice, setNotice] = useState("");
-  const [busy, setBusy] = useState(false);
+
+  const [notice, setNotice] =
+
+    useState("");
+
+
+  const [busy, setBusy] =
+
+    useState(false);
+
 
   useEffect(() => {
 
-    setUsername(profile?.username || "");
-    setBio(profile?.bio || "");
+    setUsername(
 
-  }, [profile?.username, profile?.bio]);
+      profile?.username || ""
+
+    );
+
+    setBio(
+
+      profile?.bio || ""
+
+    );
+
+  }, [
+
+    profile?.username,
+
+    profile?.bio
+
+  ]);
 
 
   async function save(e) {
@@ -609,41 +922,57 @@ function ProfileEditor({
     if (busy) return;
 
     setBusy(true);
+
     setNotice("");
 
     try {
 
       const name = username
+
         .trim()
+
         .toLowerCase();
+
 
       if (!/^[a-z0-9_.]{3,24}$/.test(name)) {
 
         throw new Error(
+
           "Geçersiz kullanıcı adı."
+
         );
 
       }
 
-      check(await db
 
-        .from("profiles")
+      check(
 
-        .upsert({
+        await db
 
-          id: user.id,
+          .from("profiles")
 
-          username: name,
+          .upsert({
 
-          bio: bio.trim().slice(0, 150)
+            id: user.id,
 
-        })
+            username: name,
+
+            bio: bio.trim().slice(0, 150)
+
+          })
 
       );
 
-      setNotice("Profil kaydedildi.");
+
+      setNotice(
+
+        "Profil kaydedildi."
+
+      );
+
 
       await reload();
+
 
     } catch (e) {
 
@@ -661,47 +990,85 @@ function ProfileEditor({
   return (
 
     <form
+
       className="card cs7-settings"
+
       onSubmit={save}
+
     >
 
       <h2>Profili Düzenle</h2>
 
+
       <input
+
         value={username}
+
         required
+
         minLength={3}
+
         maxLength={24}
+
         placeholder="Kullanıcı adı"
+
         onChange={e =>
+
           setUsername(
+
             e.target.value.toLowerCase()
+
           )
+
         }
+
       />
+
 
       <textarea
+
         value={bio}
+
         maxLength={150}
+
         placeholder="Biyografi"
+
         onChange={e =>
+
           setBio(e.target.value)
+
         }
+
       />
 
+
       <small>
+
         {bio.length}/150
+
       </small>
+
 
       <button disabled={busy}>
 
-        {busy
-          ? "Kaydediliyor..."
-          : "Profili Kaydet"}
+        {
+
+          busy
+
+            ? "Kaydediliyor..."
+
+            : "Profili Kaydet"
+
+        }
 
       </button>
 
-      {notice && <p>{notice}</p>}
+
+      {notice && (
+
+        <p>{notice}</p>
+
+      )}
 
     </form>
 
@@ -715,86 +1082,130 @@ function ProfileEditor({
 // ==========================================
 
 function Composer({
+
   user,
+
   reload
+
 }) {
 
-  const [body, setBody] = useState("");
-  const [kind, setKind] = useState("post");
+  const [body, setBody] =
+    useState("");
+
+  const [kind, setKind] =
+    useState("post");
 
   const [audience, setAudience] =
     useState("everyone");
 
-  const [file, setFile] = useState(null);
-  const [fileKey, setFileKey] = useState(0);
-  const [music, setMusic] = useState(null);
-  const [musicOpen, setMusicOpen] = useState(false);
-  const [notice, setNotice] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [file, setFile] =
+    useState(null);
+
+  const [fileKey, setFileKey] =
+    useState(0);
+
+  const [music, setMusic] =
+    useState(null);
+
+  const [musicOpen, setMusicOpen] =
+    useState(false);
+
+  const [notice, setNotice] =
+    useState("");
+
+  const [busy, setBusy] =
+    useState(false);
 
 
   async function publish() {
 
     if (busy) return;
 
+
     if (!body.trim() && !file) {
 
       setNotice(
+
         "Bir metin, fotoğraf veya video ekleyin."
+
       );
 
       return;
 
     }
 
+
     setBusy(true);
+
     setNotice("");
 
+
     let mediaPath = null;
+
     let committed = false;
+
     let uploaded = false;
 
+
     try {
+
 
       if (kind === "reel" && !file) {
 
         throw new Error(
+
           "Reels için video seçmelisiniz."
+
         );
 
       }
 
+
       if (file) {
+
 
         if (file.size > 20 * 1024 * 1024) {
 
           throw new Error(
+
             "Dosya en fazla 20 MB olabilir."
+
           );
 
         }
 
+
         const isImage =
+
           file.type.startsWith("image/");
 
+
         const isVideo =
+
           file.type.startsWith("video/");
+
 
         if (!isImage && !isVideo) {
 
           throw new Error(
+
             "Fotoğraf veya video seçin."
+
           );
 
         }
+
 
         if (kind === "reel" && !isVideo) {
 
           throw new Error(
+
             "Reels için video seçmelisiniz."
+
           );
 
         }
+
 
         const ext = (
 
@@ -802,27 +1213,44 @@ function Composer({
 
         ).replace(/[^a-zA-Z0-9]/g, "");
 
+
         mediaPath =
 
-          user.id + "/" +
+          user.id +
+
+          "/" +
 
           crypto.randomUUID() +
 
-          "." + ext;
+          "." +
 
-        check(await db.storage
+          ext;
 
-          .from("social-media")
 
-          .upload(mediaPath, file, {
+        check(
 
-            contentType: file.type,
+          await db.storage
 
-            upsert: false
+            .from("social-media")
 
-          })
+            .upload(
+
+              mediaPath,
+
+              file,
+
+              {
+
+                contentType: file.type,
+
+                upsert: false
+
+              }
+
+            )
 
         );
+
 
         uploaded = true;
 
@@ -850,7 +1278,9 @@ function Composer({
           kind === "story"
 
             ? new Date(
+
                 Date.now() + 86400000
+
               ).toISOString()
 
             : null,
@@ -883,34 +1313,59 @@ function Composer({
       } else if (music?.type === "youtube") {
 
         post.youtube_id =
+
           music.youtube_id || music.id;
 
       }
 
 
-      check(await db
+      check(
 
-        .from("social_posts")
+        await db
 
-        .insert(post)
+          .from("social_posts")
+
+          .insert(post)
 
       );
 
+
       committed = true;
 
+
       setBody("");
+
       setFile(null);
+
       setFileKey(old => old + 1);
+
       setMusic(null);
+
       setMusicOpen(false);
 
-      setNotice("İçerik başarıyla paylaşıldı.");
+
+      setNotice(
+
+        "İçerik başarıyla paylaşıldı."
+
+      );
+
 
       await reload();
 
+
     } catch (e) {
 
-      if (mediaPath && uploaded && !committed) {
+
+      if (
+
+        mediaPath &&
+
+        uploaded &&
+
+        !committed
+
+      ) {
 
         await db.storage
 
@@ -920,7 +1375,9 @@ function Composer({
 
       }
 
+
       setNotice(e.message);
+
 
     } finally {
 
@@ -937,12 +1394,15 @@ function Composer({
 
       <h2>Yeni Paylaşım</h2>
 
+
       <div className="actions">
 
         {[
 
           ["post", "Gönderi"],
+
           ["story", "Hikâye"],
+
           ["reel", "Reels"]
 
         ].map(([id, label]) => (
@@ -954,21 +1414,37 @@ function Composer({
             disabled={busy}
 
             className={
-              kind === id ? "" : "ghost"
+
+              kind === id
+
+                ? ""
+
+                : "ghost"
+
             }
 
             onClick={() => {
 
               setKind(id);
 
+
               if (
+
                 id === "reel" &&
+
                 file &&
+
                 !file.type.startsWith("video/")
+
               ) {
 
                 setFile(null);
-                setFileKey(old => old + 1);
+
+                setFileKey(
+
+                  old => old + 1
+
+                );
 
               }
 
@@ -984,71 +1460,129 @@ function Composer({
 
       </div>
 
+
       <textarea
+
         placeholder="Bugün neler oluyor?"
+
         value={body}
+
         maxLength={5000}
+
+        disabled={busy}
+
         onChange={e =>
+
           setBody(e.target.value)
+
         }
+
       />
+
 
       <input
+
         key={fileKey}
+
         type="file"
+
         disabled={busy}
+
         accept={
+
           kind === "reel"
+
             ? "video/*"
+
             : "image/*,video/*"
+
         }
+
         onChange={e =>
+
           setFile(
+
             e.target.files?.[0] || null
+
           )
+
         }
+
       />
 
+
       <small>
+
         Fotoğraf ve video sınırı: 20 MB
+
       </small>
 
+
       {file && (
-        <p>Seçilen dosya: {file.name}</p>
+
+        <p>
+
+          Seçilen dosya: {file.name}
+
+        </p>
+
       )}
+
 
       {kind === "story" && (
 
         <StoryAudience
+
           audience={audience}
+
           setAudience={setAudience}
+
         />
 
       )}
 
+
       <button
+
         className="ghost"
+
         disabled={busy}
+
         onClick={() =>
+
           setMusicOpen(!musicOpen)
+
         }
+
       >
 
         🎵 {music?.title || "Müzik Ekle"}
 
       </button>
 
+
       {music && (
 
         <button
+
           className="ghost"
+
           disabled={busy}
-          onClick={() => setMusic(null)}
+
+          onClick={() =>
+
+            setMusic(null)
+
+          }
+
         >
+
           Müziği Kaldır
+
         </button>
 
       )}
+
 
       {musicOpen && (
 
@@ -1061,33 +1595,49 @@ function Composer({
           onSelect={item => {
 
             setMusic(item);
+
             setMusicOpen(false);
 
           }}
 
           close={() =>
+
             setMusicOpen(false)
+
           }
 
         />
 
       )}
 
+
       <button
+
         disabled={busy}
+
         onClick={publish}
+
       >
 
-        {busy
-          ? "Paylaşılıyor..."
-          : "Paylaş"}
+        {
+
+          busy
+
+            ? "Paylaşılıyor..."
+
+            : "Paylaş"
+
+        }
 
       </button>
+
 
       {notice && (
 
         <p className="message">
+
           {notice}
+
         </p>
 
       )}
@@ -1105,8 +1655,11 @@ function Composer({
 
 function Media({ post }) {
 
-  const [url, setUrl] = useState("");
-  const [error, setError] = useState("");
+  const [url, setUrl] =
+    useState("");
+
+  const [error, setError] =
+    useState("");
 
 
   useEffect(() => {
@@ -1114,9 +1667,12 @@ function Media({ post }) {
     let active = true;
 
     setUrl("");
+
     setError("");
 
+
     if (!post.media_path) return;
+
 
     async function load() {
 
@@ -1125,36 +1681,54 @@ function Media({ post }) {
         .from("social-media")
 
         .createSignedUrl(
+
           post.media_path,
+
           120
+
         );
 
+
       if (!active) return;
+
 
       if (result.error) {
 
         setUrl("");
-        setError("Medya görüntülenemiyor.");
+
+        setError(
+
+          "Medya görüntülenemiyor."
+
+        );
 
       } else {
 
         setError("");
+
         setUrl(result.data.signedUrl);
 
       }
 
     }
 
+
     load();
 
+
     const timer = setInterval(
+
       load,
+
       100000
+
     );
+
 
     return () => {
 
       active = false;
+
       clearInterval(timer);
 
     };
@@ -1163,8 +1737,19 @@ function Media({ post }) {
 
 
   if (error) {
-    return <p className="muted">{error}</p>;
+
+    return (
+
+      <p className="muted">
+
+        {error}
+
+      </p>
+
+    );
+
   }
+
 
   if (!url) return null;
 
@@ -1172,20 +1757,31 @@ function Media({ post }) {
   return post.media_type === "video" ? (
 
     <video
+
       className="post-media"
+
       src={url}
+
       controls
+
       playsInline
+
       preload="metadata"
+
     />
 
   ) : (
 
     <img
+
       className="post-media"
+
       src={url}
+
       alt="Gönderi"
+
       loading="lazy"
+
     />
 
   );
@@ -1198,56 +1794,99 @@ function Media({ post }) {
 // ==========================================
 
 function Post({
+
   post,
+
   user,
+
   person,
+
   people,
+
   reload,
+
   openProfile
+
 }) {
 
-  const [comments, setComments] = useState([]);
-  const [comment, setComment] = useState("");
-  const [likes, setLikes] = useState(0);
-  const [liked, setLiked] = useState(false);
-  const [showComments, setShowComments] = useState(false);
-  const [notice, setNotice] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [comments, setComments] =
+    useState([]);
+
+  const [comment, setComment] =
+    useState("");
+
+  const [likes, setLikes] =
+    useState(0);
+
+  const [liked, setLiked] =
+    useState(false);
+
+  const [showComments, setShowComments] =
+    useState(false);
+
+  const [notice, setNotice] =
+    useState("");
+
+  const [busy, setBusy] =
+    useState(false);
 
 
   async function load() {
 
     try {
 
-      const [a, b, c] = await Promise.all([
+      const [a, b, c] =
 
-        db.from("social_likes")
-          .select("*", {
-            count: "exact",
-            head: true
-          })
-          .eq("post_id", post.id),
+        await Promise.all([
 
-        db.from("social_likes")
-          .select("user_id")
-          .eq("post_id", post.id)
-          .eq("user_id", user.id)
-          .maybeSingle(),
+          db.from("social_likes")
 
-        db.from("social_comments")
-          .select("*")
-          .eq("post_id", post.id)
-          .order("created_at")
+            .select("*", {
 
-      ]);
+              count: "exact",
+
+              head: true
+
+            })
+
+            .eq("post_id", post.id),
+
+
+          db.from("social_likes")
+
+            .select("user_id")
+
+            .eq("post_id", post.id)
+
+            .eq("user_id", user.id)
+
+            .maybeSingle(),
+
+
+          db.from("social_comments")
+
+            .select("*")
+
+            .eq("post_id", post.id)
+
+            .order("created_at")
+
+        ]);
+
 
       if (a.error) throw a.error;
+
       if (b.error) throw b.error;
+
       if (c.error) throw c.error;
 
+
       setLikes(a.count || 0);
+
       setLiked(Boolean(b.data));
+
       setComments(c.data || []);
+
 
     } catch (e) {
 
@@ -1262,7 +1901,13 @@ function Post({
 
     load();
 
-  }, [post.id, user.id]);
+  }, [
+
+    post.id,
+
+    user.id
+
+  ]);
 
 
   async function toggleLike() {
@@ -1270,43 +1915,53 @@ function Post({
     if (busy) return;
 
     setBusy(true);
+
     setNotice("");
+
 
     try {
 
+
       if (liked) {
 
-        check(await db
+        check(
 
-          .from("social_likes")
+          await db
 
-          .delete()
+            .from("social_likes")
 
-          .eq("post_id", post.id)
+            .delete()
 
-          .eq("user_id", user.id)
+            .eq("post_id", post.id)
+
+            .eq("user_id", user.id)
 
         );
 
+
       } else {
 
-        check(await db
+        check(
 
-          .from("social_likes")
+          await db
 
-          .insert({
+            .from("social_likes")
 
-            post_id: post.id,
+            .insert({
 
-            user_id: user.id
+              post_id: post.id,
 
-          })
+              user_id: user.id
+
+            })
 
         );
 
       }
 
+
       await load();
+
 
     } catch (e) {
 
@@ -1325,32 +1980,45 @@ function Post({
 
     e.preventDefault();
 
-    if (!comment.trim() || busy) return;
+
+    if (!comment.trim() || busy) {
+
+      return;
+
+    }
+
 
     setBusy(true);
+
     setNotice("");
+
 
     try {
 
-      check(await db
+      check(
 
-        .from("social_comments")
+        await db
 
-        .insert({
+          .from("social_comments")
 
-          post_id: post.id,
+          .insert({
 
-          user_id: user.id,
+            post_id: post.id,
 
-          body: comment.trim()
+            user_id: user.id,
 
-        })
+            body: comment.trim()
+
+          })
 
       );
 
+
       setComment("");
 
+
       await load();
+
 
     } catch (e) {
 
@@ -1367,29 +2035,42 @@ function Post({
 
   async function remove() {
 
-    if (post.user_id !== user.id || busy) {
-      return;
-    }
+    if (
+
+      post.user_id !== user.id ||
+
+      busy
+
+    ) return;
+
 
     if (!window.confirm(
+
       "Bu içerik silinsin mi?"
+
     )) return;
+
 
     setBusy(true);
 
+
     try {
 
-      check(await db
 
-        .from("social_posts")
+      check(
 
-        .delete()
+        await db
 
-        .eq("id", post.id)
+          .from("social_posts")
 
-        .eq("user_id", user.id)
+          .delete()
+
+          .eq("id", post.id)
+
+          .eq("user_id", user.id)
 
       );
+
 
       if (post.media_path) {
 
@@ -1399,13 +2080,22 @@ function Post({
 
           .remove([post.media_path]);
 
+
         if (result.error) {
-          console.warn(result.error.message);
+
+          console.warn(
+
+            result.error.message
+
+          );
+
         }
 
       }
 
+
       await reload();
+
 
     } catch (e) {
 
@@ -1434,11 +2124,21 @@ function Post({
 
       );
 
-      setNotice("Bağlantı kopyalandı.");
+
+      setNotice(
+
+        "Bağlantı kopyalandı."
+
+      );
+
 
     } catch {
 
-      setNotice("Bağlantı kopyalanamadı.");
+      setNotice(
+
+        "Bağlantı kopyalanamadı."
+
+      );
 
     }
 
@@ -1449,13 +2149,19 @@ function Post({
 
     <article className="card post">
 
+
       <div className="post-header">
 
         <button
+
           className="plain user-row"
+
           onClick={() =>
+
             openProfile(post.user_id)
+
           }
+
         >
 
           <Avatar person={person} />
@@ -1464,26 +2170,36 @@ function Post({
 
         </button>
 
+
         {post.user_id === user.id && (
 
           <button
+
             className="ghost"
+
             disabled={busy}
+
             onClick={remove}
+
           >
+
             Sil
+
           </button>
 
         )}
 
       </div>
 
+
       <small className="muted">
 
         {new Date(post.created_at)
+
           .toLocaleString("tr-TR")}
 
       </small>
+
 
       {post.audience === "close_friends" && (
 
@@ -1495,40 +2211,57 @@ function Post({
 
       )}
 
+
       <p className="post-body">
 
         {post.body}
 
       </p>
 
+
       <Media post={post} />
+
 
       <div className="actions">
 
         <button
+
           className="ghost"
+
           disabled={busy}
+
           onClick={toggleLike}
+
         >
 
           {liked ? "❤️" : "♡"} {likes}
 
         </button>
 
+
         <button
+
           className="ghost"
+
           onClick={() =>
+
             setShowComments(!showComments)
+
           }
+
         >
 
           💬 {comments.length}
 
         </button>
 
+
         <button
+
           className="ghost"
+
           onClick={share}
+
         >
 
           Paylaş
@@ -1537,15 +2270,27 @@ function Post({
 
       </div>
 
+
       {showComments && (
 
         <div className="comments">
 
+
           {comments.map(c => (
 
-            <div className="comment" key={c.id}>
+            <div
 
-              <Name person={people[c.user_id]} />
+              className="comment"
+
+              key={c.id}
+
+            >
+
+              <Name
+
+                person={people[c.user_id]}
+
+              />
 
               <p>{c.body}</p>
 
@@ -1553,22 +2298,36 @@ function Post({
 
           ))}
 
+
           <form
+
             className="actions"
+
             onSubmit={addComment}
+
           >
 
             <input
+
               value={comment}
+
               placeholder="Yorum yaz..."
+
               maxLength={1000}
+
               onChange={e =>
+
                 setComment(e.target.value)
+
               }
+
             />
 
+
             <button disabled={busy}>
+
               Gönder
+
             </button>
 
           </form>
@@ -1577,9 +2336,14 @@ function Post({
 
       )}
 
+
       {notice && (
 
-        <p className="message">{notice}</p>
+        <p className="message">
+
+          {notice}
+
+        </p>
 
       )}
 
@@ -1598,21 +2362,48 @@ function Dashboard({ session }) {
 
   const user = session.user;
 
-  const [page, setPage] = useState("home");
-  const [people, setPeople] = useState({});
-  const [posts, setPosts] = useState([]);
+
+  const [page, setPage] =
+    useState("home");
+
+  const [people, setPeople] =
+    useState({});
+
+  const [posts, setPosts] =
+    useState([]);
 
   const [profileId, setProfileId] =
     useState(user.id);
 
-  const [admin, setAdmin] = useState(false);
-  const [legalAdmin, setLegalAdmin] = useState(false);
 
-  const [search, setSearch] = useState("");
-  const [editing, setEditing] = useState(false);
-  const [story, setStory] = useState(null);
-  const [notice, setNotice] = useState("");
-  const [loading, setLoading] = useState(true);
+  // YONETICI YETKILERI
+
+  const [admin, setAdmin] =
+    useState(false);
+
+  const [legalAdmin, setLegalAdmin] =
+    useState(false);
+
+  const [aiAdmin, setAIAdmin] =
+    useState(false);
+
+
+  // SAYFA AYARLARI
+
+  const [search, setSearch] =
+    useState("");
+
+  const [editing, setEditing] =
+    useState(false);
+
+  const [story, setStory] =
+    useState(null);
+
+  const [notice, setNotice] =
+    useState("");
+
+  const [loading, setLoading] =
+    useState(true);
 
   const [messageTarget, setMessageTarget] =
     useState("");
@@ -1621,67 +2412,153 @@ function Dashboard({ session }) {
     useState(0);
 
 
+  // ========================================
+  // UYGULAMA VERILERI
+  // ========================================
+
   async function load() {
 
     try {
 
-      const [p, f, a, l] = await Promise.all([
+      const [p, f, a, l, ai] =
 
-        db.from("profiles")
-          .select("*")
-          .limit(1000),
+        await Promise.all([
 
-        db.from("social_posts")
-          .select("*")
-          .order("created_at", {
-            ascending: false
-          })
-          .limit(200),
 
-        db.rpc("social_is_admin"),
+          db.from("profiles")
 
-        db.rpc("social_has_permission", {
-          p_permission: "legal"
-        })
+            .select("*")
 
-      ]);
+            .limit(1000),
+
+
+          db.from("social_posts")
+
+            .select("*")
+
+            .order("created_at", {
+
+              ascending: false
+
+            })
+
+            .limit(200),
+
+
+          db.rpc("social_is_admin"),
+
+
+          db.rpc(
+
+            "social_has_permission",
+
+            {
+
+              p_permission: "legal"
+
+            }
+
+          ),
+
+
+          db.rpc(
+
+            "social_has_permission",
+
+            {
+
+              p_permission: "ai"
+
+            }
+
+          )
+
+        ]);
+
 
       setPeople(
 
         Object.fromEntries(
 
-          (check(p) || []).map(person => [
+          (check(p) || []).map(
 
-            person.id,
+            person => [
 
-            person
+              person.id,
 
-          ])
+              person
+
+            ]
+
+          )
 
         )
 
       );
 
-      setPosts(check(f) || []);
+
+      setPosts(
+
+        check(f) || []
+
+      );
+
 
       setAdmin(
-        !a.error && a.data === true
+
+        !a.error &&
+
+        a.data === true
+
       );
+
 
       setLegalAdmin(
-        !l.error && l.data === true
+
+        !l.error &&
+
+        l.data === true
+
       );
 
+
+      setAIAdmin(
+
+        !ai.error &&
+
+        ai.data === true
+
+      );
+
+
       setNotice("");
+
 
       if (l.error) {
 
         console.warn(
+
           "LEGAL yetki kontrolü:",
+
           l.error.message
+
         );
 
       }
+
+
+      if (ai.error) {
+
+        console.warn(
+
+          "AI yetki kontrolü:",
+
+          ai.error.message
+
+        );
+
+      }
+
 
     } catch (e) {
 
@@ -1703,9 +2580,14 @@ function Dashboard({ session }) {
   }, [user.id]);
 
 
+  // ========================================
+  // HIKAYE SURE KONTROLU
+  // ========================================
+
   useEffect(() => {
 
     if (!story?.expires_at) return;
+
 
     const remaining =
 
@@ -1713,18 +2595,22 @@ function Dashboard({ session }) {
 
       Date.now();
 
+
     if (remaining <= 0) {
 
       setStory(null);
+
       return;
 
     }
+
 
     const timer = setTimeout(() => {
 
       setStory(null);
 
     }, remaining);
+
 
     return () => clearTimeout(timer);
 
@@ -1734,10 +2620,18 @@ function Dashboard({ session }) {
   const me = people[user.id];
 
 
+  // ========================================
+  // SAYFA GECISLERI
+  // ========================================
+
   function openProfile(id) {
 
     setProfileId(id);
+
     setEditing(false);
+
+    setStory(null);
+
     setPage("profile");
 
   }
@@ -1746,6 +2640,9 @@ function Dashboard({ session }) {
   function openMessages(id = "") {
 
     setMessageTarget(id);
+
+    setStory(null);
+
     setPage("messages");
 
   }
@@ -1753,7 +2650,18 @@ function Dashboard({ session }) {
 
   function openLegal() {
 
+    setStory(null);
+
     setPage("legal");
+
+  }
+
+
+  function openAI() {
+
+    setStory(null);
+
+    setPage("ai");
 
   }
 
@@ -1762,9 +2670,17 @@ function Dashboard({ session }) {
 
     if (page === "legal" && id !== "legal") {
 
-      setPrivacyVersion(old => old + 1);
+      setPrivacyVersion(
+
+        old => old + 1
+
+      );
 
     }
+
+
+    setStory(null);
+
 
     if (id === "profile") {
 
@@ -1823,6 +2739,10 @@ function Dashboard({ session }) {
   );
 
 
+  // ========================================
+  // ANA MENU
+  // ========================================
+
   const menus = [
 
     ["home", "⌂", "Ana Sayfa"],
@@ -1837,6 +2757,8 @@ function Dashboard({ session }) {
 
     ["live", "🔴", "Canlı Yayın"],
 
+    ["ai", "🤖", "CAN SOCIAL AI"],
+
     ["profile", "♙", "Profil"],
 
     ["settings", "⚙", "Ayarlar"],
@@ -1849,7 +2771,9 @@ function Dashboard({ session }) {
   if (admin) {
 
     menus.push(
+
       ["admin", "◆", "Yönetim"]
+
     );
 
   }
@@ -1858,7 +2782,20 @@ function Dashboard({ session }) {
   if (legalAdmin) {
 
     menus.push(
+
       ["legal-admin", "⚖", "KVKK Yönetimi"]
+
+    );
+
+  }
+
+
+  if (aiAdmin) {
+
+    menus.push(
+
+      ["ai-admin", "🧠", "AI Yönetimi"]
+
     );
 
   }
@@ -1867,7 +2804,9 @@ function Dashboard({ session }) {
   const sharedPostId =
 
     new URLSearchParams(
+
       window.location.search
+
     ).get("post");
 
 
@@ -1881,6 +2820,10 @@ function Dashboard({ session }) {
 
   );
 
+
+  // ========================================
+  // ANA TASARIM
+  // ========================================
 
   return (
 
@@ -1906,7 +2849,15 @@ function Dashboard({ session }) {
 
         <CookieConsent
 
-          key={user.id + "-" + privacyVersion}
+          key={
+
+            user.id +
+
+            "-" +
+
+            privacyVersion
+
+          }
 
           db={db}
 
@@ -1923,6 +2874,7 @@ function Dashboard({ session }) {
 
       <aside className="sidebar">
 
+
         <div className="brand">
 
           <img src={logo} alt="" />
@@ -1931,11 +2883,16 @@ function Dashboard({ session }) {
 
             <h2>CAN SOCIAL</h2>
 
-            <small>V{VERSION}</small>
+            <small>
+
+              V{VERSION}
+
+            </small>
 
           </div>
 
         </div>
+
 
         {menus.map(([id, icon, label]) => (
 
@@ -1965,6 +2922,7 @@ function Dashboard({ session }) {
 
         ))}
 
+
         <button
 
           className="nav"
@@ -1973,7 +2931,11 @@ function Dashboard({ session }) {
 
             try {
 
-              check(await db.auth.signOut());
+              check(
+
+                await db.auth.signOut()
+
+              );
 
             } catch (e) {
 
@@ -1996,15 +2958,22 @@ function Dashboard({ session }) {
 
       <main className="content">
 
+
         <header className="topbar">
 
           <strong>CAN SOCIAL</strong>
 
+
           <button
+
             className="plain"
+
             onClick={() =>
+
               openProfile(user.id)
+
             }
+
           >
 
             <Avatar person={me} />
@@ -2013,32 +2982,47 @@ function Dashboard({ session }) {
 
         </header>
 
+
         {notice && (
 
-          <p className="message">{notice}</p>
+          <p className="message">
 
-        )}
+            {notice}
 
-        {loading && (
-
-          <p className="muted">
-            İçerikler yükleniyor...
           </p>
 
         )}
 
 
-        {/* ANA SAYFA */}
+        {loading && (
+
+          <p className="muted">
+
+            İçerikler yükleniyor...
+
+          </p>
+
+        )}
+
+
+        {/* =================================
+            ANA SAYFA
+        ================================= */}
 
         {page === "home" && (
 
           <>
 
+
             {sharedPost && (
 
               <section className="card">
 
-                <h3>Paylaşılan Gönderi</h3>
+                <h3>
+
+                  Paylaşılan Gönderi
+
+                </h3>
 
                 {renderPost(sharedPost)}
 
@@ -2046,22 +3030,32 @@ function Dashboard({ session }) {
 
             )}
 
+
             <div className="story-strip">
 
+
               <button
+
                 className="story-item plain"
+
                 onClick={() =>
+
                   setPage("create")
+
                 }
+
               >
 
                 <div className="story-ring">
+
                   ＋
+
                 </div>
 
                 <small>Hikâyen</small>
 
               </button>
+
 
               {stories.map(s => (
 
@@ -2099,16 +3093,26 @@ function Dashboard({ session }) {
 
                   </div>
 
+
                   <small>
 
-                    {people[s.user_id]?.username ||
-                      "kullanici"}
+                    {
+
+                      people[s.user_id]?.username ||
+
+                      "kullanici"
+
+                    }
 
                   </small>
 
+
                   <BotBadge
+
                     db={db}
+
                     userId={s.user_id}
+
                   />
 
                 </button>
@@ -2117,10 +3121,46 @@ function Dashboard({ session }) {
 
             </div>
 
+
+            <section className="card">
+
+              <h3>
+
+                🤖 CAN SOCIAL AI
+
+              </h3>
+
+              <p>
+
+                Platform hakkında sorularınız mı var?
+
+                Yapay zekâ destek asistanımıza ulaşın.
+
+              </p>
+
+              <button
+
+                className="ghost"
+
+                onClick={openAI}
+
+              >
+
+                Yapay Zekâ Asistanını Aç
+
+              </button>
+
+            </section>
+
+
             <Composer
+
               user={user}
+
               reload={load}
+
             />
+
 
             {posts
 
@@ -2139,19 +3179,26 @@ function Dashboard({ session }) {
         )}
 
 
-        {/* YENI PAYLASIM */}
+        {/* =================================
+            YENI PAYLASIM
+        ================================= */}
 
         {page === "create" && (
 
           <Composer
+
             user={user}
+
             reload={load}
+
           />
 
         )}
 
 
-        {/* KESFET */}
+        {/* =================================
+            KESFET
+        ================================= */}
 
         {page === "explore" && (
 
@@ -2159,13 +3206,21 @@ function Dashboard({ session }) {
 
             <h2>Keşfet</h2>
 
+
             <input
+
               placeholder="Kullanıcı ara..."
+
               value={search}
+
               onChange={e =>
+
                 setSearch(e.target.value)
+
               }
+
             />
+
 
             {Object.values(people)
 
@@ -2176,7 +3231,9 @@ function Dashboard({ session }) {
                   .toLowerCase()
 
                   .includes(
+
                     search.toLowerCase()
+
                   )
 
               )
@@ -2190,7 +3247,9 @@ function Dashboard({ session }) {
                   className="plain user-row"
 
                   onClick={() =>
+
                     openProfile(p.id)
+
                   }
 
                 >
@@ -2208,7 +3267,9 @@ function Dashboard({ session }) {
         )}
 
 
-        {/* REELS */}
+        {/* =================================
+            REELS
+        ================================= */}
 
         {page === "reels" && (
 
@@ -2219,7 +3280,9 @@ function Dashboard({ session }) {
             {posts
 
               .filter(p =>
+
                 p.kind === "reel"
+
               )
 
               .map(renderPost)}
@@ -2229,14 +3292,21 @@ function Dashboard({ session }) {
         )}
 
 
-        {/* MESAJLASMA */}
-        {/* MEVCUT MESSAGES.JSX KORUNUYOR */}
+        {/* =================================
+            MESAJLASMA
+        ================================= */}
 
         {page === "messages" && (
 
           <Messages
 
-            key={messageTarget || "messages"}
+            key={
+
+              messageTarget ||
+
+              "messages"
+
+            }
 
             db={db}
 
@@ -2244,7 +3314,11 @@ function Dashboard({ session }) {
 
             logo={logo}
 
-            profiles={Object.values(people)}
+            profiles={
+
+              Object.values(people)
+
+            }
 
             initialTargetId={messageTarget}
 
@@ -2253,8 +3327,10 @@ function Dashboard({ session }) {
         )}
 
 
-        {/* MEVCUT CANLI YAYIN */}
-        {/* YENI LIVE OZELLIKLERI V8.0 */}
+        {/* =================================
+            MEVCUT CANLI YAYIN
+            V8.0'A KADAR KORUNACAK
+        ================================= */}
 
         {page === "live" && (
 
@@ -2273,15 +3349,79 @@ function Dashboard({ session }) {
         )}
 
 
-        {/* AYARLAR */}
+        {/* =================================
+            CAN SOCIAL AI SUPPORT
+            OPENAI EDITION
+        ================================= */}
+
+        {page === "ai" && (
+
+          <AISupport
+
+            key={user.id}
+
+            db={db}
+
+            user={user}
+
+            logo={logo}
+
+            onClose={() =>
+
+              navigate("home")
+
+            }
+
+            onLegal={openLegal}
+
+          />
+
+        )}
+
+
+        {/* =================================
+            AYARLAR
+        ================================= */}
 
         {page === "settings" && (
 
           <>
 
+
             <section className="card">
 
-              <h2>Gizlilik ve Yasal İşlemler</h2>
+              <h2>
+
+                🤖 CAN SOCIAL AI SUPPORT
+
+              </h2>
+
+              <p>
+
+                Hesap, gizlilik, mesajlaşma
+
+                ve platform özellikleri hakkında
+
+                yapay zekâ desteği alın.
+
+              </p>
+
+              <button onClick={openAI}>
+
+                Yapay Zekâ Asistanı
+
+              </button>
+
+            </section>
+
+
+            <section className="card">
+
+              <h2>
+
+                Gizlilik ve Yasal İşlemler
+
+              </h2>
 
               <button onClick={openLegal}>
 
@@ -2291,12 +3431,16 @@ function Dashboard({ session }) {
 
               <p>
 
-                KVKK başvuruları, hesap silme
-                başvuruları ve gizlilik tercihleri.
+                KVKK başvuruları,
+
+                hesap silme başvuruları
+
+                ve gizlilik tercihleri.
 
               </p>
 
             </section>
+
 
             <V7Settings
 
@@ -2317,22 +3461,72 @@ function Dashboard({ session }) {
         )}
 
 
-        {/* YONETIM */}
+        {/* =================================
+            CAN SOCIAL ADMIN
+        ================================= */}
 
         {page === "admin" && admin && (
 
           <>
 
+
+            {aiAdmin && (
+
+              <section className="card">
+
+                <h2>
+
+                  🧠 CAN SOCIAL AI ADMIN
+
+                </h2>
+
+                <p>
+
+                  Yapay zekâ ayarları,
+
+                  bilgi kütüphanesi
+
+                  ve kullanım istatistikleri.
+
+                </p>
+
+                <button
+
+                  onClick={() =>
+
+                    setPage("ai-admin")
+
+                  }
+
+                >
+
+                  Yapay Zekâyı Yönet
+
+                </button>
+
+              </section>
+
+            )}
+
+
             {legalAdmin && (
 
               <section className="card">
 
-                <h2>CAN SOCIAL LEGAL ADMIN</h2>
+                <h2>
+
+                  CAN SOCIAL LEGAL ADMIN
+
+                </h2>
 
                 <button
+
                   onClick={() =>
+
                     setPage("legal-admin")
+
                   }
+
                 >
 
                   ⚖️ KVKK Başvurularını Yönet
@@ -2343,13 +3537,18 @@ function Dashboard({ session }) {
 
             )}
 
+
             <V7Admin
 
               db={db}
 
               user={user}
 
-              close={() => setPage("home")}
+              close={() =>
+
+                setPage("home")
+
+              }
 
             />
 
@@ -2358,7 +3557,60 @@ function Dashboard({ session }) {
         )}
 
 
-        {/* LEGAL CENTER */}
+        {/* =================================
+            CAN SOCIAL AI ADMIN
+        ================================= */}
+
+        {page === "ai-admin" && (
+
+          aiAdmin ? (
+
+            <AIAdmin
+
+              key={user.id}
+
+              db={db}
+
+              user={user}
+
+              logo={logo}
+
+              onClose={() =>
+
+                navigate(
+
+                  admin ? "admin" : "home"
+
+                )
+
+              }
+
+            />
+
+          ) : (
+
+            <section className="card">
+
+              <h2>Yetkisiz Erişim</h2>
+
+              <p>
+
+                Yapay zekâ yönetim yetkiniz
+
+                bulunmuyor.
+
+              </p>
+
+            </section>
+
+          )
+
+        )}
+
+
+        {/* =================================
+            LEGAL CENTER
+        ================================= */}
 
         {page === "legal" && (
 
@@ -2370,7 +3622,11 @@ function Dashboard({ session }) {
 
             onClose={() => {
 
-              setPrivacyVersion(old => old + 1);
+              setPrivacyVersion(
+
+                old => old + 1
+
+              );
 
               setPage("home");
 
@@ -2381,7 +3637,9 @@ function Dashboard({ session }) {
         )}
 
 
-        {/* LEGAL ADMIN */}
+        {/* =================================
+            LEGAL ADMIN
+        ================================= */}
 
         {page === "legal-admin" && (
 
@@ -2390,15 +3648,25 @@ function Dashboard({ session }) {
             <>
 
               <button
+
                 className="ghost"
+
                 onClick={() =>
-                  setPage(admin ? "admin" : "home")
+
+                  setPage(
+
+                    admin ? "admin" : "home"
+
+                  )
+
                 }
+
               >
 
                 ← Yönetim Paneline Dön
 
               </button>
+
 
               <LegalAdmin db={db} />
 
@@ -2412,7 +3680,9 @@ function Dashboard({ session }) {
 
               <p>
 
-                KVKK yönetim yetkiniz bulunmuyor.
+                KVKK yönetim yetkiniz
+
+                bulunmuyor.
 
               </p>
 
@@ -2423,17 +3693,21 @@ function Dashboard({ session }) {
         )}
 
 
-        {/* PROFIL */}
+        {/* =================================
+            PROFIL
+        ================================= */}
 
         {page === "profile" && (
 
           <>
+
 
             <section className="card">
 
               {people[profileId] ? (
 
                 <>
+
 
                   <ProfileCover
 
@@ -2451,7 +3725,9 @@ function Dashboard({ session }) {
 
                   />
 
+
                   <div className="profile-header">
+
 
                     <Avatar
 
@@ -2461,10 +3737,13 @@ function Dashboard({ session }) {
 
                     />
 
+
                     <div>
 
                       <Name
+
                         person={people[profileId]}
+
                       />
 
                       <OnlineStatus
@@ -2479,16 +3758,27 @@ function Dashboard({ session }) {
 
                   </div>
 
-                  <p>{people[profileId]?.bio}</p>
+
+                  <p>
+
+                    {people[profileId]?.bio}
+
+                  </p>
+
 
                   <div className="actions">
+
 
                     {profileId === user.id ? (
 
                       <button
+
                         onClick={() =>
+
                           setEditing(!editing)
+
                         }
+
                       >
 
                         Profili Düzenle
@@ -2498,6 +3788,7 @@ function Dashboard({ session }) {
                     ) : (
 
                       <>
+
 
                         <FollowButton
 
@@ -2511,6 +3802,7 @@ function Dashboard({ session }) {
 
                         />
 
+
                         <BlockButton
 
                           db={db}
@@ -2523,11 +3815,17 @@ function Dashboard({ session }) {
 
                         />
 
+
                         <button
+
                           className="ghost"
+
                           onClick={() =>
+
                             openMessages(profileId)
+
                           }
+
                         >
 
                           Mesaj Gönder
@@ -2544,11 +3842,16 @@ function Dashboard({ session }) {
 
               ) : (
 
-                <p>Profil bulunamadı.</p>
+                <p>
+
+                  Profil bulunamadı.
+
+                </p>
 
               )}
 
             </section>
+
 
             {profileId === user.id &&
 
@@ -2567,6 +3870,7 @@ function Dashboard({ session }) {
                 />
 
               )}
+
 
             {posts
 
@@ -2587,11 +3891,15 @@ function Dashboard({ session }) {
       </main>
 
 
-      {/* SAG MENU */}
+      {/* ===================================
+          SAG MENU
+      =================================== */}
 
       <aside className="rightbar">
 
+
         <section className="card">
+
 
           <Avatar
 
@@ -2601,7 +3909,9 @@ function Dashboard({ session }) {
 
           />
 
+
           <Name person={me} />
+
 
           <p>
 
@@ -2609,9 +3919,13 @@ function Dashboard({ session }) {
 
           </p>
 
+
           <button
+
             className="ghost"
+
             onClick={load}
+
           >
 
             Yenile
@@ -2620,31 +3934,130 @@ function Dashboard({ session }) {
 
         </section>
 
+
+        {/* YAPAY ZEKA DESTEK KARTI */}
+
+        <section
+
+          className="card"
+
+          style={{
+
+            border: "1px solid #991b1b",
+
+            background:
+
+              "linear-gradient(135deg,#111116,#26090c)"
+
+          }}
+
+        >
+
+
+          <div style={{
+
+            fontSize: "35px",
+
+            textAlign: "center"
+
+          }}>
+
+            🤖
+
+          </div>
+
+
+          <h3 style={{
+
+            color: "#ef4444",
+
+            textAlign: "center"
+
+          }}>
+
+            CAN SOCIAL AI
+
+          </h3>
+
+
+          <small style={{
+
+            display: "block",
+
+            textAlign: "center",
+
+            color: "#a1a1aa"
+
+          }}>
+
+            POWERED BY OPENAI
+
+          </small>
+
+
+          <p>
+
+            CAN SOCIAL yapay zekâ
+
+            destek asistanı.
+
+          </p>
+
+
+          <button
+
+            onClick={openAI}
+
+            style={{ width: "100%" }}
+
+          >
+
+            Yapay Zekâya Sor
+
+          </button>
+
+        </section>
+
+
+        {/* YASAL MERKEZ */}
+
         <section className="card">
 
           <h3>CAN SOCIAL LEGAL</h3>
 
+
           <button
+
             className="ghost"
+
             onClick={openLegal}
+
           >
 
             Yasal Belgeler
 
           </button>
 
+
           <button
+
             className="ghost"
+
             onClick={openLegal}
+
           >
 
             KVKK ve Gizlilik
 
           </button>
 
+
           <button
+
             className="ghost"
+
             onClick={openLegal}
+
           >
 
             Hesap Silme Başvurusu
@@ -2653,9 +4066,11 @@ function Dashboard({ session }) {
 
         </section>
 
+
         <InstallApp />
 
         <WhatsApp db={db} />
+
 
         <footer>
 
@@ -2674,38 +4089,68 @@ function Dashboard({ session }) {
       </aside>
 
 
-      {/* 24 SAATLIK HIKAYE */}
+      {/* ===================================
+          24 SAATLIK HIKAYE
+      =================================== */}
 
       {story && (
 
         <div
+
           className="modal-backdrop"
-          onClick={() => setStory(null)}
+
+          onClick={() =>
+
+            setStory(null)
+
+          }
+
         >
 
           <section
+
             className="story-modal"
+
             onClick={e =>
+
               e.stopPropagation()
+
             }
+
           >
 
+
             <button
+
               className="ghost"
-              onClick={() => setStory(null)}
+
+              onClick={() =>
+
+                setStory(null)
+
+              }
+
             >
 
               ✕ Kapat
 
             </button>
 
+
             <Name
+
               person={people[story.user_id]}
+
             />
+
 
             {story.audience === "close_friends" && (
 
-              <p style={{ color: "#22c55e" }}>
+              <p style={{
+
+                color: "#22c55e"
+
+              }}>
 
                 🟢 Yakın Arkadaşlar
 
@@ -2713,7 +4158,9 @@ function Dashboard({ session }) {
 
             )}
 
+
             <Media post={story} />
+
 
             <p>{story.body}</p>
 
@@ -2736,17 +4183,29 @@ function Dashboard({ session }) {
 
 function App() {
 
-  const [session, setSession] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [recovery, setRecovery] = useState(false);
-  const [password, setPassword] = useState("");
-  const [notice, setNotice] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [session, setSession] =
+    useState(null);
+
+  const [loading, setLoading] =
+    useState(true);
+
+  const [recovery, setRecovery] =
+    useState(false);
+
+  const [password, setPassword] =
+    useState("");
+
+  const [notice, setNotice] =
+    useState("");
+
+  const [busy, setBusy] =
+    useState(false);
 
 
   useEffect(() => {
 
     let active = true;
+
 
     db.auth.getSession().then(
 
@@ -2754,11 +4213,21 @@ function App() {
 
         if (!active) return;
 
+
         if (error) {
+
           setNotice(error.message);
+
         }
 
-        setSession(data?.session || null);
+
+        setSession(
+
+          data?.session || null
+
+        );
+
+
         setLoading(false);
 
       }
@@ -2776,15 +4245,23 @@ function App() {
 
         if (!active) return;
 
+
         setSession(next);
+
         setLoading(false);
 
+
         if (event === "PASSWORD_RECOVERY") {
+
           setRecovery(true);
+
         }
 
+
         if (event === "SIGNED_OUT") {
+
           setRecovery(false);
+
         }
 
       }
@@ -2795,6 +4272,7 @@ function App() {
     return () => {
 
       active = false;
+
       subscription.unsubscribe();
 
     };
@@ -2808,30 +4286,47 @@ function App() {
 
     if (busy) return;
 
+
     setBusy(true);
+
     setNotice("");
+
 
     try {
 
+
       if (
+
         new TextEncoder()
+
           .encode(password).length > 72
+
       ) {
 
         throw new Error(
+
           "Parola 72 bayttan uzun olamaz."
+
         );
 
       }
 
-      check(await db.auth.updateUser({
 
-        password
+      check(
 
-      }));
+        await db.auth.updateUser({
+
+          password
+
+        })
+
+      );
+
 
       setPassword("");
+
       setRecovery(false);
+
 
     } catch (e) {
 
@@ -2846,6 +4341,10 @@ function App() {
   }
 
 
+  // ========================================
+  // YUKLEME EKRANI
+  // ========================================
+
   if (loading) {
 
     return (
@@ -2856,7 +4355,11 @@ function App() {
 
         <h1>CAN SOCIAL</h1>
 
-        <p>V{VERSION} yükleniyor...</p>
+        <p>
+
+          V{VERSION} yükleniyor...
+
+        </p>
 
       </div>
 
@@ -2865,6 +4368,10 @@ function App() {
   }
 
 
+  // ========================================
+  // SIFRE YENILEME
+  // ========================================
+
   if (recovery && session) {
 
     return (
@@ -2872,8 +4379,11 @@ function App() {
       <div className="auth-page">
 
         <form
+
           className="auth-card"
+
           onSubmit={updatePassword}
+
         >
 
           <img
@@ -2886,7 +4396,13 @@ function App() {
 
           />
 
-          <h2>Yeni Şifre Belirle</h2>
+
+          <h2>
+
+            Yeni Şifre Belirle
+
+          </h2>
+
 
           <input
 
@@ -2901,20 +4417,34 @@ function App() {
             value={password}
 
             onChange={e =>
+
               setPassword(e.target.value)
+
             }
 
           />
 
+
           <button disabled={busy}>
 
-            {busy
-              ? "Güncelleniyor..."
-              : "Şifreyi Güncelle"}
+            {
+
+              busy
+
+                ? "Güncelleniyor..."
+
+                : "Şifreyi Güncelle"
+
+            }
 
           </button>
 
-          {notice && <p>{notice}</p>}
+
+          {notice && (
+
+            <p>{notice}</p>
+
+          )}
 
         </form>
 
@@ -2925,12 +4455,20 @@ function App() {
   }
 
 
+  // ========================================
+  // GIRIS YAPILMAMIS
+  // ========================================
+
   if (!session) {
 
     return <Auth />;
 
   }
 
+
+  // ========================================
+  // GUVENLIK VE YASAL KONTROL
+  // ========================================
 
   return (
 
@@ -2972,7 +4510,7 @@ function App() {
 
 
 // ==========================================
-// UYGULAMAYI BASLAT
+// CAN SOCIAL UYGULAMASINI BASLAT
 // ==========================================
 
 createRoot(
@@ -2988,7 +4526,17 @@ createRoot(
 
 // ==========================================
 // CAN SOCIAL V7.0.0
-// LEGAL CENTER FINAL INTEGRATION
+// AI & LEGAL CENTER FINAL
+//
+// CAN SOCIAL AI SUPPORT
+// CAN SOCIAL AI ADMIN
+// CAN SOCIAL LEGAL CENTER
+// CAN SOCIAL BOT MANAGER
+// CAN SOCIAL ANALYTICS
+//
+// POWERED BY OPENAI
 // CAN SOFTWARE OFFICIAL
 // FOUNDER: AHMET UTKU CAN
+//
+// END OF FILE
 // ==========================================
