@@ -1,0 +1,1336 @@
+
+/* ==========================================
+   CAN SOCIAL AI ADMIN V1.0
+   CAN SOCIAL V7.0
+   BLACK & RED NEON DESIGN
+   CAN SOFTWARE OFFICIAL
+========================================== */
+
+
+/* GENEL TASARIM */
+
+.aiadmin-app {
+  --aia-red: #dc2626;
+  --aia-neon: #ff4141;
+  --aia-dark: #09090d;
+  --aia-panel: #111116;
+  --aia-border: #303037;
+  --aia-muted: #a1a1aa;
+
+  width: 100%;
+  max-width: 1400px;
+  min-width: 0;
+
+  margin: 0 auto;
+  padding: 18px;
+
+  background: #09090d;
+  color: #ffffff;
+
+  border-radius: 16px;
+
+  font-family: inherit;
+
+  animation: aiaFadeIn .3s ease;
+}
+
+.aiadmin-app * {
+  box-sizing: border-box;
+}
+
+@keyframes aiaFadeIn {
+
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+}
+
+
+/* ==========================================
+   PANEL BASLIGI
+========================================== */
+
+.aiadmin-header {
+  display: flex;
+  flex-wrap: wrap;
+
+  justify-content: space-between;
+  align-items: center;
+
+  gap: 20px;
+
+  padding: 25px;
+  margin-bottom: 18px;
+
+  background: linear-gradient(
+    135deg,
+    #111116,
+    #22090c,
+    #390909
+  );
+
+  border: 1px solid #dc2626;
+  border-radius: 18px;
+
+  box-shadow:
+    0 0 25px rgba(220,38,38,.2);
+}
+
+.aiadmin-brand {
+  display: flex;
+
+  align-items: center;
+
+  min-width: 0;
+  gap: 15px;
+}
+
+.aiadmin-brand img,
+.aiadmin-logo {
+  width: 70px;
+  height: 70px;
+
+  flex-shrink: 0;
+
+  object-fit: cover;
+
+  border: 2px solid #dc2626;
+  border-radius: 18px;
+
+  box-shadow:
+    0 0 20px rgba(220,38,38,.35);
+}
+
+.aiadmin-logo {
+  display: grid;
+  place-items: center;
+
+  background: #350909;
+
+  font-size: 36px;
+}
+
+.aiadmin-brand h1 {
+  margin: 8px 0;
+
+  color: #ff4141;
+
+  font-size: clamp(19px, 3vw, 29px);
+  font-weight: 800;
+
+  overflow-wrap: anywhere;
+
+  text-shadow:
+    0 0 15px rgba(220,38,38,.3);
+}
+
+.aiadmin-brand small {
+  color: #a1a1aa;
+
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+.aiadmin-brand p {
+  margin: 0;
+
+  color: #d4d4d8;
+
+  font-size: 13px;
+}
+
+.aiadmin-header-actions {
+  display: flex;
+
+  flex-wrap: wrap;
+  align-items: center;
+
+  gap: 10px;
+}
+
+
+/* ==========================================
+   BUTONLAR
+========================================== */
+
+.aiadmin-app button {
+  display: inline-flex;
+
+  justify-content: center;
+  align-items: center;
+
+  gap: 6px;
+
+  min-height: 38px;
+  padding: 10px 14px;
+
+  background: #19191f;
+  color: #ffffff;
+
+  border: 1px solid #38383f;
+  border-radius: 9px;
+
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition:
+    background .2s ease,
+    border-color .2s ease,
+    box-shadow .2s ease;
+}
+
+.aiadmin-app button:hover:not(:disabled) {
+  background: #350909;
+  border-color: #dc2626;
+
+  box-shadow:
+    0 0 12px rgba(220,38,38,.15);
+}
+
+.aiadmin-app button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.aiadmin-app button:focus-visible {
+  outline: 2px solid #ff4141;
+  outline-offset: 3px;
+}
+
+.aiadmin-app .aiadmin-primary {
+  background: linear-gradient(
+    135deg,
+    #dc2626,
+    #991b1b
+  );
+
+  border-color: #ef4444;
+  color: #ffffff;
+}
+
+.aiadmin-app .aiadmin-primary:hover:not(:disabled) {
+  background: #dc2626;
+
+  box-shadow:
+    0 0 18px rgba(220,38,38,.3);
+}
+
+.aiadmin-app .aiadmin-danger {
+  background: #450a0a;
+  color: #fecaca;
+  border-color: #991b1b;
+}
+
+
+/* ==========================================
+   SEKME MENUSU
+========================================== */
+
+.aiadmin-nav {
+  display: flex;
+
+  flex-wrap: wrap;
+
+  gap: 8px;
+
+  padding: 10px;
+  margin-bottom: 20px;
+
+  background: #111116;
+
+  border: 1px solid #303037;
+  border-radius: 13px;
+}
+
+.aiadmin-nav button {
+  flex: 1 1 auto;
+
+  min-height: 43px;
+}
+
+.aiadmin-nav button.active {
+  background: #991b1b;
+  border-color: #ef4444;
+
+  box-shadow:
+    0 0 15px rgba(220,38,38,.2);
+}
+
+
+/* ==========================================
+   DURUM ETIKETLERI
+========================================== */
+
+.aiadmin-status {
+  display: inline-flex;
+
+  align-items: center;
+
+  padding: 7px 11px;
+
+  border: 1px solid #52525b;
+  border-radius: 20px;
+
+  font-size: 10px;
+  font-weight: 700;
+
+  white-space: nowrap;
+}
+
+.aiadmin-status.online {
+  background: #052e16;
+  color: #86efac;
+  border-color: #166534;
+}
+
+.aiadmin-status.offline {
+  background: #27272a;
+  color: #d4d4d8;
+  border-color: #52525b;
+}
+
+
+/* ==========================================
+   ISTATISTIK KARTLARI
+========================================== */
+
+.aiadmin-stats {
+  display: grid;
+
+  grid-template-columns:
+    repeat(auto-fit, minmax(160px, 1fr));
+
+  gap: 12px;
+
+  margin-bottom: 20px;
+}
+
+.aiadmin-stat {
+  position: relative;
+  overflow: hidden;
+
+  display: flex;
+  flex-direction: column;
+
+  min-width: 0;
+
+  gap: 10px;
+
+  padding: 20px;
+
+  background: linear-gradient(
+    145deg,
+    #17171d,
+    #111116
+  );
+
+  border: 1px solid #303037;
+  border-top: 2px solid #dc2626;
+
+  border-radius: 14px;
+
+  transition:
+    border-color .2s ease,
+    transform .2s ease;
+}
+
+.aiadmin-stat:hover {
+  border-color: #991b1b;
+  transform: translateY(-2px);
+}
+
+.aiadmin-stat-icon {
+  display: grid;
+
+  place-items: center;
+
+  width: 43px;
+  height: 43px;
+
+  background: #350909;
+
+  border: 1px solid #991b1b;
+  border-radius: 11px;
+
+  font-size: 21px;
+}
+
+.aiadmin-stat small {
+  color: #d4d4d8;
+
+  font-size: 12px;
+}
+
+.aiadmin-stat strong {
+  color: #ff4141;
+
+  font-size: 29px;
+  font-weight: 800;
+
+  overflow-wrap: anywhere;
+}
+
+.aiadmin-stat > span {
+  color: #a1a1aa;
+
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+
+/* ==========================================
+   GENEL KART TASARIMI
+========================================== */
+
+.aiadmin-card {
+  display: flex;
+  flex-direction: column;
+
+  min-width: 0;
+
+  gap: 14px;
+
+  padding: 22px;
+  margin-bottom: 18px;
+
+  background: #111116;
+
+  border: 1px solid #303037;
+  border-radius: 15px;
+}
+
+.aiadmin-card h2 {
+  margin: 0;
+
+  color: #ff4141;
+
+  font-size: 21px;
+}
+
+.aiadmin-card p {
+  margin: 0;
+
+  color: #d4d4d8;
+
+  line-height: 1.7;
+}
+
+.aiadmin-section-heading {
+  display: flex;
+
+  flex-wrap: wrap;
+
+  justify-content: space-between;
+  align-items: center;
+
+  gap: 12px;
+}
+
+.aiadmin-section-heading h2,
+.aiadmin-section-heading h3 {
+  margin: 0;
+}
+
+.aiadmin-section-heading p {
+  margin-top: 6px;
+
+  color: #a1a1aa;
+
+  font-size: 12px;
+}
+
+.aiadmin-system-row {
+  display: flex;
+
+  justify-content: space-between;
+  align-items: center;
+
+  gap: 15px;
+
+  padding: 13px 0;
+
+  border-bottom: 1px solid #29292f;
+
+  font-size: 13px;
+}
+
+.aiadmin-system-row span {
+  color: #a1a1aa;
+}
+
+.aiadmin-system-row strong {
+  text-align: right;
+
+  overflow-wrap: anywhere;
+}
+
+.aiadmin-muted {
+  color: #a1a1aa !important;
+
+  font-size: 12px !important;
+  line-height: 1.7;
+}
+
+.aiadmin-red-text {
+  color: #ff4141;
+}
+
+
+/* ==========================================
+   KULLANIM ILERLEME CUBUGU
+========================================== */
+
+.aiadmin-usage-number {
+  color: #ff4141;
+
+  font-size: 36px;
+  font-weight: 800;
+}
+
+.aiadmin-usage-number small {
+  margin-left: 10px;
+
+  color: #a1a1aa;
+
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.aiadmin-progress {
+  height: 10px;
+
+  background: #29292f;
+
+  border-radius: 20px;
+
+  overflow: hidden;
+}
+
+.aiadmin-progress div {
+  height: 100%;
+
+  background: linear-gradient(
+    90deg,
+    #991b1b,
+    #ff4141
+  );
+
+  border-radius: 20px;
+
+  transition: width .3s ease;
+}
+
+
+/* ==========================================
+   30 GUNLUK KULLANIM GRAFIGI
+========================================== */
+
+.aiadmin-chart {
+  display: flex;
+
+  align-items: stretch;
+
+  gap: 10px;
+
+  height: 200px;
+
+  padding: 12px 0;
+}
+
+.aiadmin-chart-axis {
+  display: flex;
+  flex-direction: column;
+
+  justify-content: space-between;
+
+  min-width: 30px;
+
+  color: #a1a1aa;
+
+  font-size: 10px;
+}
+
+.aiadmin-chart-content {
+  display: grid;
+
+  grid-template-columns:
+    repeat(30, minmax(0, 1fr));
+
+  align-items: end;
+
+  gap: 4px;
+
+  flex: 1;
+
+  min-width: 0;
+  height: 100%;
+
+  border-bottom: 1px solid #424249;
+
+  background: repeating-linear-gradient(
+    to top,
+    transparent 0,
+    transparent calc(50% - 1px),
+    #29292f calc(50% - 1px),
+    #29292f 50%
+  );
+}
+
+.aiadmin-chart-column {
+  display: flex;
+
+  align-items: flex-end;
+
+  height: 100%;
+
+  min-width: 0;
+}
+
+.aiadmin-chart-bar {
+  width: 100%;
+
+  background: linear-gradient(
+    to top,
+    #7f1d1d,
+    #ef4444
+  );
+
+  border-radius: 4px 4px 0 0;
+
+  transition:
+    height .3s ease,
+    background .2s ease;
+}
+
+.aiadmin-chart-column:hover
+.aiadmin-chart-bar {
+  background: #ff7777;
+}
+
+.aiadmin-chart-dates {
+  display: flex;
+
+  justify-content: space-between;
+
+  margin-left: 40px;
+
+  color: #a1a1aa;
+
+  font-size: 10px;
+}
+
+
+/* ==========================================
+   FORM ALANLARI
+========================================== */
+
+.aiadmin-app input:not([type="checkbox"]),
+.aiadmin-app textarea,
+.aiadmin-app select {
+  display: block;
+
+  width: 100%;
+  min-width: 0;
+
+  padding: 13px;
+
+  background: #19191f;
+  color: #ffffff;
+
+  border: 1px solid #38383f;
+  border-radius: 10px;
+
+  outline: none;
+
+  font: inherit;
+  font-size: 14px;
+}
+
+.aiadmin-app input:focus,
+.aiadmin-app textarea:focus,
+.aiadmin-app select:focus {
+  border-color: #ef4444;
+
+  box-shadow:
+    0 0 0 3px rgba(220,38,38,.08);
+}
+
+.aiadmin-app textarea {
+  min-height: 210px;
+
+  resize: vertical;
+
+  line-height: 1.7;
+}
+
+.aiadmin-app input::placeholder,
+.aiadmin-app textarea::placeholder {
+  color: #71717a;
+}
+
+.aiadmin-app label {
+  color: #e4e4e7;
+
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.aiadmin-app select option {
+  background: #19191f;
+  color: white;
+}
+
+
+/* ==========================================
+   AI AC KAPA ANAHTARI
+========================================== */
+
+.aiadmin-switch {
+  display: flex;
+
+  justify-content: space-between;
+  align-items: center;
+
+  gap: 15px;
+
+  padding: 17px;
+
+  background: #19191f;
+
+  border: 1px solid #303037;
+  border-radius: 12px;
+}
+
+.aiadmin-switch strong {
+  display: block;
+
+  font-size: 14px;
+  color: white;
+}
+
+.aiadmin-switch small {
+  display: block;
+
+  margin-top: 6px;
+
+  color: #a1a1aa;
+
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.aiadmin-switch input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+
+  position: relative;
+
+  width: 48px;
+  height: 26px;
+
+  flex: 0 0 48px;
+
+  margin: 0;
+  padding: 0;
+
+  background: #424249;
+
+  border: 1px solid #52525b;
+  border-radius: 20px;
+
+  cursor: pointer;
+}
+
+.aiadmin-switch input[type="checkbox"]::before {
+  content: "";
+
+  position: absolute;
+
+  left: 3px;
+  top: 3px;
+
+  width: 18px;
+  height: 18px;
+
+  background: white;
+
+  border-radius: 50%;
+
+  transition: transform .2s ease;
+}
+
+.aiadmin-switch input[type="checkbox"]:checked {
+  background: #dc2626;
+  border-color: #ef4444;
+
+  box-shadow:
+    0 0 12px rgba(220,38,38,.25);
+}
+
+.aiadmin-switch input[type="checkbox"]:checked::before {
+  transform: translateX(22px);
+}
+
+.aiadmin-switch input[type="checkbox"]:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.aiadmin-switch input[type="checkbox"]:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+
+
+/* ==========================================
+   BILGI KUTUPHANESI
+========================================== */
+
+.aiadmin-filter {
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1fr) 180px;
+
+  gap: 10px;
+}
+
+.aiadmin-knowledge-list {
+  display: grid;
+
+  grid-template-columns:
+    repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+
+  gap: 15px;
+}
+
+.aiadmin-knowledge-item {
+  display: flex;
+  flex-direction: column;
+
+  min-width: 0;
+
+  gap: 13px;
+
+  padding: 19px;
+
+  background: #111116;
+
+  border: 1px solid #303037;
+  border-left: 3px solid #dc2626;
+
+  border-radius: 13px;
+}
+
+.aiadmin-knowledge-item h3 {
+  color: #f4f4f5;
+
+  font-size: 15px;
+
+  overflow-wrap: anywhere;
+}
+
+.aiadmin-knowledge-content {
+  flex: 1;
+
+  max-height: 170px;
+
+  overflow-y: auto;
+
+  padding: 13px;
+
+  background: #19191f;
+
+  border: 1px solid #29292f;
+  border-radius: 9px;
+
+  color: #d4d4d8;
+
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.aiadmin-actions {
+  display: flex;
+
+  flex-wrap: wrap;
+
+  gap: 7px;
+}
+
+.aiadmin-actions button {
+  flex: 1 1 auto;
+
+  padding: 9px;
+
+  font-size: 11px;
+}
+
+
+/* ==========================================
+   ISTATISTIK TABLOSU
+========================================== */
+
+.aiadmin-table-wrap {
+  width: 100%;
+
+  overflow-x: auto;
+}
+
+.aiadmin-table {
+  width: 100%;
+
+  border-collapse: collapse;
+
+  font-size: 13px;
+}
+
+.aiadmin-table th {
+  padding: 14px;
+
+  background: #260b0d;
+
+  color: #ff6464;
+
+  border-bottom: 1px solid #991b1b;
+
+  text-align: left;
+}
+
+.aiadmin-table td {
+  padding: 13px;
+
+  border-bottom: 1px solid #303037;
+
+  color: #d4d4d8;
+}
+
+.aiadmin-table tbody tr:hover {
+  background: #1b1b22;
+}
+
+.aiadmin-table th:last-child,
+.aiadmin-table td:last-child {
+  text-align: right;
+}
+
+.aiadmin-link {
+  display: inline-block;
+
+  padding: 12px;
+
+  color: #ff6464;
+
+  background: #19191f;
+
+  border: 1px solid #38383f;
+  border-radius: 9px;
+
+  font-size: 13px;
+
+  text-decoration: none;
+}
+
+.aiadmin-link:hover {
+  border-color: #dc2626;
+  color: white;
+}
+
+
+/* ==========================================
+   SISTEM BILDIRIMLERI
+========================================== */
+
+.aiadmin-error,
+.aiadmin-success,
+.aiadmin-warning {
+  display: flex;
+
+  justify-content: space-between;
+  align-items: flex-start;
+
+  gap: 10px;
+
+  padding: 14px;
+  margin-bottom: 14px;
+
+  border-radius: 10px;
+
+  overflow-wrap: anywhere;
+
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.aiadmin-error {
+  background: #450a0a;
+  color: #fecaca;
+
+  border: 1px solid #991b1b;
+}
+
+.aiadmin-success {
+  background: #052e16;
+  color: #bbf7d0;
+
+  border: 1px solid #166534;
+}
+
+.aiadmin-warning {
+  background: #2e1a08;
+  color: #fde68a;
+
+  border: 1px solid #854d0e;
+}
+
+.aiadmin-error button,
+.aiadmin-success button {
+  min-height: 25px;
+
+  padding: 4px 7px;
+
+  background: transparent;
+  border: 0;
+}
+
+
+/* ==========================================
+   BILGI DUZENLEME MODALI
+========================================== */
+
+.aiadmin-modal-backdrop {
+  position: fixed;
+
+  inset: 0;
+
+  z-index: 10002;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  padding: 16px;
+
+  background: rgba(0,0,0,.8);
+
+  backdrop-filter: blur(6px);
+}
+
+.aiadmin-modal {
+  display: flex;
+  flex-direction: column;
+
+  gap: 14px;
+
+  width: 100%;
+  max-width: 650px;
+  max-height: 90dvh;
+
+  overflow-y: auto;
+
+  padding: 25px;
+
+  background: #111116;
+  color: white;
+
+  border: 1px solid #dc2626;
+  border-radius: 18px;
+
+  box-shadow:
+    0 0 35px rgba(220,38,38,.25);
+}
+
+.aiadmin-modal h2 {
+  margin: 0;
+
+  color: #ff4141;
+
+  font-size: 21px;
+}
+
+.aiadmin-modal textarea {
+  min-height: 230px;
+}
+
+
+/* ==========================================
+   YUKLENIYOR VE YETKISIZ ERISIM
+========================================== */
+
+.aiadmin-loading,
+.aiadmin-denied {
+  display: flex;
+  flex-direction: column;
+
+  justify-content: center;
+  align-items: center;
+
+  gap: 15px;
+
+  min-height: 350px;
+
+  padding: 25px;
+
+  background: #111116;
+
+  border: 1px solid #303037;
+  border-radius: 14px;
+
+  text-align: center;
+
+  color: #d4d4d8;
+}
+
+.aiadmin-denied span {
+  font-size: 48px;
+}
+
+.aiadmin-denied h2 {
+  color: #ff4141;
+}
+
+.aiadmin-spinner {
+  width: 40px;
+  height: 40px;
+
+  border: 3px solid #303037;
+  border-top-color: #ff4141;
+
+  border-radius: 50%;
+
+  animation: aiaSpin .8s linear infinite;
+}
+
+@keyframes aiaSpin {
+
+  to {
+    transform: rotate(360deg);
+  }
+
+}
+
+
+/* ==========================================
+   ALT BILGI
+========================================== */
+
+.aiadmin-footer {
+  padding: 25px 15px;
+  margin-top: 25px;
+
+  border-top: 1px solid #29292f;
+
+  color: #71717a;
+
+  font-size: 11px;
+  line-height: 1.9;
+
+  text-align: center;
+}
+
+.aiadmin-footer strong {
+  color: #ff4141;
+
+  font-size: 13px;
+}
+
+
+/* ==========================================
+   SCROLLBAR
+========================================== */
+
+.aiadmin-app,
+.aiadmin-knowledge-content,
+.aiadmin-modal {
+  scrollbar-width: thin;
+  scrollbar-color: #991b1b #111116;
+}
+
+
+/* ==========================================
+   TABLET UYUMLULUK
+========================================== */
+
+@media (max-width: 950px) {
+
+  .aiadmin-app {
+    padding: 12px;
+  }
+
+  .aiadmin-header {
+    padding: 18px;
+  }
+
+  .aiadmin-stats {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .aiadmin-card {
+    padding: 18px;
+  }
+
+}
+
+
+/* ==========================================
+   TELEFON UYUMLULUK
+========================================== */
+
+@media (max-width: 600px) {
+
+  .aiadmin-app {
+    padding: 7px;
+    border-radius: 10px;
+  }
+
+  .aiadmin-header {
+    padding: 15px;
+    gap: 14px;
+  }
+
+  .aiadmin-brand {
+    gap: 10px;
+  }
+
+  .aiadmin-brand img,
+  .aiadmin-logo {
+    width: 50px;
+    height: 50px;
+
+    border-radius: 12px;
+  }
+
+  .aiadmin-brand h1 {
+    font-size: 18px;
+  }
+
+  .aiadmin-brand small {
+    font-size: 8px;
+  }
+
+  .aiadmin-brand p {
+    font-size: 11px;
+  }
+
+  .aiadmin-header-actions {
+    width: 100%;
+  }
+
+  .aiadmin-nav {
+    gap: 6px;
+    padding: 7px;
+  }
+
+  .aiadmin-nav button {
+    flex: 1 1 40%;
+
+    font-size: 11px;
+
+    padding: 8px;
+  }
+
+  .aiadmin-stat {
+    padding: 14px;
+
+    gap: 7px;
+  }
+
+  .aiadmin-stat strong {
+    font-size: 24px;
+  }
+
+  .aiadmin-stat small {
+    font-size: 11px;
+  }
+
+  .aiadmin-stat > span {
+    font-size: 9px;
+  }
+
+  .aiadmin-card {
+    padding: 14px;
+  }
+
+  .aiadmin-card h2 {
+    font-size: 18px;
+  }
+
+  .aiadmin-system-row {
+    font-size: 11px;
+    gap: 8px;
+  }
+
+  .aiadmin-filter {
+    grid-template-columns: 1fr;
+  }
+
+  .aiadmin-knowledge-list {
+    grid-template-columns: 1fr;
+  }
+
+  .aiadmin-chart {
+    height: 160px;
+    gap: 5px;
+  }
+
+  .aiadmin-chart-content {
+    gap: 2px;
+  }
+
+  .aiadmin-chart-bar {
+    border-radius: 2px 2px 0 0;
+  }
+
+  .aiadmin-modal {
+    padding: 16px;
+  }
+
+  .aiadmin-modal h2 {
+    font-size: 18px;
+  }
+
+  .aiadmin-app input:not([type="checkbox"]),
+  .aiadmin-app textarea,
+  .aiadmin-app select {
+    font-size: 16px;
+  }
+
+}
+
+
+/* ==========================================
+   ERISILEBILIRLIK
+========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .aiadmin-app,
+  .aiadmin-app * {
+    animation: none !important;
+    transition: none !important;
+  }
+
+}
+
+
+/* ==========================================
+   CAN SOCIAL AI ADMIN V1.0
+   CAN SOFTWARE OFFICIAL
+   FOUNDER: AHMET UTKU CAN
+   END OF FILE
+========================================== */
