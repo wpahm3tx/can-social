@@ -1,0 +1,1290 @@
+
+/* =========================================
+   CAN SOFTWARE OFFICIAL
+   CAN SOCIAL V8.0
+   FINANCE & AGENCY EDITION
+
+   Ortak premium tasarım dosyası
+   ========================================= */
+
+
+/* =========================================
+   1. ORTAK RENK VE TASARIM DEGISKENLERI
+   ========================================= */
+
+:is(
+  .cs-coin-store,
+  .fcm-root,
+  .fa-root,
+  .cw-root,
+  .am-root,
+  .an-root,
+  .crk-root,
+  .cg-root,
+  .csg-global-root,
+  .cg-effect-root
+) {
+  --v8-background: #09090d;
+  --v8-card: #17171d;
+  --v8-card-dark: #101015;
+  --v8-border: #34343e;
+
+  --v8-red: #ff3333;
+  --v8-red-dark: #900000;
+  --v8-gold: #ffd54a;
+  --v8-gold-dark: #d4af37;
+
+  --v8-green: #4ade80;
+  --v8-whatsapp: #25d366;
+  --v8-purple: #c084fc;
+  --v8-blue: #38bdf8;
+
+  --v8-text: #ffffff;
+  --v8-muted: #bcbcbc;
+
+  --v8-radius: 17px;
+
+  color-scheme: dark;
+
+  font-family:
+    Arial,
+    Helvetica,
+    sans-serif;
+}
+
+
+/* =========================================
+   2. ANA FINANS VE AJANS PANELLERI
+   ========================================= */
+
+:is(
+  .cs-coin-store,
+  .fcm-root,
+  .fa-root,
+  .cw-root,
+  .am-root,
+  .an-root,
+  .crk-root,
+  .cg-root
+):is(
+  .cs-coin-store,
+  .fcm-root,
+  .fa-root,
+  .cw-root,
+  .am-root,
+  .an-root,
+  .crk-root,
+  .cg-root
+) {
+  box-sizing: border-box;
+
+  width: 100%;
+
+  min-width: 0;
+
+  margin-left: auto;
+
+  margin-right: auto;
+
+  background: var(--v8-background);
+
+  color: var(--v8-text);
+
+  border: 1px solid #25252d;
+
+  border-radius: 20px;
+}
+
+:is(
+  .cs-coin-store,
+  .fcm-root,
+  .fa-root,
+  .cw-root,
+  .am-root,
+  .an-root,
+  .crk-root,
+  .cg-root
+) * {
+  box-sizing: border-box;
+}
+
+
+/* =========================================
+   3. ORTAK BASLIK TASARIMI
+   ========================================= */
+
+:is(
+  .cs-coin-store,
+  .fcm-root,
+  .fa-root,
+  .cw-root,
+  .am-root,
+  .an-root,
+  .crk-root,
+  .cg-root
+) :is(
+  .cs-coin-heading h1,
+  .fcm-heading h1,
+  .fa-heading h1,
+  .cw-heading h1,
+  .am-heading h1,
+  .an-heading h1,
+  .crk-heading h1,
+  .cg-heading h1
+) {
+  color: var(--v8-red);
+
+  font-weight: 900;
+
+  line-height: 1.3;
+
+  overflow-wrap: anywhere;
+
+  text-shadow:
+    0 0 16px #ff222233;
+}
+
+
+/* =========================================
+   4. ORTAK PREMIUM KARTLAR
+   ========================================= */
+
+:is(
+  .cs-coin-store,
+  .fcm-root,
+  .fa-root,
+  .cw-root,
+  .am-root,
+  .an-root,
+  .crk-root,
+  .cg-root
+) :is(
+  .cs-coin-summary,
+  .cs-coin-security,
+  .fcm-card,
+  .fa-card,
+  .cw-card,
+  .am-card,
+  .an-card,
+  .crk-card,
+  .cg-card
+) {
+  min-width: 0;
+
+  background: var(--v8-card);
+
+  border: 1px solid var(--v8-border);
+
+  border-radius: var(--v8-radius);
+
+  box-shadow:
+    0 5px 20px #00000018;
+}
+
+:is(
+  .fa-root,
+  .cw-root,
+  .am-root
+) :is(
+  .fa-stat,
+  .cw-stat,
+  .am-stat
+) {
+  min-width: 0;
+
+  border: 1px solid var(--v8-border);
+
+  background: linear-gradient(
+    145deg,
+    #1b1b22,
+    #131318
+  );
+
+  transition:
+    border-color .2s ease,
+    box-shadow .2s ease;
+}
+
+
+/* =========================================
+   5. ALTIN RENKLI KAZANC VE JETONLAR
+   ========================================= */
+
+:is(
+  .cs-coin-store,
+  .fcm-root,
+  .fa-root,
+  .cw-root,
+  .am-root,
+  .an-root,
+  .crk-root,
+  .cg-root
+) :is(
+  .cs-coin-price,
+  .cs-coin-wallet h2,
+  .cs-coin-total strong,
+  .fcm-preview h2,
+  .fcm-user-balance strong,
+  .fcm-history-amount,
+  .fa-stat .gold,
+  .cw-balance h2,
+  .cw-stat strong,
+  .cw-highlight strong,
+  .am-stat strong,
+  .am-member-stats strong,
+  .am-finance-hero h1,
+  .an-summary h2,
+  .crk-score strong,
+  .cg-wallet-info h2,
+  .cg-gift-price
+) {
+  color: var(--v8-gold);
+
+  font-variant-numeric: tabular-nums;
+
+  overflow-wrap: anywhere;
+
+  font-weight: 800;
+}
+
+
+/* =========================================
+   6. KIRMIZI NEON ANA BUTONLAR
+   ========================================= */
+
+:is(
+  .fcm-root,
+  .fa-root,
+  .cw-root,
+  .am-root,
+  .an-root,
+  .crk-root,
+  .cg-root
+) :is(
+  .fcm-primary,
+  .fa-primary,
+  .cw-primary,
+  .am-primary,
+  .an-primary,
+  .crk-primary,
+  .cg-primary
+) {
+  min-height: 44px;
+
+  padding: 13px 16px;
+
+  border: 1px solid #ff4444;
+
+  border-radius: 11px;
+
+  background: linear-gradient(
+    135deg,
+    #e52323,
+    #900000
+  );
+
+  color: #ffffff;
+
+  font-size: 12px;
+
+  font-weight: 800;
+
+  text-align: center;
+
+  box-shadow:
+    0 0 12px #ff222222;
+
+  transition:
+    filter .2s ease,
+    box-shadow .2s ease;
+}
+
+
+/* =========================================
+   7. IKINCIL BUTONLAR
+   ========================================= */
+
+:is(
+  .fcm-root,
+  .fa-root,
+  .cw-root,
+  .am-root,
+  .an-root,
+  .crk-root,
+  .cg-root
+) :is(
+  .fcm-secondary,
+  .fa-secondary,
+  .cw-secondary,
+  .am-secondary,
+  .an-secondary,
+  .crk-secondary,
+  .cg-secondary
+) {
+  min-height: 40px;
+
+  border: 1px solid #44444e;
+
+  border-radius: 10px;
+
+  background: #24242b;
+
+  color: #eeeeee;
+
+  font-weight: 700;
+}
+
+
+/* =========================================
+   8. ONAY BUTONLARI
+   ========================================= */
+
+:is(
+  .fa-root,
+  .an-root
+) :is(
+  .fa-approve,
+  .an-accept
+) {
+  min-height: 44px;
+
+  background: linear-gradient(
+    135deg,
+    #16803b,
+    #10592a
+  );
+
+  color: #ffffff;
+
+  border: 1px solid #279d50;
+
+  border-radius: 10px;
+
+  font-weight: 800;
+}
+
+
+/* =========================================
+   9. REDDETME VE IPTAL BUTONLARI
+   ========================================= */
+
+:is(
+  .fa-root,
+  .cw-root,
+  .am-root,
+  .an-root
+) :is(
+  .fa-reject,
+  .cw-cancel,
+  .am-danger,
+  .an-reject
+) {
+  min-height: 44px;
+
+  background: #391414;
+
+  color: #ffb5b5;
+
+  border: 1px solid #a82d2d;
+
+  border-radius: 10px;
+
+  font-weight: 800;
+}
+
+
+/* =========================================
+   10. WHATSAPP DESTEK BUTONLARI
+   ========================================= */
+
+:is(
+  .cs-coin-store,
+  .fa-root,
+  .cw-root
+) :is(
+  .cs-coin-whatsapp,
+  .fa-whatsapp,
+  .cw-whatsapp
+) {
+  display: flex;
+
+  justify-content: center;
+
+  align-items: center;
+
+  gap: 9px;
+
+  min-height: 48px;
+
+  padding: 15px;
+
+  border: 1px solid #25d366;
+
+  border-radius: 12px;
+
+  background: linear-gradient(
+    135deg,
+    #128c7e,
+    #08763b
+  );
+
+  color: #ffffff;
+
+  text-decoration: none;
+
+  font-size: 13px;
+
+  font-weight: 800;
+
+  text-align: center;
+
+  box-shadow:
+    0 0 15px #25d36618;
+}
+
+
+/* =========================================
+   11. BUTON ETKILESIMLERI
+   ========================================= */
+
+@media (hover: hover) {
+
+  :is(
+    .cs-coin-store,
+    .fcm-root,
+    .fa-root,
+    .cw-root,
+    .am-root,
+    .an-root,
+    .crk-root,
+    .cg-root
+  ) button:not(:disabled):hover {
+    filter: brightness(1.12);
+  }
+
+  :is(
+    .fa-root,
+    .cw-root,
+    .am-root
+  ) :is(
+    .fa-stat,
+    .cw-stat,
+    .am-stat
+  ):hover {
+    border-color: #8d702e;
+
+    box-shadow:
+      0 0 15px #d4af3718;
+  }
+
+}
+
+:is(
+  .cs-coin-store,
+  .fcm-root,
+  .fa-root,
+  .cw-root,
+  .am-root,
+  .an-root,
+  .crk-root,
+  .cg-root
+) button:disabled {
+  opacity: .5;
+
+  cursor: not-allowed;
+
+  filter: none;
+
+  box-shadow: none;
+}
+
+
+/* =========================================
+   12. KLAVYE ERISILEBILIRLIGI
+   ========================================= */
+
+:is(
+  .cs-coin-store,
+  .fcm-root,
+  .fa-root,
+  .cw-root,
+  .am-root,
+  .an-root,
+  .crk-root,
+  .cg-root,
+  .csg-global-root,
+  .cg-effect-root
+) :is(
+  button,
+  input,
+  textarea,
+  select,
+  a
+):focus-visible {
+  outline: 2px solid var(--v8-gold);
+
+  outline-offset: 3px;
+}
+
+
+/* =========================================
+   13. FORM ALANLARI
+   ========================================= */
+
+:is(
+  .fcm-root,
+  .fa-root,
+  .cw-root,
+  .am-root,
+  .an-root,
+  .crk-root,
+  .cg-root
+) :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
+  textarea,
+  select
+) {
+  box-sizing: border-box;
+
+  width: 100%;
+
+  min-width: 0;
+
+  max-width: 100%;
+
+  padding: 14px;
+
+  background: #0d0d12;
+
+  color: #ffffff;
+
+  border: 1px solid #44444e;
+
+  border-radius: 11px;
+
+  font-family: inherit;
+
+  font-size: 16px;
+}
+
+:is(
+  .fcm-root,
+  .fa-root,
+  .cw-root,
+  .am-root,
+  .an-root,
+  .crk-root,
+  .cg-root
+) :is(
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  select
+):focus {
+  border-color: var(--v8-red);
+
+  box-shadow:
+    0 0 12px #ff222222;
+}
+
+
+/* =========================================
+   14. AKTIF MENU VE SEKMELER
+   ========================================= */
+
+:is(
+  .fa-root,
+  .cw-root,
+  .am-root,
+  .an-root,
+  .crk-root,
+  .cg-root
+) :is(
+  .fa-tab.active,
+  .cw-tab.active,
+  .am-tab.active,
+  .an-tab.active,
+  .crk-tab.active,
+  .crk-type.active,
+  .cg-tab.active
+) {
+  background: linear-gradient(
+    135deg,
+    #431717,
+    #2b1111
+  );
+
+  border-color: #ff3333;
+
+  color: #ffffff;
+
+  box-shadow:
+    0 0 10px #ff222222;
+}
+
+
+/* =========================================
+   15. CAN MEDYA LOGO TASARIMI
+   ========================================= */
+
+:is(
+  .am-root,
+  .an-root,
+  .crk-root
+) :is(
+  .am-header-logo,
+  .am-hero-logo,
+  .am-small-logo,
+  .am-finance-logo,
+  .am-footer-logo,
+  .an-agency-logo,
+  .crk-avatar
+) {
+  object-fit: contain;
+
+  border-radius: 50%;
+
+  flex-shrink: 0;
+
+  background: #090909;
+
+  border-color: var(--v8-gold-dark);
+}
+
+.am-root .am-hero-logo {
+  box-shadow:
+    0 0 20px #d4af3744,
+    0 0 45px #d4af3718;
+}
+
+.am-root .am-official,
+.an-root .an-official {
+  background: linear-gradient(
+    135deg,
+    #392b0e,
+    #211a0b
+  );
+
+  border: 1px solid #96752d;
+
+  color: #ffd54a;
+
+  font-weight: 800;
+}
+
+
+/* =========================================
+   16. CAN MEDYA PROFIL ROZETLERI
+   ========================================= */
+
+.cs-agency-badge {
+  vertical-align: middle;
+
+  max-width: 100%;
+
+  overflow-wrap: anywhere;
+}
+
+.cs-agency-badge img {
+  object-fit: contain;
+
+  border-radius: 50%;
+
+  flex-shrink: 0;
+}
+
+.cs-agency-owner {
+  filter: drop-shadow(
+    0 0 4px #d4af3722
+  );
+}
+
+
+/* =========================================
+   17. SIRALAMA MADALYALARI
+   ========================================= */
+
+.crk-root .crk-row.rank-1,
+.am-root .am-rank.rank-1 {
+  border-color: #d4af37;
+
+  background: linear-gradient(
+    135deg,
+    #382a0e,
+    #191712
+  );
+}
+
+.crk-root .crk-row.rank-2,
+.am-root .am-rank.rank-2 {
+  border-color: #90909b;
+
+  background: linear-gradient(
+    135deg,
+    #282830,
+    #19191f
+  );
+}
+
+.crk-root .crk-row.rank-3,
+.am-root .am-rank.rank-3 {
+  border-color: #a06c45;
+
+  background: linear-gradient(
+    135deg,
+    #302219,
+    #1c1817
+  );
+}
+
+.crk-root .crk-champion {
+  box-shadow:
+    0 0 25px #d4af3733;
+
+  border-color: #d4af37;
+}
+
+
+/* =========================================
+   18. CANLI YAYIN DURUMU
+   ========================================= */
+
+.am-root .am-status.live {
+  background: #b00000;
+
+  color: #ffffff;
+
+  border: 1px solid #ff3333;
+
+  box-shadow:
+    0 0 10px #ff222233;
+}
+
+.an-root .an-active {
+  background: #143921;
+
+  color: #91f4b1;
+
+  border: 1px solid #276c40;
+}
+
+
+/* =========================================
+   19. HEDIYE VE JETON PAKETLERI
+   ========================================= */
+
+.cs-coin-store .cs-coin-package,
+.cg-root .cg-gift {
+  min-width: 0;
+
+  border-radius: 14px;
+
+  transition:
+    border-color .2s ease,
+    background .2s ease,
+    box-shadow .2s ease;
+}
+
+.cs-coin-store .cs-coin-package.selected {
+  background: linear-gradient(
+    145deg,
+    #381616,
+    #241215
+  );
+
+  border-color: #ff3333;
+}
+
+.cg-root .cg-gift.selected {
+  border-color: var(
+    --cg-card-color,
+    #ffd54a
+  );
+
+  box-shadow:
+    0 0 15px var(
+      --cg-card-glow,
+      #d4af3733
+    );
+}
+
+.cg-root .cg-global-tag {
+  font-weight: 800;
+
+  letter-spacing: .3px;
+}
+
+
+/* =========================================
+   20. GLOBAL HEDIYE DUYURULARI
+   ========================================= */
+
+.csg-global-root .csg-global-banner {
+  border-radius: 18px;
+
+  max-height: calc(100dvh - 100px);
+
+  overflow-y: auto;
+
+  overscroll-behavior: contain;
+}
+
+.csg-global-root .csg-global-info h2 {
+  line-height: 1.25;
+
+  font-weight: 900;
+
+  overflow-wrap: anywhere;
+}
+
+.csg-global-root .csg-global-watch {
+  min-height: 44px;
+
+  font-weight: 900;
+}
+
+.csg-global-root .csg-global-close {
+  min-width: 32px;
+
+  min-height: 32px;
+}
+
+
+/* =========================================
+   21. CANLI HEDIYE ANIMASYONLARI
+   ========================================= */
+
+.cg-effect-root .cg-effect-card {
+  max-height: calc(100dvh - 180px);
+
+  overflow-y: auto;
+}
+
+.cg-effect-root .cg-effect-value {
+  font-variant-numeric: tabular-nums;
+
+  font-weight: 900;
+}
+
+.cg-effect-root .cg-effect-close {
+  min-width: 32px;
+
+  min-height: 32px;
+}
+
+
+/* =========================================
+   22. KARTLI ODEME DUYURULARI
+   ========================================= */
+
+.cs-coin-store .cs-coin-announcement,
+.fa-root .fa-payment,
+.cw-root .cw-payment {
+  border: 1px solid #8b6825;
+
+  background: radial-gradient(
+    ellipse at top,
+    #33250f,
+    #171419 65%
+  );
+}
+
+.cs-coin-store .cs-coin-announcement strong,
+.fa-root .fa-payment > strong,
+.cw-root .cw-payment > strong {
+  color: #ffd54a;
+
+  font-variant-numeric: tabular-nums;
+
+  overflow-wrap: anywhere;
+}
+
+
+/* =========================================
+   23. TEST MODU UYARILARI
+   ========================================= */
+
+:is(
+  .fcm-root,
+  .fa-root,
+  .cw-root,
+  .am-root,
+  .an-root,
+  .crk-root,
+  .cg-root
+) :is(
+  .fcm-warning,
+  .fa-warning,
+  .cw-warning,
+  .am-warning,
+  .an-warning,
+  .crk-warning,
+  .cg-warning
+) {
+  background: #29200f;
+
+  color: #ffe29a;
+
+  border: 1px solid #806222;
+
+  border-radius: 12px;
+
+  line-height: 1.7;
+}
+
+
+/* =========================================
+   24. HATA MESAJLARI
+   ========================================= */
+
+:is(
+  .cs-coin-store,
+  .fcm-root,
+  .fa-root,
+  .cw-root,
+  .am-root,
+  .an-root,
+  .crk-root,
+  .cg-root
+) :is(
+  .cs-coin-error,
+  .fcm-error,
+  .fa-error,
+  .cw-error,
+  .am-error,
+  .an-error,
+  .crk-error,
+  .cg-error
+) {
+  background: #391414;
+
+  border: 1px solid #922727;
+
+  color: #ffb5b5;
+
+  border-radius: 12px;
+
+  line-height: 1.7;
+
+  overflow-wrap: anywhere;
+}
+
+
+/* =========================================
+   25. BASARILI ISLEM MESAJLARI
+   ========================================= */
+
+:is(
+  .fcm-root,
+  .fa-root,
+  .cw-root,
+  .am-root,
+  .an-root,
+  .crk-root,
+  .cg-root
+) :is(
+  .fcm-success,
+  .fa-success,
+  .cw-success,
+  .am-success,
+  .an-success,
+  .crk-success,
+  .cg-success
+) {
+  background: #102d1b;
+
+  border: 1px solid #286e41;
+
+  color: #98f4b7;
+
+  border-radius: 12px;
+
+  line-height: 1.7;
+
+  overflow-wrap: anywhere;
+}
+
+
+/* =========================================
+   26. ISLEM GECMISI KARTLARI
+   ========================================= */
+
+:is(
+  .fcm-root,
+  .fa-root,
+  .cw-root,
+  .am-root,
+  .an-root
+) :is(
+  .fcm-history-item,
+  .fa-withdrawal,
+  .cw-history-item,
+  .am-member,
+  .an-invitation
+) {
+  background: var(--v8-card-dark);
+
+  border: 1px solid var(--v8-border);
+
+  border-radius: 13px;
+
+  min-width: 0;
+
+  overflow-wrap: anywhere;
+}
+
+.an-root .an-invitation.unread {
+  background: linear-gradient(
+    135deg,
+    #2b210e,
+    #111116
+  );
+
+  border-color: #967329;
+}
+
+
+/* =========================================
+   27. ORTAK ALT BILGI
+   ========================================= */
+
+:is(
+  .cs-coin-store,
+  .fcm-root,
+  .fa-root,
+  .cw-root,
+  .am-root,
+  .an-root,
+  .crk-root,
+  .cg-root
+) :is(
+  .cs-coin-footer,
+  .fcm-footer,
+  .fa-footer,
+  .cw-footer,
+  .am-footer,
+  .an-footer,
+  .crk-footer,
+  .cg-footer
+) {
+  margin-top: 24px;
+
+  padding-top: 26px;
+
+  border-top: 1px solid #292930;
+
+  text-align: center;
+}
+
+
+/* =========================================
+   28. TABLET UYUMLULUK
+   ========================================= */
+
+@media (max-width: 850px) {
+
+  :is(
+    .fa-root,
+    .cw-root,
+    .am-root
+  ) :is(
+    .fa-stat-grid,
+    .cw-stat-grid,
+    .am-stat-grid
+  ) {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap: 12px;
+  }
+
+  .cs-coin-store .cs-coin-packages {
+    grid-template-columns:
+      repeat(3, minmax(0, 1fr));
+  }
+
+}
+
+
+/* =========================================
+   29. TELEFON UYUMLULUK
+   ========================================= */
+
+@media (max-width: 540px) {
+
+  :is(
+    .cs-coin-store,
+    .fcm-root,
+    .fa-root,
+    .cw-root,
+    .am-root,
+    .an-root,
+    .crk-root,
+    .cg-root
+  ):is(
+    .cs-coin-store,
+    .fcm-root,
+    .fa-root,
+    .cw-root,
+    .am-root,
+    .an-root,
+    .crk-root,
+    .cg-root
+  ) {
+    padding: 12px;
+
+    border-radius: 12px;
+  }
+
+  :is(
+    .fcm-root,
+    .fa-root,
+    .cw-root,
+    .am-root,
+    .an-root,
+    .crk-root,
+    .cg-root
+  ) :is(
+    .fcm-card,
+    .fa-card,
+    .cw-card,
+    .am-card,
+    .an-card,
+    .crk-card,
+    .cg-card
+  ) {
+    padding: 14px;
+
+    border-radius: 13px;
+  }
+
+  .cs-coin-store .cs-coin-packages {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap: 9px;
+  }
+
+  .cg-root .cg-gift-grid {
+    grid-template-columns:
+      repeat(3, minmax(0, 1fr));
+
+    gap: 8px;
+  }
+
+  :is(
+    .fa-root,
+    .cw-root,
+    .am-root
+  ) :is(
+    .fa-action-grid,
+    .cw-action-grid,
+    .am-action-grid
+  ) {
+    grid-template-columns: 1fr;
+  }
+
+  :is(
+    .fa-root,
+    .cw-root,
+    .am-root
+  ) :is(
+    .fa-stat,
+    .cw-stat,
+    .am-stat
+  ) {
+    padding: 13px;
+  }
+
+  .am-root .am-hero-logo {
+    width: 145px;
+
+    height: 145px;
+  }
+
+  .crk-root .crk-row {
+    flex-wrap: wrap;
+
+    gap: 9px;
+  }
+
+  .crk-root .crk-score {
+    width: 100%;
+
+    padding-top: 9px;
+  }
+
+  .csg-global-root .csg-global-banner {
+    border-radius: 13px;
+
+    padding: 12px;
+  }
+
+}
+
+
+/* =========================================
+   30. COK KUCUK TELEFON EKRANLARI
+   ========================================= */
+
+@media (max-width: 360px) {
+
+  .cg-root .cg-gift-grid {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .an-root .an-actions,
+  .fa-root .fa-request-actions {
+    grid-template-columns: 1fr;
+  }
+
+  :is(
+    .fa-root,
+    .cw-root,
+    .am-root
+  ) :is(
+    .fa-stat-grid,
+    .cw-stat-grid,
+    .am-stat-grid
+  ) {
+    grid-template-columns: 1fr;
+  }
+
+}
+
+
+/* =========================================
+   31. HAREKET HASSASIYETI VE ERISILEBILIRLIK
+   ========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+  :is(
+    .cs-coin-store,
+    .fcm-root,
+    .fa-root,
+    .cw-root,
+    .am-root,
+    .an-root,
+    .crk-root,
+    .cg-root,
+    .csg-global-root,
+    .cg-effect-root
+  ) * {
+    animation: none !important;
+
+    transition: none !important;
+
+    scroll-behavior: auto !important;
+  }
+
+}
+
+
+/* =========================================
+   CAN SOFTWARE OFFICIAL
+   CAN SOCIAL V8.0
+   CAN MEDYA AGENCY SYSTEM
+
+   TURKIYE'DEN DUNYAYA
+   ========================================= */
