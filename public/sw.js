@@ -1,4 +1,4 @@
-const CACHE = "can-social-v7";
+const CACHE = "can-social-v8";
 
 self.addEventListener("install", event => {
   event.waitUntil(self.skipWaiting());
