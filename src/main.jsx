@@ -47,6 +47,7 @@ import Wallet from "./Wallet.jsx";
 import CoinStore from "./CoinStore.jsx";
 import Ranking from "./Ranking.jsx";
 import AgencyManager from "./AgencyManager.jsx";
+import AgencyApplications from "./AgencyApplications.jsx";
 import AgencyNotifications from "./AgencyNotifications.jsx";
 import AgencyBadge from "./AgencyBadge.jsx";
 import FinanceAdmin from "./FinanceAdmin.jsx";
@@ -2779,6 +2780,7 @@ function Dashboard({ session }) {
     ["coins", "🛒", "Jeton mağazası"],
     ["ranking", "🏆", "Sıralamalar"],
     ["agency", "👑", "Ajans"],
+    ["agency-apply", "＋", "Ajans başvurusu"],
     ["agency-notifications", "🔔", "Ajans davetleri" + (agencyUnread ? ` (${agencyUnread})` : "")],
 
     ["profile", "♙", "Profil"],
@@ -2813,6 +2815,7 @@ function Dashboard({ session }) {
 
 
   if (founder) {
+    menus.push(["agency-review", "◆", "Ajans başvuruları"]);
     menus.push(["finance-admin", "◆", "Finans (TEST)"], ["founder-coins", "🪙", "Jeton Ver (TEST)"]);
   }
 
@@ -3340,6 +3343,8 @@ function Dashboard({ session }) {
 
         {page === "wallet" && <Wallet db={db} user={user} logo={logo} onClose={() => navigate("home")} />}
         {page === "coins" && <CoinStore db={db} user={user} logo={logo} onClose={() => navigate("home")} />}
+        {page === "agency-apply" && <AgencyApplications db={db} user={user} />}
+        {page === "agency-review" && founder && <AgencyApplications db={db} user={user} admin />}
         {page === "agency" && <AgencyManager db={db} user={user} logo={logo} onClose={() => navigate("home")} />}
         {page === "agency-notifications" && <AgencyNotifications db={db} user={user} logo={logo} onUnreadChange={setAgencyUnread} onClose={() => navigate("home")} />}
         {page === "ranking" && <Ranking db={db} user={user} logo={logo} onClose={() => navigate("home")} />}
