@@ -11,6 +11,8 @@ import CoinStore from "./CoinStore";
 const WHATSAPP_URL =
   "https://wa.me/2250153250455";
 
+const conversionFee = coins => Math.ceil(coins * 100 / 3);
+const withdrawalFee = kurus => Math.ceil(kurus * 2 / 3) * 10;
 const MAX_CONVERSION = 1000000;
 const MAX_WALLET = 10000000;
 
@@ -306,11 +308,12 @@ function WalletContent({
     Number.isSafeInteger(requestedKurus) &&
     requestedKurus >= 100 &&
     requestedKurus <= 5000000 &&
-    requestedKurus <= availableKurus;
+    requestedKurus * 10 + withdrawalFee(requestedKurus) <= Math.round(availableIncome * 1000);
 
   const canOperate =
     Boolean(wallet) &&
     wallet.test_mode === true &&
+    wallet.transaction_fee_percent === 40 &&
     !loading &&
     !busy &&
     !pending;
@@ -379,6 +382,12 @@ function WalletContent({
       // Islem kimligi saklanamazsa
       // veritabanina istek gonderilmez.
 
+      if (payload.feeUnits !== (payload.type === "conversion" ? conversionFee(payload.amount) : withdrawalFee(payload.amount))) {
+        clearPending(payload);
+        setError("Eski işlem komisyon onayı içermiyor. Güncel bakiyeyi ve geçmişi kontrol ederek yeniden onaylayın.");
+        await loadWallet();
+        return;
+      }
       savePending(payload);
 
       let result;
@@ -386,20 +395,22 @@ function WalletContent({
       if (payload.type === "conversion") {
 
         result = await db.rpc(
-          "social_v8_convert_test_earnings",
+          "social_v8_convert_with_fee",
           {
             p_coins: payload.amount,
             p_request: payload.requestId,
+            p_fee_units: payload.feeUnits,
           }
         );
 
       } else if (payload.type === "withdrawal") {
 
         result = await db.rpc(
-          "social_v8_request_test_withdrawal",
+          "social_v8_withdraw_with_fee",
           {
             p_amount_kurus: payload.amount,
             p_request: payload.requestId,
+            p_fee_units: payload.feeUnits,
           }
         );
 
@@ -537,7 +548,8 @@ function WalletContent({
     const accepted = window.confirm(
       "KAZANCI JETONA DÖNÜŞTÜR\n\n" +
       "Harcanacak test kazancı: " +
-      moneyTR(requestedCoins * 5 / 100) +
+      moneyTR((requestedCoins * 50 + conversionFee(requestedCoins)) / 1000) +
+      "\nCAN SOCIAL %40 komisyon: " + moneyTR(conversionFee(requestedCoins) / 1000) +
       "\nAlınacak test jetonu: " +
       numberTR(requestedCoins) +
       "\n\nİşlemi onaylıyor musunuz?"
@@ -556,6 +568,7 @@ function WalletContent({
     await executeTransaction({
       type: "conversion",
       amount: requestedCoins,
+      feeUnits: conversionFee(requestedCoins),
       requestId: crypto.randomUUID(),
     });
   }
@@ -573,8 +586,9 @@ function WalletContent({
 
     const accepted = window.confirm(
       "TEST PARA ÇEKME TALEBİ\n\n" +
-      "Tutar: " +
-      moneyTR(requestedKurus / 100) +
+      "Net çekim: " + moneyTR(requestedKurus / 100) +
+      "\nCAN SOCIAL %40 komisyon: " + moneyTR(withdrawalFee(requestedKurus) / 1000) +
+      "\nToplam kazanç kesintisi: " + moneyTR((requestedKurus * 10 + withdrawalFee(requestedKurus)) / 1000) +
       "\n\nBu işlem yalnızca test amaçlıdır." +
       "\nGerçek para gönderilmeyecektir." +
       "\n\nDevam edilsin mi?"
@@ -593,6 +607,7 @@ function WalletContent({
     await executeTransaction({
       type: "withdrawal",
       amount: requestedKurus,
+      feeUnits: withdrawalFee(requestedKurus),
       requestId: crypto.randomUUID(),
     });
   }
@@ -997,7 +1012,7 @@ function WalletContent({
             </div>
 
             <p className="cw-muted">
-              Ajans komisyonu tanımlanmamıştır.
+              Ajans komisyonu %0. CAN SOCIAL dönüşüm ve çekim komisyonu %40 (işlem toplamından; küsurat yukarı yuvarlanır).
               Test kazançları gerçek gelir değildir.
             </p>
 
@@ -1142,12 +1157,12 @@ function WalletContent({
 
               <div className="cw-line">
 
-                <span>Harcanacak test kazancı</span>
+                <span>Komisyon dahil harcanacak test kazancı</span>
 
                 <strong>
                   {validConversion
                     ? moneyTR(
-                        requestedCoins * 5 / 100
+                        (requestedCoins * 50 + conversionFee(requestedCoins)) / 1000
                       )
                     : "—"}
                 </strong>
@@ -1170,8 +1185,9 @@ function WalletContent({
 
             </div>
 
+            <p>CAN SOCIAL komisyonu: {validConversion ? moneyTR(conversionFee(requestedCoins) / 1000) : "—"}</p>
             <p className="cw-muted">
-              1 TL test kazancı = 20 test jetonu.
+              CAN SOCIAL %40 işlem komisyonu dahil 1 TL test kazancı = en fazla 12 test jetonu.
               Dönüştürülen tutar tekrar çekilemez.
             </p>
 
@@ -1249,7 +1265,7 @@ function WalletContent({
           <form onSubmit={requestWithdrawal}>
 
             <label htmlFor="cw-withdraw-amount">
-              Test çekim tutarı (TL)
+              Net test çekim tutarı (TL)
             </label>
 
             <input
@@ -1277,7 +1293,7 @@ function WalletContent({
                     className="cw-secondary"
                     disabled={
                       !canOperate ||
-                      value * 100 > availableKurus
+                      value * 1000 + withdrawalFee(value * 100) > Math.round(availableIncome * 1000)
                     }
                     onClick={() =>
                       setWithdrawAmount(
@@ -1307,6 +1323,8 @@ function WalletContent({
 
             </div>
 
+            <p>CAN SOCIAL %40 komisyon: {validWithdrawal ? moneyTR(withdrawalFee(requestedKurus)/1000) : "—"}</p>
+            <p>Toplam kazanç kesintisi: {validWithdrawal ? moneyTR((requestedKurus*10+withdrawalFee(requestedKurus))/1000) : "—"}</p>
             <button
               type="submit"
               className="cw-primary cw-full"
@@ -1390,6 +1408,8 @@ function WalletContent({
                     <p className="cw-muted">
                       TEST PARA ÇEKME
                     </p>
+
+                    <p>CAN SOCIAL komisyonu: {moneyTR(Number(item.fee_units || 0)/1000)}</p>
 
                     {item.review_note && (
                       <p className="cw-note">
@@ -1480,7 +1500,7 @@ function WalletContent({
 
                       <strong>
                         {moneyTR(
-                          Number(item.spent_units) /
+                          (Number(item.spent_units) + Number(item.fee_units || 0)) /
                           1000
                         )}
                       </strong>
