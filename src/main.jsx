@@ -43,12 +43,15 @@ import LegalAdmin from "./LegalAdmin.jsx";
 import LegalGate from "./LegalGate.jsx";
 import CookieConsent from "./CookieConsent.jsx";
 
-// ==========================================
-// YAPAY ZEKA SISTEMI
-// ==========================================
-
-import AISupport from "./AISupport.jsx";
-import AIAdmin from "./AIAdmin.jsx";
+import Wallet from "./Wallet.jsx";
+import CoinStore from "./CoinStore.jsx";
+import Ranking from "./Ranking.jsx";
+import AgencyManager from "./AgencyManager.jsx";
+import AgencyNotifications from "./AgencyNotifications.jsx";
+import AgencyBadge from "./AgencyBadge.jsx";
+import FinanceAdmin from "./FinanceAdmin.jsx";
+import FounderCoinManager from "./FounderCoinManager.jsx";
+import GlobalGiftBanner from "./GlobalGiftBanner.jsx";
 
 // ==========================================
 // LOGO VE TASARIM
@@ -59,18 +62,17 @@ import logo from "../Uluyan Kurt ve Kızıl Dünya Logo.png";
 import "./style.css";
 import "./V7.css";
 import "./LegalCenter.css";
-import "./AISupport.css";
-import "./AIAdmin.css";
+import "./V8Finance.css";
 
 
 // ==========================================
 // CAN SOCIAL V7.0
-// AI & LEGAL CENTER EDITION
+// LIVE & FINANCE BETA
 // CAN SOFTWARE OFFICIAL
 // FOUNDER: AHMET UTKU CAN
 // ==========================================
 
-const VERSION = "7.0.0";
+const VERSION = "8.0.0 BETA";
 
 const db = createClient(
 
@@ -164,6 +166,7 @@ function Name({ person }) {
         />
 
       )}
+      {person?.id && <AgencyBadge db={db} userId={person.id} compact />}
 
     </span>
 
@@ -915,6 +918,31 @@ function ProfileEditor({
   ]);
 
 
+  async function uploadAvatar(e) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || busy) return;
+    const formats = {"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
+    if (!formats[file.type] || file.size > 5242880 || !file.size) {
+      setNotice("JPG, PNG veya WebP seçin (en fazla 5 MB).");
+      return;
+    }
+    setBusy(true);
+    setNotice("");
+    try {
+      const path = user.id + "/" + crypto.randomUUID() + "." + formats[file.type];
+      check(await db.storage.from("avatars").upload(path, file, {contentType:file.type,upsert:false}));
+      const url = db.storage.from("avatars").getPublicUrl(path).data.publicUrl;
+      check(await db.from("profiles").update({avatar_url:url}).eq("id",user.id).select("id").single());
+      setNotice("Profil fotoğrafı güncellendi.");
+      await reload();
+    } catch (error) {
+      setNotice(error.message || "Profil fotoğrafı güncellenemedi.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function save(e) {
 
     e.preventDefault();
@@ -998,6 +1026,10 @@ function ProfileEditor({
     >
 
       <h2>Profili Düzenle</h2>
+      <Avatar person={profile} size={90} />
+      <label>Profil fotoğrafını değiştir
+        <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={uploadAvatar} />
+      </label>
 
 
       <input
@@ -2384,8 +2416,8 @@ function Dashboard({ session }) {
   const [legalAdmin, setLegalAdmin] =
     useState(false);
 
-  const [aiAdmin, setAIAdmin] =
-    useState(false);
+  const [founder, setFounder] = useState(false);
+  const [requestedLive, setRequestedLive] = useState(null);
 
 
   // SAYFA AYARLARI
@@ -2420,7 +2452,7 @@ function Dashboard({ session }) {
 
     try {
 
-      const [p, f, a, l, ai] =
+      const [p, f, a, l, founderResult] =
 
         await Promise.all([
 
@@ -2461,17 +2493,7 @@ function Dashboard({ session }) {
           ),
 
 
-          db.rpc(
-
-            "social_has_permission",
-
-            {
-
-              p_permission: "ai"
-
-            }
-
-          )
+          db.rpc("social_v8_finance_is_founder")
 
         ]);
 
@@ -2522,13 +2544,7 @@ function Dashboard({ session }) {
       );
 
 
-      setAIAdmin(
-
-        !ai.error &&
-
-        ai.data === true
-
-      );
+      setFounder(!founderResult.error && founderResult.data === true);
 
 
       setNotice("");
@@ -2547,17 +2563,7 @@ function Dashboard({ session }) {
       }
 
 
-      if (ai.error) {
 
-        console.warn(
-
-          "AI yetki kontrolü:",
-
-          ai.error.message
-
-        );
-
-      }
 
 
     } catch (e) {
@@ -2657,13 +2663,7 @@ function Dashboard({ session }) {
   }
 
 
-  function openAI() {
 
-    setStory(null);
-
-    setPage("ai");
-
-  }
 
 
   function navigate(id) {
@@ -2757,7 +2757,11 @@ function Dashboard({ session }) {
 
     ["live", "🔴", "Canlı Yayın"],
 
-    ["ai", "🤖", "CAN SOCIAL AI"],
+    ["wallet", "🪙", "Cüzdan"],
+    ["coins", "🛒", "Jeton mağazası"],
+    ["ranking", "🏆", "Sıralamalar"],
+    ["agency", "👑", "Ajans"],
+    ["agency-notifications", "🔔", "Ajans davetleri"],
 
     ["profile", "♙", "Profil"],
 
@@ -2790,14 +2794,8 @@ function Dashboard({ session }) {
   }
 
 
-  if (aiAdmin) {
-
-    menus.push(
-
-      ["ai-admin", "🧠", "AI Yönetimi"]
-
-    );
-
+  if (founder) {
+    menus.push(["finance-admin", "◆", "Finans (TEST)"], ["founder-coins", "🪙", "Test jeton yönetimi"]);
   }
 
 
@@ -2830,6 +2828,7 @@ function Dashboard({ session }) {
     <div className="app-shell">
 
 
+      <GlobalGiftBanner db={db} user={user} onOpenLive={id => { setRequestedLive({id, nonce: Date.now()}); navigate("live"); }} />
       {/* V7.0 SISTEMLERI */}
 
       <V7System
@@ -3122,35 +3121,7 @@ function Dashboard({ session }) {
             </div>
 
 
-            <section className="card">
-
-              <h3>
-
-                🤖 CAN SOCIAL AI
-
-              </h3>
-
-              <p>
-
-                Platform hakkında sorularınız mı var?
-
-                Yapay zekâ destek asistanımıza ulaşın.
-
-              </p>
-
-              <button
-
-                className="ghost"
-
-                onClick={openAI}
-
-              >
-
-                Yapay Zekâ Asistanını Aç
-
-              </button>
-
-            </section>
+            <section className="card"><h3>CAN SOCIAL V8 BETA</h3><p>Jeton, hediye ve kazanç işlemleri test modundadır. Gerçek ödeme kapalıdır.</p><button className="ghost" onClick={() => navigate("wallet")}>Cüzdan</button> <button className="ghost" onClick={() => navigate("ranking")}>Sıralamalar</button></section>
 
 
             <Composer
@@ -3327,10 +3298,7 @@ function Dashboard({ session }) {
         )}
 
 
-        {/* =================================
-            MEVCUT CANLI YAYIN
-            V8.0'A KADAR KORUNACAK
-        ================================= */}
+        {/* CAN SOCIAL LIVE V8 */}
 
         {page === "live" && (
 
@@ -3343,40 +3311,22 @@ function Dashboard({ session }) {
             profile={me}
 
             logo={logo}
+            admin={admin}
+            onProfile={openProfile}
+            requestedLive={requestedLive}
 
           />
 
         )}
 
 
-        {/* =================================
-            CAN SOCIAL AI SUPPORT
-            OPENAI EDITION
-        ================================= */}
-
-        {page === "ai" && (
-
-          <AISupport
-
-            key={user.id}
-
-            db={db}
-
-            user={user}
-
-            logo={logo}
-
-            onClose={() =>
-
-              navigate("home")
-
-            }
-
-            onLegal={openLegal}
-
-          />
-
-        )}
+        {page === "wallet" && <Wallet db={db} user={user} logo={logo} onClose={() => navigate("home")} />}
+        {page === "coins" && <CoinStore db={db} user={user} logo={logo} onClose={() => navigate("home")} />}
+        {page === "agency" && <AgencyManager db={db} user={user} logo={logo} onClose={() => navigate("home")} />}
+        {page === "agency-notifications" && <AgencyNotifications db={db} user={user} logo={logo} onClose={() => navigate("home")} />}
+        {page === "ranking" && <Ranking db={db} user={user} logo={logo} onClose={() => navigate("home")} />}
+        {page === "finance-admin" && (founder ? <FinanceAdmin db={db} user={user} logo={logo} onClose={() => navigate("home")} /> : <p>Yetkisiz erişim.</p>)}
+        {page === "founder-coins" && (founder ? <FounderCoinManager db={db} user={user} logo={logo} onClose={() => navigate("home")} /> : <p>Yetkisiz erişim.</p>)}
 
 
         {/* =================================
@@ -3388,31 +3338,7 @@ function Dashboard({ session }) {
           <>
 
 
-            <section className="card">
 
-              <h2>
-
-                🤖 CAN SOCIAL AI SUPPORT
-
-              </h2>
-
-              <p>
-
-                Hesap, gizlilik, mesajlaşma
-
-                ve platform özellikleri hakkında
-
-                yapay zekâ desteği alın.
-
-              </p>
-
-              <button onClick={openAI}>
-
-                Yapay Zekâ Asistanı
-
-              </button>
-
-            </section>
 
 
             <section className="card">
@@ -3470,43 +3396,7 @@ function Dashboard({ session }) {
           <>
 
 
-            {aiAdmin && (
-
-              <section className="card">
-
-                <h2>
-
-                  🧠 CAN SOCIAL AI ADMIN
-
-                </h2>
-
-                <p>
-
-                  Yapay zekâ ayarları,
-
-                  bilgi kütüphanesi
-
-                  ve kullanım istatistikleri.
-
-                </p>
-
-                <button
-
-                  onClick={() =>
-
-                    setPage("ai-admin")
-
-                  }
-
-                >
-
-                  Yapay Zekâyı Yönet
-
-                </button>
-
-              </section>
-
-            )}
+            {founder && <section className="card"><h2>Finans yönetimi (TEST)</h2><button onClick={() => navigate("finance-admin")}>Finans paneli</button> <button onClick={() => navigate("founder-coins")}>Test jeton yönetimi</button></section>}
 
 
             {legalAdmin && (
@@ -3557,55 +3447,7 @@ function Dashboard({ session }) {
         )}
 
 
-        {/* =================================
-            CAN SOCIAL AI ADMIN
-        ================================= */}
 
-        {page === "ai-admin" && (
-
-          aiAdmin ? (
-
-            <AIAdmin
-
-              key={user.id}
-
-              db={db}
-
-              user={user}
-
-              logo={logo}
-
-              onClose={() =>
-
-                navigate(
-
-                  admin ? "admin" : "home"
-
-                )
-
-              }
-
-            />
-
-          ) : (
-
-            <section className="card">
-
-              <h2>Yetkisiz Erişim</h2>
-
-              <p>
-
-                Yapay zekâ yönetim yetkiniz
-
-                bulunmuyor.
-
-              </p>
-
-            </section>
-
-          )
-
-        )}
 
 
         {/* =================================
@@ -3935,88 +3777,7 @@ function Dashboard({ session }) {
         </section>
 
 
-        {/* YAPAY ZEKA DESTEK KARTI */}
 
-        <section
-
-          className="card"
-
-          style={{
-
-            border: "1px solid #991b1b",
-
-            background:
-
-              "linear-gradient(135deg,#111116,#26090c)"
-
-          }}
-
-        >
-
-
-          <div style={{
-
-            fontSize: "35px",
-
-            textAlign: "center"
-
-          }}>
-
-            🤖
-
-          </div>
-
-
-          <h3 style={{
-
-            color: "#ef4444",
-
-            textAlign: "center"
-
-          }}>
-
-            CAN SOCIAL AI
-
-          </h3>
-
-
-          <small style={{
-
-            display: "block",
-
-            textAlign: "center",
-
-            color: "#a1a1aa"
-
-          }}>
-
-            POWERED BY OPENAI
-
-          </small>
-
-
-          <p>
-
-            CAN SOCIAL yapay zekâ
-
-            destek asistanı.
-
-          </p>
-
-
-          <button
-
-            onClick={openAI}
-
-            style={{ width: "100%" }}
-
-          >
-
-            Yapay Zekâya Sor
-
-          </button>
-
-        </section>
 
 
         {/* YASAL MERKEZ */}
@@ -4524,19 +4285,4 @@ createRoot(
 );
 
 
-// ==========================================
-// CAN SOCIAL V7.0.0
-// AI & LEGAL CENTER FINAL
-//
-// CAN SOCIAL AI SUPPORT
-// CAN SOCIAL AI ADMIN
-// CAN SOCIAL LEGAL CENTER
-// CAN SOCIAL BOT MANAGER
-// CAN SOCIAL ANALYTICS
-//
-// POWERED BY OPENAI
-// CAN SOFTWARE OFFICIAL
-// FOUNDER: AHMET UTKU CAN
-//
-// END OF FILE
-// ==========================================
+// CAN SOCIAL V8.0 BETA — CAN SOFTWARE
