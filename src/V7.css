@@ -154,7 +154,8 @@ html[data-cs-neon="false"] .cs7-profile-cover {
    5. SOHBET ARKA PLANLARI
    ========================================= */
 
-html[data-cs-chat="hearts"] .chat-history {
+html[data-cs-chat="hearts"] .chat-history,
+[data-cs-chat="hearts"] .cs-chat-body {
 
   background-color: #26121c;
 
@@ -162,7 +163,8 @@ html[data-cs-chat="hearts"] .chat-history {
 
 }
 
-html[data-cs-chat="stars"] .chat-history {
+html[data-cs-chat="stars"] .chat-history,
+[data-cs-chat="stars"] .cs-chat-body {
 
   background:
     radial-gradient(
@@ -176,7 +178,8 @@ html[data-cs-chat="stars"] .chat-history {
 
 }
 
-html[data-cs-chat="neon"] .chat-history {
+html[data-cs-chat="neon"] .chat-history,
+[data-cs-chat="neon"] .cs-chat-body {
 
   background: linear-gradient(
     135deg,
