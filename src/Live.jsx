@@ -20,6 +20,10 @@ import {
 
 import "@livekit/components-styles";
 import "./Live.css";
+import "./V8Finance.css";
+import LiveV8Panel from "./LiveV8Panel.jsx";
+import LiveTTS from "./LiveTTS.jsx";
+import AgencyBadge from "./AgencyBadge.jsx";
 
 function check(result) {
   if (result.error) throw result.error;
@@ -997,7 +1001,7 @@ export default function Live({
         </div>
 
         <span className="cs-live-beta">
-          V6.1 BETA
+          V8.0 BETA
         </span>
 
       </header>
@@ -1062,11 +1066,15 @@ export default function Live({
 
             </LiveKitRoom>
 
+            <LiveV8Panel key={current.id} db={db} user={user} live={current} logo={logo} disabled={busy} />
+            {isHost && <LiveTTS key={current.id} comments={comments} liveId={current.id} isHost={true} getUsername={id => person(id).username} />}
+
             <div className="cs-live-summary">
 
               <div>
 
                 <h2>{current.title}</h2>
+                <AgencyBadge db={db} userId={current.user_id} viewerId={user.id} compact />
 
                 <small>
                   CAN SOCIAL LIVE
@@ -1148,6 +1156,7 @@ export default function Live({
                         .username || "kullanici"}
                     </strong>
 
+                    <AgencyBadge db={db} userId={c.user_id} viewerId={user.id} compact />
                     <p>{c.body}</p>
 
                   </div>
@@ -1312,6 +1321,7 @@ export default function Live({
                 <div className="cs-live-card-info">
 
                   <h3>{live.title}</h3>
+                  <AgencyBadge db={db} userId={live.user_id} viewerId={user.id} compact />
 
                   <button
                     className="plain"
