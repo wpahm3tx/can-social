@@ -285,7 +285,7 @@ function LiveV8Content({
           db={db}
           user={user}
           liveId={live.id}
-          includeGlobal={true}
+          includeGlobal={false}
         />
 
       </LiveV8Boundary>
