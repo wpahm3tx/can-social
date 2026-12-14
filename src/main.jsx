@@ -2418,6 +2418,24 @@ function Dashboard({ session }) {
 
   const [founder, setFounder] = useState(false);
   const [requestedLive, setRequestedLive] = useState(null);
+  const [agencyUnread, setAgencyUnread] = useState(0);
+  useEffect(() => {
+    let active = true;
+    let running = false;
+    async function refreshInvites() {
+      if (running || !active || document.visibilityState !== "visible") return;
+      running = true;
+      try {
+        const {data,error} = await db.rpc("social_v8_agency_notifications");
+        if (active && !error && Array.isArray(data)) setAgencyUnread(data.filter(x => x.unread === true).length);
+      } finally { running = false; }
+    }
+    refreshInvites().catch(console.error);
+    const timer = setInterval(() => refreshInvites().catch(console.error), 15000);
+    const visible = () => refreshInvites().catch(console.error);
+    document.addEventListener("visibilitychange", visible);
+    return () => { active = false; clearInterval(timer); document.removeEventListener("visibilitychange", visible); };
+  }, [user.id]);
 
 
   // SAYFA AYARLARI
@@ -2493,7 +2511,7 @@ function Dashboard({ session }) {
           ),
 
 
-          db.rpc("social_v8_finance_is_founder")
+          db.rpc("social_v8_founder_identity")
 
         ]);
 
@@ -2761,7 +2779,7 @@ function Dashboard({ session }) {
     ["coins", "🛒", "Jeton mağazası"],
     ["ranking", "🏆", "Sıralamalar"],
     ["agency", "👑", "Ajans"],
-    ["agency-notifications", "🔔", "Ajans davetleri"],
+    ["agency-notifications", "🔔", "Ajans davetleri" + (agencyUnread ? ` (${agencyUnread})` : "")],
 
     ["profile", "♙", "Profil"],
 
@@ -2795,7 +2813,7 @@ function Dashboard({ session }) {
 
 
   if (founder) {
-    menus.push(["finance-admin", "◆", "Finans (TEST)"], ["founder-coins", "🪙", "Test jeton yönetimi"]);
+    menus.push(["finance-admin", "◆", "Finans (TEST)"], ["founder-coins", "🪙", "Jeton Ver (TEST)"]);
   }
 
 
@@ -3323,7 +3341,7 @@ function Dashboard({ session }) {
         {page === "wallet" && <Wallet db={db} user={user} logo={logo} onClose={() => navigate("home")} />}
         {page === "coins" && <CoinStore db={db} user={user} logo={logo} onClose={() => navigate("home")} />}
         {page === "agency" && <AgencyManager db={db} user={user} logo={logo} onClose={() => navigate("home")} />}
-        {page === "agency-notifications" && <AgencyNotifications db={db} user={user} logo={logo} onClose={() => navigate("home")} />}
+        {page === "agency-notifications" && <AgencyNotifications db={db} user={user} logo={logo} onUnreadChange={setAgencyUnread} onClose={() => navigate("home")} />}
         {page === "ranking" && <Ranking db={db} user={user} logo={logo} onClose={() => navigate("home")} />}
         {page === "finance-admin" && (founder ? <FinanceAdmin db={db} user={user} logo={logo} onClose={() => navigate("home")} /> : <p>Yetkisiz erişim.</p>)}
         {page === "founder-coins" && (founder ? <FounderCoinManager db={db} user={user} logo={logo} onClose={() => navigate("home")} /> : <p>Yetkisiz erişim.</p>)}
