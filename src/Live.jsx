@@ -299,7 +299,8 @@ export default function Live({
   profile,
   logo,
   admin = false,
-  onProfile
+  onProfile,
+  requestedLive
 }) {
 
   const [lives, setLives] = useState([]);
@@ -333,6 +334,7 @@ export default function Live({
   const mounted = useRef(true);
 
   const currentRef = useRef(null);
+  const lastRequested = useRef(null);
 
   function person(id) {
 
@@ -968,6 +970,27 @@ export default function Live({
     }
 
   }
+
+  useEffect(() => {
+    if (!requestedLive?.id || lastRequested.current === requestedLive.nonce || busy) return;
+    lastRequested.current = requestedLive.nonce;
+    if (currentRef.current?.id === requestedLive.id) return;
+    if (currentRef.current) {
+      setNotice("Başka bir yayına geçmeden önce mevcut yayından çıkın. Sonra yayını listeden açabilirsiniz.");
+      return;
+    }
+    let active = true;
+    async function openRequested() {
+      try {
+        const live = check(await db.from("social_live").select("*").eq("id", requestedLive.id).eq("status", "live").maybeSingle());
+        if (!active || !mounted.current) return;
+        if (!live) { setNotice("Bu yayın artık açık değil veya erişiminiz yok."); return; }
+        await joinLive(live);
+      } catch (e) { if (active) setNotice(e.message); }
+    }
+    openRequested();
+    return () => { active = false; };
+  }, [requestedLive, busy, db]);
 
   const isHost =
     current?.user_id === user.id;
