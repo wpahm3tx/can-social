@@ -15,6 +15,7 @@ import V7Admin from "./V7Admin.jsx";
 import V7Settings from "./V7Settings.jsx";
 import V7System from "./V7System.jsx";
 import V8Integration from "./V8Integration.jsx";
+import Highlights, { AddToHighlight } from "./Highlights.jsx";
 
 import BotBadge from "./BotBadge.jsx";
 import OnlineStatus from "./OnlineStatus.jsx";
@@ -3720,6 +3721,16 @@ function Dashboard({ session }) {
             </section>
 
 
+            {people[profileId] && (
+              <Highlights
+                key={profileId}
+                db={db}
+                user={user}
+                profile={people[profileId]}
+                renderMedia={post => <Media post={post} />}
+              />
+            )}
+
             {profileId === user.id &&
 
               (editing || !me) && (
@@ -3946,6 +3957,7 @@ function Dashboard({ session }) {
 
 
             <Media post={story} />
+            <AddToHighlight db={db} user={user} story={story} />
 
 
             <p>{story.body}</p>
