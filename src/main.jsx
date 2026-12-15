@@ -14,6 +14,7 @@ import { createClient } from "@supabase/supabase-js";
 import V7Admin from "./V7Admin.jsx";
 import V7Settings from "./V7Settings.jsx";
 import V7System from "./V7System.jsx";
+import V8Integration from "./V8Integration.jsx";
 
 import BotBadge from "./BotBadge.jsx";
 import OnlineStatus from "./OnlineStatus.jsx";
@@ -2852,6 +2853,7 @@ function Dashboard({ session }) {
       <GlobalGiftBanner db={db} user={user} onOpenLive={id => { setRequestedLive({id, nonce: Date.now()}); navigate("live"); }} />
       {/* V7.0 SISTEMLERI */}
 
+      <V8Integration db={db} user={user} />
       <V7System
 
         db={db}
