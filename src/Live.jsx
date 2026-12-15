@@ -1097,9 +1097,10 @@ export default function Live({
                 onLeave={leaveLive}
               />
 
+            <LiveV8Settings key={"settings-"+current.id} db={db} user={user} live={current} people={people} />
+
             </LiveKitRoom>
 
-            <LiveV8Settings key={"settings-"+current.id} db={db} user={user} live={current} people={people} />
             <LiveV8Panel key={current.id} db={db} user={user} live={current} logo={logo} disabled={busy} />
             {isHost && <LiveTTS key={current.id} comments={comments} liveId={current.id} isHost={true} getUsername={id => person(id).username} />}
 
