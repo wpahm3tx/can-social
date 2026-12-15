@@ -12,6 +12,9 @@ export default function LiveTTS({
   const [volume, setVolume] = useState(1);
   const [rate, setRate] = useState(1);
   const [readName, setReadName] = useState(true);
+  const [notice,setNotice]=useState("");
+  const utteranceRef=useRef(null);
+  const timeout=useRef(null);
 
   const seen = useRef(new Set());
   const queue = useRef([]);
@@ -45,6 +48,8 @@ export default function LiveTTS({
 
   function stop() {
     generation.current++;
+    clearTimeout(timeout.current);
+    utteranceRef.current=null;
     queue.current = [];
     speaking.current = false;
 
@@ -80,16 +85,22 @@ export default function LiveTTS({
     if (selected) utterance.voice = selected;
 
     speaking.current = true;
+    utteranceRef.current=utterance;
 
     const finish = () => {
-      if (token !== generation.current) return;
+      if (token !== generation.current || utteranceRef.current!==utterance) return;
+      clearTimeout(timeout.current);
+      utteranceRef.current=null;
 
       speaking.current = false;
       speakNext();
     };
 
     utterance.onend = finish;
-    utterance.onerror = finish;
+    utterance.onerror = e => {setNotice("TTS hatası: "+e.error);finish();};
+    utterance.onstart=()=>setNotice("Seslendiriliyor");
+    timeout.current=setTimeout(()=>{if(utteranceRef.current===utterance){setNotice("TTS zaman aşımı"); stop();}},90000);
+    window.speechSynthesis.resume();
 
     window.speechSynthesis.speak(utterance);
   }
@@ -131,6 +142,12 @@ export default function LiveTTS({
     volume, rate, voice, readName, voices
   ]);
 
+  function testVoice(){
+    if(!supported)return;
+    queue.current.push({text:"CAN SOCIAL canlı yayın ses testi.",volume,rate,voice});
+    speakNext();
+  }
+
   function toggle() {
     if (enabled) {
       stop();
@@ -141,6 +158,7 @@ export default function LiveTTS({
       );
 
       setEnabled(true);
+      testVoice();
     }
   }
 
@@ -206,6 +224,9 @@ export default function LiveTTS({
               : "🟢 TTS AÇ"}
           </button>
 
+          <button onClick={testVoice}>Sesi test et</button>
+          {notice&&<p role="status">{notice}</p>}
+          <p>İzleyicilere iletmek için bilgisayar sesi paylaşımında tüm sistem sesini seç.</p>
           <p>
             Durum: {enabled ? "Aktif" : "Kapalı"}
           </p>
