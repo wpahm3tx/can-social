@@ -96,7 +96,7 @@ function Broadcast({
   useEffect(()=>{let active=true;const load=()=>navigator.mediaDevices?.enumerateDevices().then(devices=>{if(active)setCameras(devices.filter(d=>d.kind==="videoinput"&&d.deviceId));}).catch(()=>{});load();navigator.mediaDevices?.addEventListener("devicechange",load);return()=>{active=false;navigator.mediaDevices?.removeEventListener("devicechange",load)}},[isCameraEnabled]);
 
   const hostTracks = tracks.filter(
-    t => t.participant.identity === live.user_id
+    t => t.participant.identity === live.user_id || t.participant.identity === `obs-${live.user_id}`
   );
 
   const screen = hostTracks.find(
@@ -107,10 +107,11 @@ function Broadcast({
     t => t.source === Track.Source.Camera
   );
 
-  const mainTrack = screen || camera;
+  const obsTrack = hostTracks.find(t => t.participant.identity === `obs-${live.user_id}`);
+  const mainTrack = obsTrack || screen || camera;
 
   const viewerCount = participants.filter(
-    p => p.identity !== live.user_id
+    p => p.identity !== live.user_id && p.identity !== `obs-${live.user_id}`
   ).length;
 
   async function changeDevice(type) {
@@ -185,7 +186,7 @@ function Broadcast({
 
         )}
 
-        {screen && camera && (
+        {!obsTrack && screen && camera && (
 
           <VideoTrack
             trackRef={camera}
