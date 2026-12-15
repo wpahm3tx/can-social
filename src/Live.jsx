@@ -22,6 +22,8 @@ import "@livekit/components-styles";
 import "./Live.css";
 import "./V8Finance.css";
 import LiveV8Panel from "./LiveV8Panel.jsx";
+import LiveV8Settings from "./LiveV8Settings.jsx";
+import LiveBackground from "./LiveBackground.jsx";
 import LiveTTS from "./LiveTTS.jsx";
 import AgencyBadge from "./AgencyBadge.jsx";
 
@@ -88,6 +90,9 @@ function Broadcast({
   const connection = useConnectionState();
 
   const [error, setError] = useState("");
+  const [stageBackground,setStageBackground]=useState("default");
+  const [cameras,setCameras]=useState([]);
+  useEffect(()=>{let active=true;const load=()=>navigator.mediaDevices?.enumerateDevices().then(devices=>{if(active)setCameras(devices.filter(d=>d.kind==="videoinput"&&d.deviceId));}).catch(()=>{});load();navigator.mediaDevices?.addEventListener("devicechange",load);return()=>{active=false;navigator.mediaDevices?.removeEventListener("devicechange",load)}},[isCameraEnabled]);
 
   const hostTracks = tracks.filter(
     t => t.participant.identity === live.user_id
@@ -152,7 +157,7 @@ function Broadcast({
 
     <div className="cs-live-broadcast">
 
-      <div className="cs-live-stage">
+      <div className="cs-live-stage" style={{background:({galaxy:"radial-gradient(ellipse,#402064,#080811)",neon:"radial-gradient(ellipse,#750b24,#09090e)",dark:"#000"})[stageBackground]}}>
 
         {mainTrack ? (
 
@@ -210,6 +215,7 @@ function Broadcast({
 
       </div>
 
+      {isHost && <><LiveBackground value={stageBackground} onChange={setStageBackground}/>{cameras.length>0&&<label className="cs-v8-live-card">Kamera cihazı<select defaultValue="" onChange={async e=>{try{if(e.target.value)await localParticipant.setCameraEnabled(true,{deviceId:e.target.value});}catch(err){setError(err.message)}}}><option value="">Kamera seç</option>{cameras.map((d,i)=><option key={d.deviceId} value={d.deviceId}>{d.label||`Kamera ${i+1}`}</option>)}</select></label>}</>}
       <RoomAudioRenderer />
 
       <StartAudio label="Yayın sesini aç" />
@@ -898,7 +904,7 @@ export default function Live({
       check(
         await db.from("social_live_comments")
           .delete()
-          .eq("id", row.id)
+          .eq("id", row.id).select("id").single()
       );
 
       setComments(old =>
@@ -994,6 +1000,8 @@ export default function Live({
 
   const isHost =
     current?.user_id === user.id;
+  const [isModerator,setIsModerator]=useState(false);
+  useEffect(()=>{setIsModerator(false);if(!current?.id)return;let active=true;async function refresh(){const {data,error}=await db.rpc("social_v8_is_live_mod",{p_live:current.id});if(active)setIsModerator(!error&&data===true);}refresh();const timer=setInterval(refresh,5000);return()=>{active=false;clearInterval(timer)}},[db,current?.id,user.id]);
 
   return (
 
@@ -1089,6 +1097,7 @@ export default function Live({
 
             </LiveKitRoom>
 
+            <LiveV8Settings key={"settings-"+current.id} db={db} user={user} live={current} people={people} />
             <LiveV8Panel key={current.id} db={db} user={user} live={current} logo={logo} disabled={busy} />
             {isHost && <LiveTTS key={current.id} comments={comments} liveId={current.id} isHost={true} getUsername={id => person(id).username} />}
 
@@ -1185,6 +1194,7 @@ export default function Live({
                   </div>
 
                   {(isHost ||
+                    isModerator ||
                     admin ||
                     c.user_id === user.id) && (
 
