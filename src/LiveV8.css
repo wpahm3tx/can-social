@@ -1,1 +1,96 @@
-.cs-v8-live-card{margin:12px 0;padding:14px;border:1px solid #444;border-radius:12px;background:#14141c;color:#fff;display:grid;gap:10px}.cs-v8-live-card select{max-width:100%;padding:10px;background:#222;color:#fff}.cs-v8-live-card button{margin:4px}.cs-v8-live-card summary{cursor:pointer}.cs-v8-live-card p{overflow-wrap:anywhere}
+/* CAN SOCIAL LIVE V8.0 */
+/* CAN SOFTWARE OFFICIAL */
+
+.cs-v8-live-card,
+.cs-v8-background {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 12px 0;
+  padding: 15px;
+  background: #14141c;
+  border: 1px solid #38383f;
+  border-radius: 15px;
+  color: #ffffff;
+  display: grid;
+  gap: 12px;
+}
+
+.cs-v8-live-card h2,
+.cs-v8-live-card h3,
+.cs-v8-background h3 {
+  color: #ff1744;
+  margin: 0;
+}
+
+.cs-v8-live-card p,
+.cs-v8-background p {
+  color: #cccccc;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.cs-v8-live-card select,
+.cs-v8-live-card input,
+.cs-v8-background select {
+  width: 100%;
+  box-sizing: border-box;
+  background: #222229;
+  color: white;
+  border: 1px solid #44444d;
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.cs-v8-background-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cs-v8-live-card button,
+.cs-v8-background button {
+  padding: 11px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cs-v8-live-card button:disabled,
+.cs-v8-background button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.cs-v8-background label {
+  display: grid;
+  gap: 8px;
+}
+
+.cs-v8-background input[type="range"] {
+  width: 100%;
+  accent-color: #ff1744;
+}
+
+.cs-v8-live-card summary {
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.cs-v8-live-card small,
+.cs-v8-background small {
+  color: #aaaaaa;
+}
+
+@media (max-width: 650px) {
+
+  .cs-v8-background-buttons button {
+    flex: 1 1 40%;
+  }
+
+  .cs-v8-live-card,
+  .cs-v8-background {
+    padding: 10px;
+  }
+
+}
