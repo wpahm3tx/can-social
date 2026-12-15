@@ -1349,7 +1349,7 @@ function Composer({
 
         post.youtube_id =
 
-          music.youtube_id || music.id;
+          music.videoId || music.youtube_id || music.id;
 
       }
 
@@ -1635,7 +1635,7 @@ function Composer({
 
           }}
 
-          close={() =>
+          onClose={() =>
 
             setMusicOpen(false)
 
@@ -1688,141 +1688,81 @@ function Composer({
 // MEDYA GORUNTULEME
 // ==========================================
 
-function Media({ post }) {
-
-  const [url, setUrl] =
-    useState("");
-
-  const [error, setError] =
-    useState("");
-
-
-  useEffect(() => {
-
-    let active = true;
-
-    setUrl("");
-
-    setError("");
-
-
-    if (!post.media_path) return;
-
-
-    async function load() {
-
-      const result = await db.storage
-
-        .from("social-media")
-
-        .createSignedUrl(
-
-          post.media_path,
-
-          120
-
-        );
-
-
-      if (!active) return;
-
-
-      if (result.error) {
-
-        setUrl("");
-
-        setError(
-
-          "Medya görüntülenemiyor."
-
-        );
-
-      } else {
-
-        setError("");
-
-        setUrl(result.data.signedUrl);
-
-      }
-
+function PostMusic({post}) {
+  const [track,setTrack]=useState(null);
+  const [notice,setNotice]=useState("");
+  const [playing,setPlaying]=useState(false);
+  const audioRef=useRef(null);
+  const start=Math.max(0,Number(post.music_start)||0);
+  const duration=Math.min(60,Math.max(1,Number(post.music_duration)||30));
+  useEffect(()=>{
+    let active=true;
+    setTrack(null);setNotice("");setPlaying(false);
+    if(!post.music_id&&!post.music_path)return;
+    async function load(){
+      try{
+        let song, bucket;
+        if(post.music_id){
+          const result=await db.from("social_music").select("title,artist,audio_path,duration").eq("id",post.music_id).eq("published",true).single();
+          if(result.error)throw result.error;
+          song=result.data;bucket="music-library";
+        }else{song={title:"Gönderi müziği",audio_path:post.music_path};bucket="social-media";}
+        if(!song?.audio_path)throw new Error("Ses dosyası bulunamadı.");
+        const result=await db.storage.from(bucket).createSignedUrl(song.audio_path,3600);
+        if(result.error||!result.data?.signedUrl)throw result.error||new Error("Ses bağlantısı alınamadı.");
+        if(active)setTrack({...song,url:result.data.signedUrl});
+      }catch(e){if(active)setNotice("Müzik açılamadı: "+e.message);}
     }
-
-
     load();
-
-
-    const timer = setInterval(
-
-      load,
-
-      100000
-
-    );
-
-
-    return () => {
-
-      active = false;
-
-      clearInterval(timer);
-
-    };
-
-  }, [post.media_path]);
-
-
-  if (error) {
-
-    return (
-
-      <p className="muted">
-
-        {error}
-
-      </p>
-
-    );
-
+    return()=>{active=false;};
+  },[post.id,post.music_id,post.music_path]);
+  async function play(){
+    const audio=audioRef.current;
+    if(!audio)return;
+    if(!audio.paused){audio.pause();return;}
+    try{
+      setNotice("");
+      const from=Number.isFinite(audio.duration)?Math.min(start,Math.max(0,audio.duration-0.1)):start;
+      audio.currentTime=from;
+      await audio.play();
+    }catch(e){setNotice("Müzik oynatılamadı: "+e.message);}
   }
-
-
-  if (!url) return null;
-
-
-  return post.media_type === "video" ? (
-
-    <video
-
-      className="post-media"
-
-      src={url}
-
-      controls
-
-      playsInline
-
-      preload="metadata"
-
-    />
-
-  ) : (
-
-    <img
-
-      className="post-media"
-
-      src={url}
-
-      alt="Gönderi"
-
-      loading="lazy"
-
-    />
-
-  );
-
+  const yt=/^[A-Za-z0-9_-]{11}$/.test(post.youtube_id||"")?post.youtube_id:null;
+  if(!post.music_id&&!post.music_path&&!yt)return null;
+  return <section className="post-music" style={{display:"grid",gap:8,margin:"8px 0"}}>
+    {track&&<><strong>♫ {track.title}{track.artist?" — "+track.artist:""}</strong>
+      <audio ref={audioRef} src={track.url} preload="metadata" playsInline onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onEnded={()=>setPlaying(false)} onError={()=>setNotice("Ses dosyası oynatılamadı.")} onTimeUpdate={e=>{const a=e.currentTarget;if(a.currentTime>=start+duration){a.pause();a.currentTime=start;}}}/>
+      <button type="button" className="ghost" onClick={play}>{playing?"Ⅱ Müziği durdur":"▶ Müziği dinle"} · {duration} sn</button>
+    </>}
+    {!track&&!notice&&(post.music_id||post.music_path)&&<small>Müzik hazırlanıyor...</small>}
+    {notice&&<small role="status">{notice}</small>}
+    {yt&&<><iframe title="YouTube videosu" src={"https://www.youtube-nocookie.com/embed/"+yt} loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" style={{width:"100%",aspectRatio:"16/9",border:0,borderRadius:10}}/><a href={"https://www.youtube.com/watch?v="+yt} target="_blank" rel="noopener noreferrer">YouTube'da aç</a></>}
+  </section>;
 }
 
+function Media({post}) {
+  const [url,setUrl]=useState("");
+  const [error,setError]=useState("");
+  useEffect(()=>{
+    let active=true;
+    setUrl("");setError("");
+    if(!post.media_path)return;
+    async function load(){
+      const result=await db.storage.from("social-media").createSignedUrl(post.media_path,120);
+      if(!active)return;
+      if(result.error){setUrl("");setError("Medya görüntülenemiyor.");}
+      else{setError("");setUrl(result.data.signedUrl);}
+    }
+    load();
+    const timer=setInterval(load,100000);
+    return()=>{active=false;clearInterval(timer);};
+  },[post.media_path]);
+  return <>
+    {error&&<p className="muted">{error}</p>}
+    {url&&(post.media_type==="video"?<video className="post-media" src={url} controls playsInline preload="metadata"/>:<img className="post-media" src={url} alt="Gönderi" loading="lazy"/>)}
+    <PostMusic key={post.id} post={post}/>
+  </>;
+}
 
 // ==========================================
 // GONDERI BEGENI VE YORUM
