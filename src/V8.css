@@ -1,8 +1,137 @@
-/* CAN SOCIAL V8 theme accessibility */
-html[data-cs-theme] .cs-messages { --chat-accent: var(--cs7-accent); }
-html[data-cs-theme] .cs-chat-bubble.mine { background: var(--chat-accent); }
-html[data-cs-theme] .cs-chat-composer button { background: var(--chat-accent); }
-html[data-cs-chat="hearts"] .cs-chat-body { background-color:#26121c; background-image:radial-gradient(circle at 30% 30%,#753047 2px,transparent 3px);background-size:24px 24px; }
-html[data-cs-chat="stars"] .cs-chat-body { background:radial-gradient(circle,#777 1px,transparent 2px) #0b1021;background-size:25px 25px; }
-html[data-cs-chat="neon"] .cs-chat-body { background:linear-gradient(135deg,#381229,#10101a); }
-@media(prefers-reduced-motion:reduce){html[data-cs-animated="true"] body{animation:none;}}
+/* CAN SOCIAL V8.0 */
+/* CAN SOFTWARE OFFICIAL */
+
+.cs-v8-highlights {
+  width: 100%;
+  padding: 16px;
+  margin: 14px 0;
+  border-radius: 15px;
+}
+
+.cs-v8-highlights h3 {
+  color: var(--cs7-accent, #ff1744);
+  font-size: 16px;
+}
+
+.cs-v8-highlight-list {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  padding: 15px 0;
+}
+
+.cs-v8-highlight-list > div {
+  min-width: 85px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+}
+
+.cs-v8-highlight-circle {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  border: 3px solid var(
+    --cs7-accent,
+    #ff1744
+  );
+  background: #14141c;
+  color: white;
+  font-size: 30px;
+  cursor: pointer;
+  box-shadow: 0 0 15px #ff174444;
+  transition: transform .2s ease;
+}
+
+.cs-v8-highlight-circle:hover {
+  transform: scale(1.05);
+}
+
+.cs-v8-highlight-list strong {
+  max-width: 95px;
+  font-size: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.cs-v8-highlight-add {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.cs-v8-highlight-add > div {
+  display: grid;
+  gap: 10px;
+}
+
+.cs-v8-highlight-add input,
+.cs-v8-highlight-add select {
+  width: 100%;
+  padding: 12px;
+  background: #19191f;
+  color: white;
+  border: 1px solid #444;
+  border-radius: 10px;
+}
+
+html[data-cs-theme] .cs-messages {
+  --chat-accent: var(--cs7-accent);
+}
+
+html[data-cs-theme] .cs-chat-bubble.mine {
+  background: var(--chat-accent);
+}
+
+html[data-cs-theme] .cs-chat-composer button {
+  background: var(--chat-accent);
+}
+
+html[data-cs-chat="hearts"] .cs-chat-body {
+  background-color: #26121c;
+  background-image: radial-gradient(
+    circle at 30% 30%,
+    #753047 2px,
+    transparent 3px
+  );
+  background-size: 24px 24px;
+}
+
+html[data-cs-chat="stars"] .cs-chat-body {
+  background: radial-gradient(
+    circle,
+    #777 1px,
+    transparent 2px
+  ) #0b1021;
+  background-size: 25px 25px;
+}
+
+html[data-cs-chat="neon"] .cs-chat-body {
+  background: linear-gradient(
+    135deg,
+    #381229,
+    #10101a
+  );
+}
+
+@media (max-width: 600px) {
+  .cs-v8-highlight-circle {
+    width: 65px;
+    height: 65px;
+  }
+
+  .cs-v8-highlight-list {
+    gap: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-cs-animated="true"] body {
+    animation: none;
+  }
+
+  .cs-v8-highlight-circle {
+    transition: none;
+  }
+}
