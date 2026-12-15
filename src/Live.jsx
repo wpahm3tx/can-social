@@ -25,6 +25,7 @@ import LiveV8Panel from "./LiveV8Panel.jsx";
 import LiveV8Settings from "./LiveV8Settings.jsx";
 import LiveBackground from "./LiveBackground.jsx";
 import LiveTTS from "./LiveTTS.jsx";
+import LiveAudio from "./LiveAudio.jsx";
 import AgencyBadge from "./AgencyBadge.jsx";
 
 function check(result) {
@@ -216,6 +217,7 @@ function Broadcast({
       </div>
 
       {isHost && <><LiveBackground value={stageBackground} onChange={setStageBackground}/>{cameras.length>0&&<label className="cs-v8-live-card">Kamera cihazı<select defaultValue="" onChange={async e=>{try{if(e.target.value)await localParticipant.setCameraEnabled(true,{deviceId:e.target.value});}catch(err){setError(err.message)}}}><option value="">Kamera seç</option>{cameras.map((d,i)=><option key={d.deviceId} value={d.deviceId}>{d.label||`Kamera ${i+1}`}</option>)}</select></label>}</>}
+      {isHost && <LiveAudio />}
       <RoomAudioRenderer />
 
       <StartAudio label="Yayın sesini aç" />
