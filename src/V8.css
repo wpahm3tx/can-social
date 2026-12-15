@@ -1,1 +1,8 @@
-
+/* CAN SOCIAL V8 theme accessibility */
+html[data-cs-theme] .cs-messages { --chat-accent: var(--cs7-accent); }
+html[data-cs-theme] .cs-chat-bubble.mine { background: var(--chat-accent); }
+html[data-cs-theme] .cs-chat-composer button { background: var(--chat-accent); }
+html[data-cs-chat="hearts"] .cs-chat-body { background-color:#26121c; background-image:radial-gradient(circle at 30% 30%,#753047 2px,transparent 3px);background-size:24px 24px; }
+html[data-cs-chat="stars"] .cs-chat-body { background:radial-gradient(circle,#777 1px,transparent 2px) #0b1021;background-size:25px 25px; }
+html[data-cs-chat="neon"] .cs-chat-body { background:linear-gradient(135deg,#381229,#10101a); }
+@media(prefers-reduced-motion:reduce){html[data-cs-animated="true"] body{animation:none;}}
