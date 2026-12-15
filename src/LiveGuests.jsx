@@ -1,1 +1,10 @@
-
+import React,{useEffect,useState} from "react";
+export default function LiveGuests({db,user,live,people=[],onAccepted}) {
+ const host=live.user_id===user.id;
+ const [rows,setRows]=useState([]),[target,setTarget]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
+ async function load(){const {data,error}=await db.from("social_v8_live_guests").select("user_id,status").eq("live_id",live.id);if(error)setNotice(error.message);else setRows(data||[]);}
+ useEffect(()=>{load();const t=setInterval(load,5000);return()=>clearInterval(t)},[db,live.id,user.id]);
+ async function run(name,args){setBusy(true);try{const {error}=await db.rpc(name,{p_live:live.id,...args});if(error)throw error;await load();setNotice("İşlem kaydedildi.");if(name==="social_v8_answer_guest"&&args.p_accept)await onAccepted?.();}catch(e){setNotice(e.message)}finally{setBusy(false)}}
+ const own=rows.find(r=>r.user_id===user.id);
+ return <section className="cs-v8-live-card"><h3>Konuklar</h3>{host?<><select value={target} onChange={e=>setTarget(e.target.value)}><option value="">Kullanıcı seç</option>{people.filter(p=>p.id!==user.id).map(p=><option key={p.id} value={p.id}>{p.username}</option>)}</select><button disabled={busy||!target} onClick={()=>run("social_v8_invite_guest",{p_user:target})}>Davet et</button>{rows.filter(r=>["pending","accepted"].includes(r.status)).map(r=><div key={r.user_id}>{people.find(p=>p.id===r.user_id)?.username||r.user_id} · {r.status==="accepted"?"Kabul edildi":"Bekliyor"} <button disabled={busy} onClick={()=>run("social_v8_remove_guest",{p_user:r.user_id})}>Çıkar</button></div>)}</>:own?.status==="pending"?<><p>Yayıncı seni konuk olarak davet etti.</p><button disabled={busy} onClick={()=>run("social_v8_answer_guest",{p_accept:true})}>Kabul et</button><button disabled={busy} onClick={()=>run("social_v8_answer_guest",{p_accept:false})}>Reddet</button></>:own?.status==="accepted"?<button disabled={busy} onClick={()=>run("social_v8_leave_guest",{})}>Konukluktan ayrıl</button>:<p>Konuk daveti yok.</p>}{notice&&<p role="status">{notice}</p>}</section>
+}
