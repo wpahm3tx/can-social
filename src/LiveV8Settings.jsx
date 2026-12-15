@@ -21,7 +21,7 @@ export default function LiveV8Settings({
 
       <h2>CAN SOCIAL LIVE V8.0</h2>
 
-      {host && <LiveOBS />}
+      {host && <LiveOBS db={db} live={live} />}
 
       <LiveGuests
         db={db}
