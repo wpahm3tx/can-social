@@ -1,32 +1,74 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 
 const BadgeContext = createContext({});
+
+async function readPaged(db, table, fields) {
+  const all = [];
+  for (let offset = 0; ; offset += 500) {
+    const {data,error} = await db.from(table).select(fields).order("user_id").range(offset,offset+499);
+    if (error) throw error;
+    all.push(...(data || []));
+    if (!data || data.length < 500) return all;
+  }
+}
+
+// A status row is authoritative, including an explicit revocation.
+// Keep legacy badge-only records visible until their verification is updated.
+export async function readBadgeRows(db) {
+  const [badges,statuses,roles] = await Promise.all([
+    readPaged(db,"social_badges","user_id,founder_badge,admin_badge,blue_tick"),
+    readPaged(db,"social_status","user_id,verified"),
+    db.rpc("social_public_roles")
+  ]);
+  if (roles.error) throw roles.error;
+  const map = Object.fromEntries(badges.map(b => [b.user_id,{...b}]));
+  for (const row of statuses) map[row.user_id] = {...map[row.user_id],user_id:row.user_id,blue_tick:row.verified === true};
+  for (const row of roles.data || []) map[row.user_id] = {...map[row.user_id],user_id:row.user_id,role:row.role};
+  return map;
+}
+
+export function notifyBadgesUpdated() {
+  window.dispatchEvent(new Event("social-badges-updated"));
+  try {
+    if (typeof BroadcastChannel !== "undefined") {
+      const channel = new BroadcastChannel("cs9-badges");
+      channel.postMessage("refresh");
+      channel.close();
+    }
+  } catch {}
+}
+
 export function BadgeProvider({db, userId, children}) {
   const [rows, setRows] = useState({});
   useEffect(() => {
-    let active = true, loading = false;
+    let active = true, loading = false, queued = false;
     setRows({});
     async function refresh() {
-      if (!active || loading || document.hidden) return;
+      if (!active || document.hidden) return;
+      if (loading) { queued = true; return; }
       loading = true;
       try {
-        const [badges, roles] = await Promise.all([
-          db.from("social_badges").select("user_id,founder_badge,admin_badge,blue_tick"),
-          db.rpc("social_public_roles")
-        ]);
-        if (!active) return;
-        if (badges.error || roles.error) throw badges.error || roles.error;
-        const map = Object.fromEntries((badges.data || []).map(b => [b.user_id, {...b}]));
-        for (const row of roles.data || []) map[row.user_id] = {...map[row.user_id], role: row.role};
-        setRows(map);
+        const map = await readBadgeRows(db);
+        if (active) setRows(map);
       } catch (error) { console.warn("Rozetler yüklenemedi:", error.message); }
-      finally { loading = false; }
+      finally {
+        loading = false;
+        if (active && queued) { queued = false; refresh(); }
+      }
     }
     refresh();
-    const timer = setInterval(refresh, 30000);
+    const timer = setInterval(refresh, 15000);
+    let channel;
+    try {
+      if (typeof BroadcastChannel !== "undefined") {
+        channel = new BroadcastChannel("cs9-badges");
+        channel.onmessage = refresh;
+      }
+    } catch {}
     window.addEventListener("social-badges-updated", refresh);
+    window.addEventListener("focus", refresh);
     document.addEventListener("visibilitychange", refresh);
-    return () => { active = false; clearInterval(timer); window.removeEventListener("social-badges-updated", refresh); document.removeEventListener("visibilitychange", refresh); };
+    return () => { active = false; clearInterval(timer); channel?.close(); window.removeEventListener("social-badges-updated", refresh); window.removeEventListener("focus",refresh); document.removeEventListener("visibilitychange", refresh); };
   }, [db,userId]);
   return <BadgeContext.Provider value={rows}>{children}</BadgeContext.Provider>;
 }
