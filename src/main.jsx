@@ -18,6 +18,9 @@ import V8Integration from "./V8Integration.jsx";
 import Highlights, { AddToHighlight } from "./Highlights.jsx";
 
 import BotBadge from "./BotBadge.jsx";
+import RoleBadge, {BadgeProvider} from "./RoleBadge.jsx";
+import ImageCropInput from "./ImageCropInput.jsx";
+import "./V9.css";
 import OnlineStatus from "./OnlineStatus.jsx";
 import ProfileCover from "./ProfileCover.jsx";
 import FollowButton from "./FollowButton.jsx";
@@ -34,7 +37,7 @@ import Messages from "./Messages.jsx";
 import MusicLocal from "./MusicLocal.jsx";
 import WhatsApp from "./WhatsApp.jsx";
 import InstallApp from "./InstallApp.jsx";
-import Live from "./Live.jsx";
+const Live = React.lazy(() => import("./Live.jsx"));
 
 // ==========================================
 // LEGAL CENTER
@@ -111,6 +114,8 @@ function Avatar({ person, size = 44 }) {
 
       src={person?.avatar_url || logo}
 
+      loading="lazy"
+      decoding="async"
       width={size}
 
       height={size}
@@ -169,6 +174,7 @@ function Name({ person }) {
         />
 
       )}
+      {person?.id && <RoleBadge userId={person.id}/>}
       {person?.id && <AgencyBadge db={db} userId={person.id} compact />}
 
     </span>
@@ -921,9 +927,7 @@ function ProfileEditor({
   ]);
 
 
-  async function uploadAvatar(e) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
+  async function uploadAvatar(file) {
     if (!file || busy) return;
     const formats = {"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
     if (!formats[file.type] || file.size > 5242880 || !file.size) {
@@ -941,6 +945,7 @@ function ProfileEditor({
       await reload();
     } catch (error) {
       setNotice(error.message || "Profil fotoğrafı güncellenemedi.");
+      throw error;
     } finally {
       setBusy(false);
     }
@@ -1031,7 +1036,7 @@ function ProfileEditor({
       <h2>Profili Düzenle</h2>
       <Avatar person={profile} size={90} />
       <label>Profil fotoğrafını değiştir
-        <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={uploadAvatar} />
+        <ImageCropInput label="Fotoğraf seç ve kırp" disabled={busy} onCrop={uploadAvatar} round />
       </label>
 
 
@@ -2340,6 +2345,8 @@ function Dashboard({ session }) {
 
   const [page, setPage] =
     useState("home");
+  const [performance, setPerformance] = useState(() => {try{return localStorage.getItem("cs9-performance")==="1";}catch{return false;}});
+  useEffect(()=>{document.documentElement.classList.toggle("cs9-performance",performance);try{localStorage.setItem("cs9-performance",performance?"1":"0");}catch{}return()=>document.documentElement.classList.remove("cs9-performance");},[performance]);
 
   const [people, setPeople] =
     useState({});
@@ -3070,6 +3077,7 @@ function Dashboard({ session }) {
                   </small>
 
 
+                  <RoleBadge userId={s.user_id}/>
                   <BotBadge
 
                     db={db}
@@ -3334,6 +3342,7 @@ function Dashboard({ session }) {
             </section>
 
 
+            <section className="card"><h2>Performans</h2><label><input type="checkbox" checked={performance} onChange={e=>setPerformance(e.target.checked)}/> Düşük donanım modu (animasyonları ve görsel filtreleri azaltır)</label></section>
             <V7Settings
 
               db={db}
@@ -4230,13 +4239,9 @@ function App() {
 
       >
 
-        <Dashboard
-
-          key={session.user.id}
-
-          session={session}
-
-        />
+        <BadgeProvider db={db} userId={session.user.id}>
+          <React.Suspense fallback={<p role="status">Yükleniyor…</p>}><Dashboard key={session.user.id} session={session}/></React.Suspense>
+        </BadgeProvider>
 
       </LegalGate>
 
