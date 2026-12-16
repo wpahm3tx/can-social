@@ -1700,6 +1700,7 @@ function PostMusic({post}) {
   const [track,setTrack]=useState(null);
   const [notice,setNotice]=useState("");
   const [playing,setPlaying]=useState(false);
+  const [youtubeOpen,setYoutubeOpen]=useState(false);
   const audioRef=useRef(null);
   const start=Math.max(0,Number(post.music_start)||0);
   const duration=Math.min(60,Math.max(1,Number(post.music_duration)||30));
@@ -1739,12 +1740,12 @@ function PostMusic({post}) {
   if(!post.music_id&&!post.music_path&&!yt)return null;
   return <section className="post-music" style={{display:"grid",gap:8,margin:"8px 0"}}>
     {track&&<><strong>♫ {track.title}{track.artist?" — "+track.artist:""}</strong>
-      <audio ref={audioRef} src={track.url} preload="metadata" playsInline onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onEnded={()=>setPlaying(false)} onError={()=>setNotice("Ses dosyası oynatılamadı.")} onTimeUpdate={e=>{const a=e.currentTarget;if(a.currentTime>=start+duration){a.pause();a.currentTime=start;}}}/>
+      <audio ref={audioRef} src={track.url} preload="none" playsInline onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onEnded={()=>setPlaying(false)} onError={()=>setNotice("Ses dosyası oynatılamadı.")} onTimeUpdate={e=>{const a=e.currentTarget;if(a.currentTime>=start+duration){a.pause();a.currentTime=start;}}}/>
       <button type="button" className="ghost" onClick={play}>{playing?"Ⅱ Müziği durdur":"▶ Müziği dinle"} · {duration} sn</button>
     </>}
     {!track&&!notice&&(post.music_id||post.music_path)&&<small>Müzik hazırlanıyor...</small>}
     {notice&&<small role="status">{notice}</small>}
-    {yt&&<><iframe title="YouTube videosu" src={"https://www.youtube-nocookie.com/embed/"+yt} loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" style={{width:"100%",aspectRatio:"16/9",border:0,borderRadius:10}}/><a href={"https://www.youtube.com/watch?v="+yt} target="_blank" rel="noopener noreferrer">YouTube'da aç</a></>}
+    {yt&&<><button type="button" className="ghost" onClick={()=>setYoutubeOpen(v=>!v)}>{youtubeOpen?"YouTube oynatıcıyı kapat":"▶ YouTube oynatıcıyı aç"}</button>{youtubeOpen&&<iframe title="YouTube videosu" src={"https://www.youtube-nocookie.com/embed/"+yt} loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" style={{width:"100%",aspectRatio:"16/9",border:0,borderRadius:10}}/>}<a href={"https://www.youtube.com/watch?v="+yt} target="_blank" rel="noopener noreferrer">YouTube'da aç</a></>}
   </section>;
 }
 
@@ -1753,6 +1754,7 @@ function Media({post,reelAutoplay}) {
   const [url,setUrl]=useState("");
   useEffect(()=>{const v=videoRef.current;if(!v)return;if(reelAutoplay===true){v.muted=true;v.play().catch(()=>{});}else if(reelAutoplay===false)v.pause();},[reelAutoplay,post.id,url]);
   const [error,setError]=useState("");
+  const [mediaRetry,setMediaRetry]=useState(0);
   useEffect(()=>{
     let active=true;
     setUrl("");setError("");
@@ -1764,12 +1766,12 @@ function Media({post,reelAutoplay}) {
       else{setError("");setUrl(result.data.signedUrl);}
     }
     load();
-    const timer=setInterval(load,100000);
-    return()=>{active=false;clearInterval(timer);};
-  },[post.media_path]);
+    const timer=post.media_type==="video"?setInterval(()=>{if(!document.hidden&&(!videoRef.current||videoRef.current.paused))load();},100000):null;
+    return()=>{active=false;if(timer)clearInterval(timer);};
+  },[post.media_path,post.media_type,mediaRetry]);
   return <>
-    {error&&<p className="muted">{error}</p>}
-    {url&&(post.media_type==="video"?<video ref={videoRef} className="post-media" src={url} controls playsInline preload="metadata"/>:<img className="post-media" src={url} alt="Gönderi" loading="lazy"/>)}
+    {error&&<p className="muted">{error} <button type="button" className="ghost" onClick={()=>setMediaRetry(n=>n+1)}>Yenile</button></p>}
+    {url&&(post.media_type==="video"?<video ref={videoRef} className="post-media" src={url} controls playsInline preload="metadata" onError={()=>setError("Video yüklenemedi.")}/>:<img className="post-media" src={url} alt="Gönderi" loading="lazy"/>)}
     <PostMusic key={post.id} post={post}/>
   </>;
 }
