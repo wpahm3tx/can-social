@@ -22,4 +22,4 @@ Branch: v9-next-generation. Do not merge until authenticated, two-device and Win
 - [ ] New V9 gifts are inactive; activate only after release approval with sql/v9_gift_activation_AFTER_RELEASE.sql (test mode only), verify effects.
 
 ## Limits
-Rules detect selected text patterns only, not image/video or every harmful statement. No AI added. User levels are cosmetic and derived from activity. PK opponent uses the existing live-token function, which has a production origin restriction; confirm cross-origin preview access before interpreting media failures. Voice/call hardware cannot be confirmed without authenticated client tests. PWA performance improvements need actual measurements.
+Rules detect selected text patterns only, not image/video or every harmful statement. No AI added. User levels are cosmetic and derived from activity. V9 uses a separate authenticated LiveKit token function to permit V9 preview origins without changing the V8 function. Voice/call hardware cannot be confirmed without authenticated client tests. PWA performance improvements need actual measurements.
