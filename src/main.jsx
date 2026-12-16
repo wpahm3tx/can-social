@@ -20,6 +20,7 @@ import Highlights, { AddToHighlight } from "./Highlights.jsx";
 import BotBadge from "./BotBadge.jsx";
 import RoleBadge, {BadgeProvider} from "./RoleBadge.jsx";
 import {PrivateCallProvider} from "./PrivateCalls.jsx";
+import {useRankedPosts,PaginatedFeed,DiscoverPosts,ReelsFeed,Notifications,CreatorStats} from "./V9Discovery.jsx";
 import ImageCropInput from "./ImageCropInput.jsx";
 import "./V9.css";
 import OnlineStatus from "./OnlineStatus.jsx";
@@ -70,6 +71,7 @@ import "./style.css";
 import "./V7.css";
 import "./LegalCenter.css";
 import "./V8Finance.css";
+import "./V9Shell.css";
 
 
 // ==========================================
@@ -79,7 +81,7 @@ import "./V8Finance.css";
 // FOUNDER: AHMET UTKU CAN
 // ==========================================
 
-const VERSION = "8.0.0 BETA";
+const VERSION = "9.0.0 DEV";
 
 const db = createClient(
 
@@ -1746,8 +1748,10 @@ function PostMusic({post}) {
   </section>;
 }
 
-function Media({post}) {
+function Media({post,reelAutoplay}) {
+  const videoRef=useRef(null);
   const [url,setUrl]=useState("");
+  useEffect(()=>{const v=videoRef.current;if(!v)return;if(reelAutoplay===true){v.muted=true;v.play().catch(()=>{});}else if(reelAutoplay===false)v.pause();},[reelAutoplay,post.id,url]);
   const [error,setError]=useState("");
   useEffect(()=>{
     let active=true;
@@ -1765,7 +1769,7 @@ function Media({post}) {
   },[post.media_path]);
   return <>
     {error&&<p className="muted">{error}</p>}
-    {url&&(post.media_type==="video"?<video className="post-media" src={url} controls playsInline preload="metadata"/>:<img className="post-media" src={url} alt="Gönderi" loading="lazy"/>)}
+    {url&&(post.media_type==="video"?<video ref={videoRef} className="post-media" src={url} controls playsInline preload="metadata"/>:<img className="post-media" src={url} alt="Gönderi" loading="lazy"/>)}
     <PostMusic key={post.id} post={post}/>
   </>;
 }
@@ -1786,7 +1790,8 @@ function Post({
 
   reload,
 
-  openProfile
+  openProfile,
+  reelAutoplay
 
 }) {
 
@@ -2200,7 +2205,7 @@ function Post({
       </p>
 
 
-      <Media post={post} />
+      <Media reelAutoplay={reelAutoplay} post={post} />
 
 
       <div className="actions">
@@ -2354,6 +2359,11 @@ function Dashboard({ session }) {
 
   const [posts, setPosts] =
     useState([]);
+  const {ranked}=useRankedPosts(db,posts);
+  const [moreMenu,setMoreMenu]=useState(false);
+  const [unread,setUnread]=useState(0);
+  async function refreshNotifications(){const r=await db.from("social_notifications").select("id",{count:"exact",head:true}).eq("user_id",user.id).is("read_at",null);if(!r.error)setUnread(r.count||0);}
+  useEffect(()=>{refreshNotifications();const t=setInterval(()=>{if(!document.hidden)refreshNotifications()},30000);return()=>clearInterval(t)},[user.id]);
 
   const [profileId, setProfileId] =
     useState(user.id);
@@ -2636,6 +2646,7 @@ function Dashboard({ session }) {
 
 
   function navigate(id) {
+    setMoreMenu(false);
 
     if (page === "legal" && id !== "legal") {
 
@@ -2668,7 +2679,7 @@ function Dashboard({ session }) {
   }
 
 
-  function renderPost(post) {
+  function renderPost(post,reelAutoplay) {
 
     return (
 
@@ -2687,6 +2698,7 @@ function Dashboard({ session }) {
         openProfile={openProfile}
 
         reload={load}
+        reelAutoplay={typeof reelAutoplay==="boolean"?reelAutoplay:undefined}
 
       />
 
@@ -2723,6 +2735,8 @@ function Dashboard({ session }) {
     ["create", "＋", "Paylaş"],
 
     ["messages", "✉", "Mesajlar"],
+    ["notifications","🔔","Bildirimler"+(unread?` (${unread})`:"")],
+    ["creator","▤","Üretici Paneli"],
 
     ["live", "🔴", "Canlı Yayın"],
 
@@ -2843,7 +2857,7 @@ function Dashboard({ session }) {
 
       {/* SOL MENU */}
 
-      <aside className="sidebar">
+      <aside className={"sidebar cs9-sidebar"+(moreMenu?" cs9-more-open":"")}>
 
 
         <div className="brand">
@@ -2870,6 +2884,9 @@ function Dashboard({ session }) {
           <button
 
             key={id}
+            title={label}
+            aria-label={label}
+            data-cs9-primary={["home","explore","reels","create","profile"].includes(id)?"yes":"no"}
 
             className={
 
@@ -2894,9 +2911,10 @@ function Dashboard({ session }) {
         ))}
 
 
+        <button type="button" className="nav cs9-more-button" onClick={()=>setMoreMenu(v=>!v)} aria-expanded={moreMenu} aria-label="Diğer menüler"><span>{moreMenu?"✕":"☰"}</span><b>Menü</b></button>
         <button
 
-          className="nav"
+          className="nav cs9-signout"
 
           onClick={async () => {
 
@@ -2933,7 +2951,7 @@ function Dashboard({ session }) {
         <header className="topbar">
 
           <strong>CAN SOCIAL</strong>
-
+          <div className="cs9-top-actions"><button type="button" className="plain" onClick={()=>navigate("messages")} aria-label="Mesajlar">✉</button><button type="button" className="plain cs9-notif-button" onClick={()=>navigate("notifications")} aria-label="Bildirimler">🔔{unread>0&&<small>{unread>99?"99+":unread}</small>}</button>
 
           <button
 
@@ -2949,7 +2967,7 @@ function Dashboard({ session }) {
 
             <Avatar person={me} />
 
-          </button>
+          </button></div>
 
         </header>
 
@@ -3094,7 +3112,7 @@ function Dashboard({ session }) {
             </div>
 
 
-            <section className="card"><h3>CAN SOCIAL V8 BETA</h3><p>Jeton, hediye ve kazanç işlemleri test modundadır. Gerçek ödeme kapalıdır.</p><button className="ghost" onClick={() => navigate("wallet")}>Cüzdan</button> <button className="ghost" onClick={() => navigate("ranking")}>Sıralamalar</button></section>
+            <section className="card"><h3>Finans test modu</h3><p>Jeton, hediye ve kazanç işlemleri test modundadır. Gerçek ödeme kapalıdır.</p><button className="ghost" onClick={() => navigate("wallet")}>Cüzdan</button> <button className="ghost" onClick={() => navigate("ranking")}>Sıralamalar</button></section>
 
 
             <Composer
@@ -3106,17 +3124,7 @@ function Dashboard({ session }) {
             />
 
 
-            {posts
-
-              .filter(p =>
-
-                p.kind !== "story" &&
-
-                p.id !== sharedPost?.id
-
-              )
-
-              .map(renderPost)}
+            <PaginatedFeed posts={posts.filter(p=>p.kind!=="story"&&p.id!==sharedPost?.id)} renderPost={renderPost}/>
 
           </>
 
@@ -3144,8 +3152,7 @@ function Dashboard({ session }) {
             KESFET
         ================================= */}
 
-        {page === "explore" && (
-
+        {page === "explore" && (<>
           <section className="card">
 
             <h2>Keşfet</h2>
@@ -3206,7 +3213,7 @@ function Dashboard({ session }) {
 
               ))}
 
-          </section>
+          </section><DiscoverPosts posts={ranked} renderPost={renderPost}/></>
 
         )}
 
@@ -3217,21 +3224,7 @@ function Dashboard({ session }) {
 
         {page === "reels" && (
 
-          <>
-
-            <h2>Reels</h2>
-
-            {posts
-
-              .filter(p =>
-
-                p.kind === "reel"
-
-              )
-
-              .map(renderPost)}
-
-          </>
+          <ReelsFeed posts={ranked.filter(p=>p.kind==="reel")} renderPost={renderPost} performance={performance}/>
 
         )}
 
@@ -3240,6 +3233,8 @@ function Dashboard({ session }) {
             MESAJLASMA
         ================================= */}
 
+        {page==="notifications"&&<Notifications db={db} user={user} people={people} openProfile={openProfile} onUnread={refreshNotifications} openPost={id=>{const url=new URL(window.location.href);url.searchParams.set("post",id);window.history.replaceState(null,"",url);navigate("home");}}/>}
+        {page==="creator"&&<CreatorStats db={db} user={user}/>}
         {page === "messages" && (
 
           <Messages
