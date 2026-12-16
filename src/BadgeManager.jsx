@@ -44,9 +44,8 @@ export default function BadgeManager({ db, onClose }) {
 
       const allUsers = adminData.users || [];
 
-      const founder = allUsers.find(
-        u => u.email?.toLowerCase() === "admin@admin.com"
-      );
+      const ownerId = (roles || []).find(r => r.role === "owner")?.user_id;
+      const founder = allUsers.find(u => u.id === ownerId);
 
       setFounderId(founder?.id || null);
 
@@ -61,11 +60,7 @@ export default function BadgeManager({ db, onClose }) {
           ...u,
           role: roleMap[u.id] || null
         }))
-        .filter(u =>
-          u.id === founder?.id ||
-          u.role === "admin" ||
-          u.role === "owner"
-        )
+
         .sort((a, b) =>
           Number(b.id === founder?.id) -
           Number(a.id === founder?.id)
@@ -94,6 +89,8 @@ export default function BadgeManager({ db, onClose }) {
 
   async function save(userId, field, value) {
     if (userId === founderId) return;
+    const target = users.find(u => u.id === userId);
+    if (!target || (field !== "blue_tick" && !["admin","owner"].includes(target.role))) return;
 
     setBusy(true);
     setMessage("");
@@ -206,8 +203,7 @@ export default function BadgeManager({ db, onClose }) {
       </div>
 
       <p>
-        Atadığınız yöneticilerin rozetlerini
-        buradan yönetebilirsiniz.
+        Yönetici rozetlerini ve tüm kullanıcıların doğrulama rozetlerini buradan yönetebilirsiniz.
       </p>
 
       <div className="badge-stats">
@@ -220,7 +216,7 @@ export default function BadgeManager({ db, onClose }) {
         <div>
           <strong>
             {users.filter(
-              u => u.id !== founderId
+              u => u.id !== founderId && u.role === "admin"
             ).length}
           </strong>
           <small>Yöneticiler</small>
@@ -241,7 +237,7 @@ export default function BadgeManager({ db, onClose }) {
       <input
         value={query}
         onChange={e => setQuery(e.target.value)}
-        placeholder="Yönetici ara..."
+        placeholder="Kullanıcı ara..."
       />
 
       <button
@@ -347,6 +343,7 @@ export default function BadgeManager({ db, onClose }) {
 
                 <div className="badge-buttons">
 
+                  {["admin","owner"].includes(user.role) && <>
                   <button
                     className="give-founder"
                     disabled={busy}
@@ -375,6 +372,7 @@ export default function BadgeManager({ db, onClose }) {
                       : "Admin Rozeti Ver"}
                   </button>
 
+                  </>}
                   <button
                     className="give-blue"
                     disabled={busy}
@@ -409,7 +407,7 @@ export default function BadgeManager({ db, onClose }) {
       })}
 
       {!filtered.length && (
-        <p>Yönetici bulunamadı.</p>
+        <p>Kullanıcı bulunamadı.</p>
       )}
 
     </section>
