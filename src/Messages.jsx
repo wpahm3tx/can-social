@@ -1,3 +1,4 @@
+import RoleBadge from "./RoleBadge.jsx";
 
 import React, {
   useEffect,
@@ -466,7 +467,7 @@ export default function Messages({
 
               <strong>
 
-                @{item.username || "kullanici"}
+                @{item.username || "kullanici"} <RoleBadge userId={item.id}/>
 
               </strong>
 
@@ -521,7 +522,7 @@ export default function Messages({
               <div>
 
                 <strong>
-                  @{target.username}
+                  @{target.username} <RoleBadge userId={target.id}/>
                 </strong>
 
                 <small>
