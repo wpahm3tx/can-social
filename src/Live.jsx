@@ -39,7 +39,7 @@ function check(result) {
 async function liveRequest(db, action, liveId) {
 
   const result = await db.functions.invoke(
-    "live-token",
+    "v9-live-token",
     {
       body: {
         action,
