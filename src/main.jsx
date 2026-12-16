@@ -19,6 +19,7 @@ import Highlights, { AddToHighlight } from "./Highlights.jsx";
 
 import BotBadge from "./BotBadge.jsx";
 import RoleBadge, {BadgeProvider} from "./RoleBadge.jsx";
+import {PrivateCallProvider} from "./PrivateCalls.jsx";
 import ImageCropInput from "./ImageCropInput.jsx";
 import "./V9.css";
 import OnlineStatus from "./OnlineStatus.jsx";
@@ -4240,7 +4241,7 @@ function App() {
       >
 
         <BadgeProvider db={db} userId={session.user.id}>
-          <React.Suspense fallback={<p role="status">Yükleniyor…</p>}><Dashboard key={session.user.id} session={session}/></React.Suspense>
+          <PrivateCallProvider db={db} user={session.user}><React.Suspense fallback={<p role="status">Yükleniyor…</p>}><Dashboard key={session.user.id} session={session}/></React.Suspense></PrivateCallProvider>
         </BadgeProvider>
 
       </LegalGate>
