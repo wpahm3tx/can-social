@@ -20,7 +20,7 @@ import Highlights, { AddToHighlight } from "./Highlights.jsx";
 import BotBadge from "./BotBadge.jsx";
 import RoleBadge, {BadgeProvider} from "./RoleBadge.jsx";
 import {PrivateCallProvider} from "./PrivateCalls.jsx";
-import {useRankedPosts,PaginatedFeed,DiscoverPosts,ReelsFeed,Notifications,CreatorStats} from "./V9Discovery.jsx";
+import {useRankedPosts,PaginatedFeed,DiscoverPosts,ReelsFeed,Notifications,CreatorStats,ProfileLevel,ProfessionalForm} from "./V9Discovery.jsx";
 import ImageCropInput from "./ImageCropInput.jsx";
 import "./V9.css";
 import OnlineStatus from "./OnlineStatus.jsx";
@@ -3234,7 +3234,7 @@ function Dashboard({ session }) {
         ================================= */}
 
         {page==="notifications"&&<Notifications db={db} user={user} people={people} openProfile={openProfile} onUnread={refreshNotifications} openPost={id=>{const url=new URL(window.location.href);url.searchParams.set("post",id);window.history.replaceState(null,"",url);navigate("home");}}/>}
-        {page==="creator"&&<CreatorStats db={db} user={user}/>}
+        {page==="creator"&&<><ProfessionalForm db={db} user={user}/><ProfileLevel db={db} userId={user.id}/><CreatorStats db={db} user={user}/></>}
         {page === "messages" && (
 
           <Messages
@@ -3572,6 +3572,7 @@ function Dashboard({ session }) {
                   </div>
 
 
+                  <ProfileLevel db={db} userId={profileId}/>
                   <p>
 
                     {people[profileId]?.bio}
