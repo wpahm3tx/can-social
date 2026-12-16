@@ -1,4 +1,6 @@
 import RoleBadge from "./RoleBadge.jsx";
+import LivePK,{LiveTasks} from "./LivePK.jsx";
+import "./V9PK.css";
 
 import React, {
   useState,
@@ -1103,6 +1105,8 @@ export default function Live({
 
             </LiveKitRoom>
 
+            <LivePK key={"pk-"+current.id} db={db} user={user} live={current} lives={lives} getName={id=>person(id).username}/>
+            {isHost&&<LiveTasks db={db} user={user} live={current}/>}
             <LiveV8Panel key={current.id} db={db} user={user} live={current} logo={logo} disabled={busy} />
             {isHost && <LiveTTS key={current.id} comments={comments} liveId={current.id} isHost={true} getUsername={id => person(id).username} />}
 
