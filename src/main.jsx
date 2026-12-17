@@ -11,8 +11,8 @@ import { createClient } from "@supabase/supabase-js";
 // V7.0 SISTEMLERI
 // ==========================================
 
-import V7Admin from "./V7Admin.jsx";
-import V7Settings from "./V7Settings.jsx";
+const V7Admin = React.lazy(() => import("./V7Admin.jsx"));
+const V7Settings = React.lazy(() => import("./V7Settings.jsx"));
 import V7System from "./V7System.jsx";
 import V8Integration from "./V8Integration.jsx";
 import Highlights, { AddToHighlight } from "./Highlights.jsx";
@@ -35,7 +35,7 @@ import { MFAGate } from "./Security.jsx";
 // MESAJLASMA VE MEDYA
 // ==========================================
 
-import Messages from "./Messages.jsx";
+const Messages = React.lazy(() => import("./Messages.jsx"));
 import MusicLocal from "./MusicLocal.jsx";
 import WhatsApp from "./WhatsApp.jsx";
 import InstallApp from "./InstallApp.jsx";
@@ -46,19 +46,19 @@ const Live = React.lazy(() => import("./Live.jsx"));
 // ==========================================
 
 import LegalCenter from "./LegalCenter.jsx";
-import LegalAdmin from "./LegalAdmin.jsx";
+const LegalAdmin = React.lazy(() => import("./LegalAdmin.jsx"));
 import LegalGate from "./LegalGate.jsx";
 import CookieConsent from "./CookieConsent.jsx";
 
-import Wallet from "./Wallet.jsx";
-import CoinStore from "./CoinStore.jsx";
-import Ranking from "./Ranking.jsx";
-import AgencyManager from "./AgencyManager.jsx";
-import AgencyApplications from "./AgencyApplications.jsx";
+const Wallet = React.lazy(() => import("./Wallet.jsx"));
+const CoinStore = React.lazy(() => import("./CoinStore.jsx"));
+const Ranking = React.lazy(() => import("./Ranking.jsx"));
+const AgencyManager = React.lazy(() => import("./AgencyManager.jsx"));
+const AgencyApplications = React.lazy(() => import("./AgencyApplications.jsx"));
 import AgencyNotifications from "./AgencyNotifications.jsx";
 import AgencyBadge from "./AgencyBadge.jsx";
-import FinanceAdmin from "./FinanceAdmin.jsx";
-import FounderCoinManager from "./FounderCoinManager.jsx";
+const FinanceAdmin = React.lazy(() => import("./FinanceAdmin.jsx"));
+const FounderCoinManager = React.lazy(() => import("./FounderCoinManager.jsx"));
 import GlobalGiftBanner from "./GlobalGiftBanner.jsx";
 
 // ==========================================

@@ -49,7 +49,14 @@ export function BadgeProvider({db, userId, children}) {
       loading = true;
       try {
         const map = await readBadgeRows(db);
-        if (active) setRows(map);
+        if (active) setRows(previous => {
+          const ids = Object.keys(map);
+          if (ids.length !== Object.keys(previous).length) return map;
+          return ids.every(id => {
+            const a=previous[id], next=map[id];
+            return a && a.role===next.role && a.blue_tick===next.blue_tick && a.founder_badge===next.founder_badge && a.admin_badge===next.admin_badge;
+          }) ? previous : map;
+        });
       } catch (error) { console.warn("Rozetler yüklenemedi:", error.message); }
       finally {
         loading = false;

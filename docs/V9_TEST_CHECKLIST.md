@@ -23,3 +23,10 @@ Branch: v9-next-generation. Do not merge until authenticated, two-device and Win
 
 ## Limits
 Rules detect selected text patterns only, not image/video or every harmful statement. No AI added. User levels are cosmetic and derived from activity. V9 uses a separate authenticated LiveKit token function to permit V9 preview origins without changing the V8 function. Voice/call hardware cannot be confirmed without authenticated client tests. PWA performance improvements need actual measurements.
+
+## 2026-12-18 pre-release audit (target 2027-01-05)
+- Local Vite build succeeded for the badge-fixed branch and after splitting 11 admin/settings/wallet/message screens into lazy chunks. Largest application chunk decreased from 803.02 kB to 602.28 kB; a shared 671.08 kB chunk remains. Real device performance is still unmeasured.
+- Avoided unchanged badge/call state updates, protected call polling from stale responses, and guarded voice recording stop.
+- Vercel latest GitHub checks were blocked by build rate limits; only an older V9 preview was READY. Confirm exact head commit preview before releasing.
+- Supabase health advisor: no findings. Security advisors still flag legacy privileged RPCs and leaked-password protection; review before release. V9-only missing indexes prepared in sql/v9_performance_indexes.sql; not applied to the shared database yet.
+- Do not release on 2027-01-05 unless actual two-account hardware, permissions, music and live tests pass and founder approves.
