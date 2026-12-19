@@ -1,3 +1,6 @@
+import RoleBadge from "./RoleBadge.jsx";
+import LivePK,{LiveTasks} from "./LivePK.jsx";
+import "./V9PK.css";
 
 import React, {
   useState,
@@ -36,7 +39,7 @@ function check(result) {
 async function liveRequest(db, action, liveId) {
 
   const result = await db.functions.invoke(
-    "live-token",
+    "v9-live-token",
     {
       body: {
         action,
@@ -1102,6 +1105,8 @@ export default function Live({
 
             </LiveKitRoom>
 
+            <LivePK key={"pk-"+current.id} db={db} user={user} live={current} lives={lives} getName={id=>person(id).username}/>
+            {isHost&&<LiveTasks db={db} user={user} live={current}/>}
             <LiveV8Panel key={current.id} db={db} user={user} live={current} logo={logo} disabled={busy} />
             {isHost && <LiveTTS key={current.id} comments={comments} liveId={current.id} isHost={true} getUsername={id => person(id).username} />}
 
@@ -1110,7 +1115,7 @@ export default function Live({
               <div>
 
                 <h2>{current.title}</h2>
-                <AgencyBadge db={db} userId={current.user_id} viewerId={user.id} compact />
+                <RoleBadge userId={current.user_id}/><AgencyBadge db={db} userId={current.user_id} viewerId={user.id} compact />
 
                 <small>
                   CAN SOCIAL LIVE
@@ -1192,7 +1197,7 @@ export default function Live({
                         .username || "kullanici"}
                     </strong>
 
-                    <AgencyBadge db={db} userId={c.user_id} viewerId={user.id} compact />
+                    <RoleBadge userId={c.user_id}/><AgencyBadge db={db} userId={c.user_id} viewerId={user.id} compact />
                     <p>{c.body}</p>
 
                   </div>
@@ -1358,7 +1363,7 @@ export default function Live({
                 <div className="cs-live-card-info">
 
                   <h3>{live.title}</h3>
-                  <AgencyBadge db={db} userId={live.user_id} viewerId={user.id} compact />
+                  <RoleBadge userId={live.user_id}/><AgencyBadge db={db} userId={live.user_id} viewerId={user.id} compact />
 
                   <button
                     className="plain"

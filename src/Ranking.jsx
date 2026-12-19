@@ -19,6 +19,7 @@ const RANKING_TYPES = [
 const RANKING_PERIODS = [
   ["daily", "Günlük"],
   ["weekly", "Haftalık"],
+  ["monthly", "Aylık"],
   ["all", "Tüm Zamanlar"],
 ];
 
@@ -198,7 +199,7 @@ function RankingContent({
 
       try {
         const { data, error } = await db.rpc(
-          "social_v8_rankings",
+          "social_v9_rankings",
           {
             p_kind: kind,
             p_window: period,
@@ -587,7 +588,7 @@ function RankingContent({
       ? "Son 24 saat"
       : period === "weekly"
       ? "Son 7 gün"
-      : "Tüm zamanlar";
+      : period === "monthly" ? "Son 30 gün" : "Tüm zamanlar";
 
   const rankingTitle =
     kind === "creator"
@@ -864,7 +865,7 @@ function RankingContent({
                   ? "GÜNLÜK LİDER"
                   : period === "weekly"
                   ? "HAFTALIK LİDER"
-                  : "TÜM ZAMANLARIN LİDERİ"}
+                  : period === "monthly" ? "AYLIK LİDER" : "TÜM ZAMANLARIN LİDERİ"}
               </span>
 
               <div className="crk-champion-avatar">
@@ -1250,7 +1251,7 @@ function RankingContent({
 
         <p>
           Günlük sıralama son 24 saati,
-          haftalık sıralama son 7 günü kapsar.
+          haftalık sıralama son 7 günü, aylık sıralama son 30 günü kapsar.
         </p>
 
         <p>

@@ -25,7 +25,10 @@ const moneyTR = (value) =>
 // HEDIYE ANIMASYON TEMALARI
 // =====================================
 
-function giftTheme(coins) {
+function giftTheme(coins,name="") {
+  const special={"V9 Kızıl Ay":["#ffc075","#ff4433","moon"],"V9 Kutup Yıldızı":["#d4f6ff","#45aaff","star"],"V9 Kozmik Kurt":["#b4a7ff","#7655ff","wolf"],"V9 Anka":["#ffd28b","#ff5a16","phoenix"]}[name];
+  if(special)return {color:special[0],glow:special[1],effect:special[2],title:name};
+
   if (coins >= 1000000) {
     return {
       color: "#ffe28a",
@@ -395,7 +398,7 @@ function GiftEffectsContent({
   if (!current) return null;
 
   const theme = giftTheme(
-    Number(current.coins)
+    Number(current.coins),current.gift_name
   );
 
   const sender =
@@ -1485,7 +1488,7 @@ function GiftSystemContent({
 
         {filteredGifts.map((gift) => {
 
-          const theme = giftTheme(gift.coins);
+          const theme = giftTheme(gift.coins,gift.name);
 
           const active =
             gift.id === selected;
@@ -2134,6 +2137,8 @@ const giftCSS = `
 // =====================================
 
 const effectCSS = `
+.cg-effect-moon .cg-effect-symbol{animation:cs9Moon 2s ease-in-out infinite}.cg-effect-star .cg-effect-symbol{animation:cs9Star 1.4s ease-in-out infinite}.cg-effect-wolf .cg-effect-symbol{animation:cs9Wolf 2.2s ease-in-out infinite}.cg-effect-phoenix .cg-effect-symbol{animation:cs9Phoenix 1.8s ease-in-out infinite}@keyframes cs9Moon{0%,100%{transform:scale(.95);filter:drop-shadow(0 0 6px #ff3030)}50%{transform:scale(1.1);filter:drop-shadow(0 0 24px #ff5020)}}@keyframes cs9Star{0%,100%{transform:scale(.9) rotate(-12deg)}50%{transform:scale(1.2) rotate(12deg)}}@keyframes cs9Wolf{0%,100%{transform:translateX(-6px) scale(.95)}50%{transform:translateX(6px) scale(1.1)}}@keyframes cs9Phoenix{0%,100%{transform:translateY(0) scale(.9)}50%{transform:translateY(-14px) scale(1.15)}}
+
 
 .cg-effect-root,
 .cg-effect-root * {

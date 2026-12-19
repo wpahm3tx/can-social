@@ -5,6 +5,7 @@ import React, {
 } from "react";
 
 import Admin from "./Admin.jsx";
+import {ModerationPanel} from "./V9Management.jsx";
 import Analytics from "./Analytics.jsx";
 import BotManager from "./BotManager.jsx";
 import Support from "./Support.jsx";
@@ -68,6 +69,7 @@ export default function V7Admin({
   const tabs = [
 
     ["classic", "Kullanıcı Yönetimi", true],
+    ["moderation","İçerik Denetimi",true],
 
     ["analytics", "Analytics",
       permissions.analytics],
@@ -111,6 +113,7 @@ export default function V7Admin({
 
       </div>
 
+      {tab==="moderation"&&<ModerationPanel db={db}/>}
       {tab === "classic" && (
 
         <Admin db={db} close={close} />
