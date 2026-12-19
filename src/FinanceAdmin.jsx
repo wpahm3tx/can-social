@@ -8,9 +8,6 @@ import React, {
 
 import FounderCoinManager from "./FounderCoinManager";
 
-const WHATSAPP_URL =
-  "https://wa.me/2250153250455";
-
 const STATUS_NAMES = {
   pending: "Bekliyor",
   simulated: "Test onayı verildi",
@@ -644,7 +641,6 @@ function FinanceContent({
           ["withdrawals", "🏦 Para Çekme"],
           ["coins", "🪙 Jeton Ver"],
           ["agency", "🏢 Ajans"],
-          ["payments", "💳 Ödeme Sistemi"],
         ].map(([value, label]) => (
           <button
             type="button"
@@ -808,15 +804,6 @@ function FinanceContent({
                 }
               >
                 🏢 AJANS İSTATİSTİKLERİ
-              </button>
-
-              <button
-                className="fa-secondary"
-                onClick={() =>
-                  setTab("payments")
-                }
-              >
-                💳 ÖDEME BİLGİLERİ
               </button>
 
             </div>
@@ -1104,112 +1091,6 @@ function FinanceContent({
               ayrı ajans panelinden yapılacaktır.
               Bu ekrandaki sayılar platform
               genelindeki ajans istatistikleridir.
-            </p>
-
-          </section>
-
-        </>
-      )}
-
-      {/* ODEME SISTEMI */}
-
-      {tab === "payments" && (
-        <>
-
-          <section className="fa-payment">
-
-            <div className="fa-big-icon">
-              💳
-            </div>
-
-            <h2>CAN SOCIAL PAYMENT</h2>
-
-            <span>
-              KARTLI ÖDEME HEDEF AÇILIŞ TARİHİ
-            </span>
-
-            <strong>18.04.2027</strong>
-
-            <p>
-              Ödeme sağlayıcısı henüz
-              sisteme bağlanmadı.
-            </p>
-
-            <button
-              type="button"
-              className="fa-primary"
-              disabled
-            >
-              KARTLI ÖDEME KAPALI
-            </button>
-
-          </section>
-
-          <section className="fa-card">
-
-            <h2>ÖDEME AYARLARI</h2>
-
-            {[
-              [
-                "Jeton birim fiyatı",
-                "0,05 TL",
-              ],
-              [
-                "Para birimi",
-                "TRY",
-              ],
-              [
-                "Kartlı ödeme",
-                "Kapalı",
-              ],
-              [
-                "FAST / EFT / Havale",
-                "Kullanılmıyor",
-              ],
-              [
-                "Gerçek para çekme",
-                "Kapalı",
-              ],
-              [
-                "WhatsApp destek",
-                "Kullanılabilir",
-              ],
-            ].map(([label, value]) => (
-              <div
-                key={label}
-                className="fa-setting"
-              >
-                <span>{label}</span>
-                <strong>{value}</strong>
-              </div>
-            ))}
-
-            <a
-              className="fa-whatsapp"
-              href={WHATSAPP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              💬 RESMÎ WHATSAPP DESTEK
-            </a>
-
-          </section>
-
-          <section className="fa-card">
-
-            <h2>🔒 ÖDEME GÜVENLİĞİ</h2>
-
-            <p className="fa-muted">
-              Kart numarası, CVV, banka şifresi
-              ve doğrulama kodları WhatsApp
-              üzerinden istenmez.
-            </p>
-
-            <p className="fa-muted">
-              Kartlı ödeme sistemi, gerekli
-              sağlayıcı onayları ve güvenlik
-              kontrolleri tamamlandıktan sonra
-              ayrıca etkinleştirilecektir.
             </p>
 
           </section>
@@ -1680,8 +1561,7 @@ const financeCSS = `
   font-size: 15px;
 }
 
-.fa-agency,
-.fa-payment {
+.fa-agency {
   text-align: center;
   padding: 38px 20px;
   border-radius: 17px;
@@ -1713,60 +1593,6 @@ const financeCSS = `
   font-size: 12px;
   letter-spacing: 2px;
   font-weight: bold;
-}
-
-.fa-payment h2 {
-  color: #ff4444;
-}
-
-.fa-payment > span {
-  display: block;
-  font-size: 11px;
-  color: #cccccc;
-}
-
-.fa-payment > strong {
-  display: block;
-  font-size: 38px;
-  color: #ffd54a;
-  margin: 15px 0;
-}
-
-.fa-payment p {
-  color: #bbbbbb;
-  font-size: 13px;
-}
-
-.fa-setting {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 16px 0;
-  border-bottom: 1px solid #33333d;
-  font-size: 13px;
-}
-
-.fa-setting span {
-  color: #bbbbbb;
-}
-
-.fa-setting strong {
-  color: #ffd54a;
-}
-
-.fa-whatsapp {
-  display: block;
-  text-align: center;
-  padding: 16px;
-  color: white !important;
-  background: #128c7e;
-  border-radius: 10px;
-  text-decoration: none;
-  font-weight: 800;
-  font-size: 13px;
-  margin-top: 22px;
 }
 
 .fa-error,
@@ -1903,10 +1729,6 @@ const financeCSS = `
 
   .fa-withdrawal {
     padding: 15px;
-  }
-
-  .fa-payment > strong {
-    font-size: 29px;
   }
 
 }

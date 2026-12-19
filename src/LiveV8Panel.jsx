@@ -10,7 +10,6 @@ import GiftSystem, {
   LiveGiftEffects,
 } from "./GiftSystem";
 
-import CoinStore from "./CoinStore";
 import AgencyBadge from "./AgencyBadge";
 
 const numberTR = (value) =>
@@ -245,18 +244,6 @@ function LiveV8Content({
     loadBalance();
   }
 
-  function openStore() {
-    if (disabled) return;
-
-    setPanel("store");
-  }
-
-  function closeStore() {
-    setPanel("gifts");
-
-    loadBalance();
-  }
-
   function closePanel() {
     setPanel("closed");
 
@@ -357,16 +344,6 @@ function LiveV8Content({
             : "🎁 HEDİYE GÖNDER"}
         </button>
 
-        <button
-          type="button"
-          className="lv8-store-button"
-          disabled={disabled}
-          aria-expanded={panel === "store"}
-          onClick={openStore}
-        >
-          🪙 JETON MAĞAZASI
-        </button>
-
       </div>
 
       {balanceError && (
@@ -412,7 +389,6 @@ function LiveV8Content({
             isHost={isHost}
             logo={logo}
             onClose={closePanel}
-            onOpenStore={openStore}
             onGiftSent={handleGiftSent}
             showEffects={false}
           />
@@ -420,28 +396,6 @@ function LiveV8Content({
         </LiveV8Boundary>
 
       </div>
-
-      {/* JETON MAGAZASI
-
-          CANLI YAYIN BAGLANTISI KAPATILMAZ.
-      */}
-
-      {panel === "store" && (
-        <div className="lv8-panel">
-
-          <LiveV8Boundary>
-
-            <CoinStore
-              db={db}
-              user={user}
-              logo={logo}
-              onClose={closeStore}
-            />
-
-          </LiveV8Boundary>
-
-        </div>
-      )}
 
       {panel !== "closed" && (
         <button
@@ -562,16 +516,12 @@ const liveV8CSS = `
   font-size: 21px;
 }
 
-.lv8-gift-button,
-.lv8-store-button {
+.lv8-gift-button {
   min-height: 44px;
   padding: 13px 15px;
   border-radius: 10px;
   font-size: 11px;
   font-weight: 900;
-}
-
-.lv8-gift-button {
   background: linear-gradient(
     135deg,
     #e52323,
@@ -586,12 +536,6 @@ const liveV8CSS = `
   border-color: #ffd54a;
 }
 
-.lv8-store-button {
-  background: #30230d;
-  color: #ffd54a;
-  border: 1px solid #98772b;
-}
-
 .lv8-test {
   margin-top: 12px;
   margin-bottom: 12px;
@@ -600,12 +544,6 @@ const liveV8CSS = `
   font-weight: 700;
   letter-spacing: .7px;
   text-align: center;
-}
-
-.lv8-panel {
-  width: 100%;
-  min-width: 0;
-  margin-top: 14px;
 }
 
 .lv8-close {
@@ -643,8 +581,7 @@ const liveV8CSS = `
     flex-basis: calc(100% - 55px);
   }
 
-  .lv8-gift-button,
-  .lv8-store-button {
+  .lv8-gift-button {
     flex: 1;
     padding: 12px 8px;
     font-size: 10px;
