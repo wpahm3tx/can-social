@@ -692,7 +692,7 @@ function AgencyContent({
         <p>
           Hediye kazançları test amaçlıdır.
           Ajans komisyonu henüz tanımlanmadı.
-          Gerçek para çekme kapalıdır.
+          Yayıncılar kendi kazançlarını yalnızca jetona çevirebilir.
         </p>
 
       </div>
@@ -807,11 +807,6 @@ function AgencyContent({
                 "💰",
                 "YAYINCI TEST KAZANÇLARI",
                 moneyTR(totalIncome),
-              ],
-              [
-                "🏦",
-                "AJANS ÇEKİLEBİLİR KAZANCI",
-                "0,00 TL",
               ],
             ].map(([icon, label, value]) => (
 
@@ -1263,7 +1258,6 @@ function AgencyContent({
               ["Yayıncı payı", "%70"],
               ["Kurucu payı", "%30"],
               ["Ajans komisyonu", "Tanımlanmadı"],
-              ["Ajans çekilebilir kazancı", "0,00 TL"],
             ].map(([label, value]) => (
 
               <div className="am-line" key={label}>
@@ -1281,13 +1275,6 @@ function AgencyContent({
               yayıncı kazançlarından ek kesinti
               yapılmaz.
             </p>
-
-            <button
-              className="am-primary am-full"
-              disabled
-            >
-              AJANS PARA ÇEKME — KAPALI
-            </button>
 
           </section>
 

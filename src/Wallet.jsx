@@ -6,14 +6,9 @@ import React, {
   useCallback,
 } from "react";
 
-const withdrawalFee = kurus => Math.ceil(kurus * 2 / 3) * 10;
-
-const STATUS_NAMES = {
-  pending: "Onay bekliyor",
-  simulated: "Test onayı verildi",
-  rejected: "Reddedildi",
-  cancelled: "İptal edildi",
-};
+const conversionFee = coins => Math.ceil(coins * 100 / 3);
+const MAX_CONVERSION = 1000000;
+const MAX_WALLET = 10000000;
 
 const numberTR = (value) =>
   Number(value ?? 0).toLocaleString("tr-TR");
@@ -36,26 +31,6 @@ function dateTR(value) {
   });
 }
 
-// TL DEGERINI TAM SAYI KURUSA DONUSTUR
-
-function parseKurus(value) {
-  const clean = String(value)
-    .trim()
-    .replace(",", ".");
-
-  if (!/^\d{1,5}(\.\d{1,2})?$/.test(clean)) {
-    return null;
-  }
-
-  const [whole, fraction = ""] =
-    clean.split(".");
-
-  return (
-    Number(whole) * 100 +
-    Number(fraction.padEnd(2, "0"))
-  );
-}
-
 // BEKLEYEN ISLEMI SAYFA YENILEMESINDE KORU
 
 function readPending(key) {
@@ -67,7 +42,7 @@ function readPending(key) {
     const value = JSON.parse(raw);
 
     if (
-      value.type !== "withdrawal" ||
+      value.type !== "conversion" ||
       !Number.isSafeInteger(value.amount) ||
       value.amount < 1 ||
       typeof value.requestId !== "string" ||
@@ -119,13 +94,10 @@ function WalletContent({
   const [conversions, setConversions] =
     useState([]);
 
-  const [withdrawals, setWithdrawals] =
-    useState([]);
-
   const [tab, setTab] =
     useState("overview");
 
-  const [withdrawAmount, setWithdrawAmount] =
+  const [coinAmount, setCoinAmount] =
     useState("100");
 
   const [loading, setLoading] =
@@ -160,7 +132,6 @@ function WalletContent({
       const [
         walletResult,
         conversionResult,
-        withdrawalResult,
       ] = await Promise.all([
 
         db.rpc(
@@ -169,16 +140,6 @@ function WalletContent({
 
         db
           .from("social_v8_earning_conversions")
-          .select("*")
-          .eq("user_id", user.id)
-          .eq("test_only", true)
-          .order("created_at", {
-            ascending: false,
-          })
-          .limit(50),
-
-        db
-          .from("social_v8_withdrawal_requests")
           .select("*")
           .eq("user_id", user.id)
           .eq("test_only", true)
@@ -201,10 +162,6 @@ function WalletContent({
         throw conversionResult.error;
       }
 
-      if (withdrawalResult.error) {
-        throw withdrawalResult.error;
-      }
-
       if (!walletResult.data) {
         throw new Error(
           "Cüzdan bilgileri bulunamadı."
@@ -217,10 +174,6 @@ function WalletContent({
         conversionResult.data || []
       );
 
-      setWithdrawals(
-        withdrawalResult.data || []
-      );
-
     } catch (err) {
       if (version !== loadVersion.current) {
         return;
@@ -230,7 +183,6 @@ function WalletContent({
 
       setWallet(null);
       setConversions([]);
-      setWithdrawals([]);
 
       setError(
         "Cüzdan bilgileri alınamadı. " +
@@ -264,14 +216,26 @@ function WalletContent({
   const availableIncome =
     Number(wallet?.available_test_income_tl || 0);
 
-  const requestedKurus =
-    parseKurus(withdrawAmount);
+  const convertibleCoins =
+    Number(wallet?.convertible_test_coins || 0);
 
-  const validWithdrawal =
-    Number.isSafeInteger(requestedKurus) &&
-    requestedKurus >= 100 &&
-    requestedKurus <= 5000000 &&
-    requestedKurus * 10 + withdrawalFee(requestedKurus) <= Math.round(availableIncome * 1000);
+  const maximumConversion = Math.max(
+    0,
+    Math.min(
+      MAX_CONVERSION,
+      convertibleCoins,
+      MAX_WALLET - testCoins
+    )
+  );
+
+  const requestedCoins =
+    Number(coinAmount);
+
+  const validConversion =
+    /^\d+$/.test(coinAmount) &&
+    Number.isSafeInteger(requestedCoins) &&
+    requestedCoins >= 1 &&
+    requestedCoins <= maximumConversion;
 
   const canOperate =
     Boolean(wallet) &&
@@ -311,11 +275,11 @@ function WalletContent({
   }
 
   // =====================================
-  // TEST CEKIM TALEBI
+  // KAZANCI JETONA DONUSTUR
   // =====================================
 
   async function executeTransaction(payload) {
-    if (payload.type !== "withdrawal" || operationLock.current) {
+    if (payload.type !== "conversion" || operationLock.current) {
       return;
     }
 
@@ -345,7 +309,7 @@ function WalletContent({
       // Islem kimligi saklanamazsa
       // veritabanina istek gonderilmez.
 
-      if (payload.feeUnits !== withdrawalFee(payload.amount)) {
+      if (payload.feeUnits !== conversionFee(payload.amount)) {
         clearPending(payload);
         setError("Eski işlem komisyon onayı içermiyor. Güncel bakiyeyi ve geçmişi kontrol ederek yeniden onaylayın.");
         await loadWallet();
@@ -353,8 +317,8 @@ function WalletContent({
       }
       savePending(payload);
 
-      const result = await db.rpc("social_v8_withdraw_with_fee", {
-        p_amount_kurus: payload.amount,
+      const result = await db.rpc("social_v8_convert_with_fee", {
+        p_coins: payload.amount,
         p_request: payload.requestId,
         p_fee_units: payload.feeUnits,
       });
@@ -371,13 +335,8 @@ function WalletContent({
 
       clearPending(payload);
 
-      setSuccess(
-        "Test para çekme talebiniz oluşturuldu. " +
-        "Kurucu onayı bekleniyor. " +
-        "Gerçek banka ödemesi yapılmayacaktır."
-      );
-
-      setWithdrawAmount("100");
+      setSuccess(numberTR(payload.amount) + " test jetonu cüzdanınıza eklendi.");
+      setCoinAmount("100");
 
       await loadWallet();
 
@@ -390,8 +349,8 @@ function WalletContent({
 
       try {
         const check = await db
-          .from("social_v8_withdrawal_requests")
-          .select("id, amount_kurus")
+          .from("social_v8_earning_conversions")
+          .select("id, coins")
           .eq("user_id", user.id)
           .eq("request_id", payload.requestId)
           .eq("test_only", true)
@@ -400,7 +359,7 @@ function WalletContent({
         if (
           !check.error &&
           check.data &&
-          Number(check.data.amount_kurus) === payload.amount
+          Number(check.data.coins) === payload.amount
         ) {
           clearPending(payload);
 
@@ -453,24 +412,24 @@ function WalletContent({
   }
 
   // =====================================
-  // TEST PARA CEKME TALEBI
+  // KAZANCI JETONA DONUSTUR
   // =====================================
 
-  async function requestWithdrawal(event) {
+  async function convertEarnings(event) {
     event.preventDefault();
 
-    if (!canOperate || !validWithdrawal) {
+    if (!canOperate || !validConversion) {
       return;
     }
 
     const accepted = window.confirm(
-      "TEST PARA ÇEKME TALEBİ\n\n" +
-      "Net çekim: " + moneyTR(requestedKurus / 100) +
-      "\nCAN SOCIAL %40 komisyon: " + moneyTR(withdrawalFee(requestedKurus) / 1000) +
-      "\nToplam kazanç kesintisi: " + moneyTR((requestedKurus * 10 + withdrawalFee(requestedKurus)) / 1000) +
-      "\n\nBu işlem yalnızca test amaçlıdır." +
-      "\nGerçek para gönderilmeyecektir." +
-      "\n\nDevam edilsin mi?"
+      "KAZANCI JETONA DÖNÜŞTÜR\n\n" +
+      "Harcanacak test kazancı: " +
+      moneyTR((requestedCoins * 50 + conversionFee(requestedCoins)) / 1000) +
+      "\nCAN SOCIAL %40 komisyon: " + moneyTR(conversionFee(requestedCoins) / 1000) +
+      "\nAlınacak test jetonu: " +
+      numberTR(requestedCoins) +
+      "\n\nİşlemi onaylıyor musunuz?"
     );
 
     if (!accepted) return;
@@ -484,80 +443,11 @@ function WalletContent({
     }
 
     await executeTransaction({
-      type: "withdrawal",
-      amount: requestedKurus,
-      feeUnits: withdrawalFee(requestedKurus),
+      type: "conversion",
+      amount: requestedCoins,
+      feeUnits: conversionFee(requestedCoins),
       requestId: crypto.randomUUID(),
     });
-  }
-
-  // =====================================
-  // BEKLEYEN CEKIM TALEBINI IPTAL ET
-  // =====================================
-
-  async function cancelWithdrawal(item) {
-    if (
-      operationLock.current ||
-      pending ||
-      item.status !== "pending" ||
-      item.user_id !== user.id ||
-      item.test_only !== true
-    ) {
-      return;
-    }
-
-    if (!window.confirm(
-      "Bekleyen test çekim talebiniz " +
-      "iptal edilsin mi?"
-    )) {
-      return;
-    }
-
-    operationLock.current = true;
-
-    setBusy(true);
-    setError("");
-    setSuccess("");
-
-    try {
-      const { data, error } = await db.rpc(
-        "social_v8_review_test_withdrawal",
-        {
-          p_withdrawal: item.id,
-          p_action: "cancel",
-          p_note: "Kullanıcı tarafından iptal edildi.",
-        }
-      );
-
-      if (error) throw error;
-
-      if (data !== "cancelled") {
-        throw new Error(
-          "İptal işlemi doğrulanamadı."
-        );
-      }
-
-      setSuccess(
-        "Talep iptal edildi. Bloke edilen " +
-        "test kazancı serbest bırakıldı."
-      );
-
-      await loadWallet();
-
-    } catch (err) {
-      console.error("Cancel withdrawal:", err);
-
-      await loadWallet();
-
-      setError(
-        "İptal işlemi doğrulanamadı. " +
-        "Talebin güncel durumunu kontrol edin."
-      );
-
-    } finally {
-      operationLock.current = false;
-      setBusy(false);
-    }
   }
 
   // =====================================
@@ -616,7 +506,7 @@ function WalletContent({
         <strong>⚠️ TEST FİNANS MODU</strong>
 
         <p>
-          Jetonlar ve kazançlar test amaçlıdır. Gerçek para ödemesi yapılmaz.
+          Yayın kazancını yalnızca jetona çevirebilirsin. Jeton satın alma ve para çekme kapalıdır.
         </p>
 
       </div>
@@ -638,7 +528,7 @@ function WalletContent({
           {" "}🪙
         </h2>
 
-        <p>Hesabına yalnızca kurucu jeton ekleyebilir. Jetonlarını canlı yayınlarda hediye göndermek için kullanabilirsin.</p>
+        <p>Kurucunun verdiği veya yayın kazancından çevirdiğin jetonlarla canlı yayınlarda hediye gönderebilirsin.</p>
 
       </section>
 
@@ -651,7 +541,7 @@ function WalletContent({
 
         {[
           ["overview", "👛 Cüzdan"],
-          ["withdraw", "🏦 Para Çek"],
+          ["convert", "🔄 Jetona Çevir"],
           ["history", "📜 İşlemler"],
         ].map(([value, label]) => (
           <button
@@ -712,7 +602,7 @@ function WalletContent({
           </strong>
 
           <p>
-            {moneyTR(pending.amount / 100)} test çekim talebi
+            {numberTR(pending.amount)} jetonluk dönüşüm
           </p>
 
           <p>
@@ -774,30 +664,11 @@ function WalletContent({
                 moneyTR(availableIncome),
               ],
               [
-                "⏳",
-                "BEKLEYEN TEST ÇEKİMİ",
-                moneyTR(
-                  wallet.pending_test_withdrawal_tl
-                ),
-              ],
-              [
                 "🔄",
-                "GEÇMİŞTE JETONA DÖNÜŞTÜRÜLEN",
+                "JETONA DÖNÜŞTÜRÜLEN",
                 moneyTR(
                   wallet.converted_test_income_tl
                 ),
-              ],
-              [
-                "🏦",
-                "TAMAMLANAN TEST ÇEKİMİ",
-                moneyTR(
-                  wallet.simulated_withdrawal_tl
-                ),
-              ],
-              [
-                "🔒",
-                "GERÇEK ÇEKİLEBİLİR BAKİYE",
-                "0,00 TL",
               ],
               [
                 "🎁",
@@ -857,8 +728,7 @@ function WalletContent({
             </div>
 
             <p className="cw-muted">
-              Ajans komisyonu %0. CAN SOCIAL çekim komisyonu işlem toplamının %40’ıdır. Küsurat yukarı yuvarlanır.
-              Test kazançları gerçek gelir değildir.
+              Dönüşümde toplam tutarın %40’ı komisyon olarak kesilir. Ajans kesintisi yoktur.
             </p>
 
           </section>
@@ -872,11 +742,11 @@ function WalletContent({
             <div className="cw-action-grid">
 
               <button
-                className="cw-secondary"
-                onClick={() => setTab("withdraw")}
+                className="cw-primary"
+                onClick={() => setTab("convert")}
                 disabled={busy || Boolean(pending)}
               >
-                🏦 PARA ÇEKME
+                🔄 KAZANCI JETONA ÇEVİR
               </button>
 
               <button
@@ -893,38 +763,14 @@ function WalletContent({
         </>
       )}
 
-      {/* PARA CEKME SISTEMI */}
+      {/* KAZANCI JETONA DONUSTURME */}
 
-      {tab === "withdraw" && wallet && (
+      {tab === "convert" && wallet && (
         <section className="cw-card">
 
-          <h2>🏦 PARA ÇEKME MERKEZİ</h2>
+          <h2>🔄 KAZANCI JETONA DÖNÜŞTÜR</h2>
 
           <div className="cw-highlight">
-
-            <span>Gerçek çekilebilir bakiye</span>
-
-            <strong>0,00 TL</strong>
-
-            <p>
-              Gerçek para çekme işlemleri kapalıdır.
-            </p>
-
-          </div>
-
-          <div className="cw-warning">
-
-            <strong>TEST ÇEKİM SİSTEMİ</strong>
-
-            <p>
-              Oluşturulan talepler test amaçlı
-              olarak kurucuya gönderilir.
-              Banka hesabınıza para aktarılmaz.
-            </p>
-
-          </div>
-
-          <div className="cw-line">
 
             <span>Kullanılabilir test kazancı</span>
 
@@ -932,44 +778,44 @@ function WalletContent({
               {moneyTR(availableIncome)}
             </strong>
 
-          </div>
-
-          <div className="cw-line">
-
-            <span>Bekleyen taleplerdeki tutar</span>
-
-            <strong>
-              {moneyTR(
-                wallet.pending_test_withdrawal_tl
-              )}
-            </strong>
+            <p>
+              Maksimum tek işlem:{" "}
+              {numberTR(maximumConversion)}
+              {" "}jeton
+            </p>
 
           </div>
 
-          <form onSubmit={requestWithdrawal}>
+          {maximumConversion < 1 && (
+            <p className="cw-muted" role="status">
+              {testCoins >= MAX_WALLET
+                ? "Jeton bakiyen üst sınıra ulaştı."
+                : "Henüz bir jetona çevirecek kadar yayın kazancın yok."}
+            </p>
+          )}
 
-            <label htmlFor="cw-withdraw-amount">
-              Net test çekim tutarı (TL)
+          <form onSubmit={convertEarnings}>
+
+            <label htmlFor="cw-convert-amount">
+              Kaç jetona çevirmek istiyorsun?
             </label>
 
             <input
-              id="cw-withdraw-amount"
-              type="text"
-              inputMode="decimal"
-              maxLength={8}
-              placeholder="100,00"
-              value={withdrawAmount}
-              disabled={!canOperate}
+              id="cw-convert-amount"
+              type="number"
+              min="1"
+              max={maximumConversion}
+              step="1"
+              value={coinAmount}
+              disabled={!canOperate || maximumConversion < 1}
               onChange={(event) =>
-                setWithdrawAmount(
-                  event.target.value
-                )
+                setCoinAmount(event.target.value)
               }
             />
 
             <div className="cw-quick-grid">
 
-              {[1, 50, 100, 500, 1000, 5000]
+              {[100, 500, 1000, 5000, 10000, 50000]
                 .map((value) => (
                   <button
                     type="button"
@@ -977,58 +823,94 @@ function WalletContent({
                     className="cw-secondary"
                     disabled={
                       !canOperate ||
-                      value * 1000 + withdrawalFee(value * 100) > Math.round(availableIncome * 1000)
+                      value > maximumConversion
                     }
                     onClick={() =>
-                      setWithdrawAmount(
-                        String(value)
-                      )
+                      setCoinAmount(String(value))
                     }
                   >
-                    {numberTR(value)} TL
+                    {numberTR(value)}
                   </button>
                 ))}
 
             </div>
 
-            <div className="cw-line">
+            <button
+              type="button"
+              className="cw-secondary cw-full"
+              disabled={
+                !canOperate ||
+                maximumConversion < 1
+              }
+              onClick={() =>
+                setCoinAmount(
+                  String(maximumConversion)
+                )
+              }
+            >
+              MAKSİMUM MİKTARI SEÇ
+            </button>
 
-              <span>Minimum test çekim</span>
+            <div className="cw-preview">
 
-              <strong>1 TL</strong>
+              <span>Alınacak test jetonu</span>
+
+              <h3>
+                {validConversion
+                  ? numberTR(requestedCoins)
+                  : "—"}
+                {" "}🪙
+              </h3>
+
+              <div className="cw-line">
+
+                <span>Komisyon dahil harcanacak test kazancı</span>
+
+                <strong>
+                  {validConversion
+                    ? moneyTR(
+                        (requestedCoins * 50 + conversionFee(requestedCoins)) / 1000
+                      )
+                    : "—"}
+                </strong>
+
+              </div>
+
+              <div className="cw-line">
+
+                <span>İşlem sonrası tahmini jeton</span>
+
+                <strong>
+                  {validConversion
+                    ? numberTR(
+                        testCoins + requestedCoins
+                      )
+                    : "—"}
+                </strong>
+
+              </div>
 
             </div>
 
-            <div className="cw-line">
+            <p>CAN SOCIAL komisyonu: {validConversion ? moneyTR(conversionFee(requestedCoins) / 1000) : "—"}</p>
+            <p className="cw-muted">
+              Komisyon dahil 1 TL test kazancıyla 12 jeton alırsın. Dönüşüm geri alınamaz.
+            </p>
 
-              <span>Maksimum test çekim</span>
-
-              <strong>50.000 TL</strong>
-
-            </div>
-
-            <p>CAN SOCIAL %40 komisyon: {validWithdrawal ? moneyTR(withdrawalFee(requestedKurus)/1000) : "—"}</p>
-            <p>Toplam kazanç kesintisi: {validWithdrawal ? moneyTR((requestedKurus*10+withdrawalFee(requestedKurus))/1000) : "—"}</p>
             <button
               type="submit"
               className="cw-primary cw-full"
               disabled={
                 !canOperate ||
-                !validWithdrawal
+                !validConversion
               }
             >
               {busy
                 ? "İŞLEM YAPILIYOR..."
-                : "TEST ÇEKİM TALEBİ OLUŞTUR"}
+                : "JETONA DÖNÜŞTÜR"}
             </button>
 
           </form>
-
-          <p className="cw-muted">
-            En fazla 3 bekleyen çekim talebi
-            oluşturabilirsiniz. Bekleyen tutar
-            kazanç bakiyenizde bloke edilir.
-          </p>
 
         </section>
       )}
@@ -1040,102 +922,7 @@ function WalletContent({
 
           <section className="cw-card">
 
-            <h2>🏦 PARA ÇEKME GEÇMİŞİ</h2>
-
-            {withdrawals.length === 0 ? (
-              <div className="cw-empty">
-
-                <div>📋</div>
-
-                <p>
-                  Henüz çekim talebiniz bulunmuyor.
-                </p>
-
-              </div>
-            ) : (
-              <div className="cw-history-list">
-
-                {withdrawals.map((item) => (
-                  <article
-                    className="cw-history-item"
-                    key={item.id}
-                  >
-
-                    <div className="cw-history-top">
-
-                      <div>
-
-                        <strong>
-                          {moneyTR(
-                            Number(item.amount_kurus) /
-                            100
-                          )}
-                        </strong>
-
-                        <small>
-                          {dateTR(item.created_at)}
-                        </small>
-
-                      </div>
-
-                      <span
-                        className={
-                          "cw-status " + item.status
-                        }
-                      >
-                        {STATUS_NAMES[item.status] ||
-                          item.status}
-                      </span>
-
-                    </div>
-
-                    <p className="cw-muted">
-                      TEST PARA ÇEKME
-                    </p>
-
-                    <p>CAN SOCIAL komisyonu: {moneyTR(Number(item.fee_units || 0)/1000)}</p>
-
-                    {item.review_note && (
-                      <p className="cw-note">
-                        {item.review_note}
-                      </p>
-                    )}
-
-                    {item.reviewed_at && (
-                      <small className="cw-muted">
-                        İşlem tarihi:{" "}
-                        {dateTR(item.reviewed_at)}
-                      </small>
-                    )}
-
-                    {item.status === "pending" && (
-                      <button
-                        type="button"
-                        className="cw-cancel cw-full"
-                        disabled={
-                          busy ||
-                          loading ||
-                          Boolean(pending)
-                        }
-                        onClick={() =>
-                          cancelWithdrawal(item)
-                        }
-                      >
-                        TALEBİ İPTAL ET
-                      </button>
-                    )}
-
-                  </article>
-                ))}
-
-              </div>
-            )}
-
-          </section>
-
-          <section className="cw-card">
-
-            <h2>📜 GEÇMİŞ JETON DÖNÜŞÜMLERİ</h2>
+            <h2>🔄 JETON DÖNÜŞÜM GEÇMİŞİ</h2>
 
             {conversions.length === 0 ? (
               <div className="cw-empty">
@@ -1143,7 +930,7 @@ function WalletContent({
                 <div>🪙</div>
 
                 <p>
-                  Kayıtlı jeton dönüşümü yok.
+                  Henüz jeton dönüşüm işleminiz yok.
                 </p>
 
               </div>
@@ -1200,7 +987,7 @@ function WalletContent({
           </section>
 
           <p className="cw-muted">
-            Her işlem türünde son 50 kayıt gösterilir.
+            Son 50 jeton dönüşümün gösterilir.
           </p>
 
         </>
@@ -1381,8 +1168,7 @@ const walletCSS = `
 }
 
 .cw-primary,
-.cw-secondary,
-.cw-cancel {
+.cw-secondary {
   color: white;
   border-radius: 10px;
   padding: 13px 16px;
@@ -1403,12 +1189,6 @@ const walletCSS = `
 .cw-secondary {
   background: #24242b;
   border: 1px solid #44444e;
-}
-
-.cw-cancel {
-  background: #381515;
-  border: 1px solid #a72e2e;
-  color: #ffaaaa;
 }
 
 .cw-full {
@@ -1608,6 +1388,30 @@ const walletCSS = `
   margin-top: 15px;
 }
 
+.cw-preview {
+  margin-top: 22px;
+  padding: 24px;
+  border-radius: 15px;
+  border: 1px solid #8b6825;
+  background: linear-gradient(
+    135deg,
+    #2c220e,
+    #111116
+  );
+}
+
+.cw-preview > span {
+  font-size: 12px;
+  color: #bbbbbb;
+}
+
+.cw-preview h3 {
+  color: #ffd54a;
+  font-size: 34px;
+  margin: 13px 0 20px;
+  overflow-wrap: anywhere;
+}
+
 .cw-line {
   display: flex;
   justify-content: space-between;
@@ -1681,26 +1485,9 @@ const walletCSS = `
   font-weight: 700;
 }
 
-.cw-status.pending {
-  background: #382b0e;
-  color: #ffd54a;
-}
-
 .cw-status.simulated {
   background: #163b24;
   color: #86efac;
-}
-
-.cw-status.rejected {
-  background: #3d1616;
-  color: #ffaaaa;
-}
-
-.cw-note {
-  color: #cccccc;
-  font-size: 13px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 
 .cw-empty {
@@ -1823,6 +1610,10 @@ const walletCSS = `
 
   .cw-action-grid {
     grid-template-columns: 1fr;
+  }
+
+  .cw-preview {
+    padding: 17px;
   }
 
   .cw-history-item {

@@ -1598,7 +1598,7 @@ function GiftSystemContent({
             wallet &&
             testCoins < selectedGift.coins && (
               <div className="cg-error">
-                Bu hediye için yeterli jetonun yok. Hesabına yalnızca kurucu jeton ekleyebilir.
+                Bu hediye için yeterli jetonun yok. Yayın kazancın varsa Cüzdan bölümünden jetona çevirebilirsin.
               </div>
             )}
 

@@ -326,13 +326,7 @@
    8. ONAY BUTONLARI
    ========================================= */
 
-:is(
-  .fa-root,
-  .an-root
-) :is(
-  .fa-approve,
-  .an-accept
-) {
+.an-root .an-accept {
   min-height: 44px;
 
   background: linear-gradient(
@@ -356,13 +350,9 @@
    ========================================= */
 
 :is(
-  .fa-root,
-  .cw-root,
   .am-root,
   .an-root
 ) :is(
-  .fa-reject,
-  .cw-cancel,
   .am-danger,
   .an-reject
 ) {
@@ -877,7 +867,6 @@
   .cg-root
 ) :is(
   .fcm-success,
-  .fa-success,
   .cw-success,
   .am-success,
   .an-success,
@@ -910,7 +899,6 @@
   .an-root
 ) :is(
   .fcm-history-item,
-  .fa-withdrawal,
   .cw-history-item,
   .am-member,
   .an-invitation
@@ -1111,8 +1099,7 @@
       repeat(2, minmax(0, 1fr));
   }
 
-  .an-root .an-actions,
-  .fa-root .fa-request-actions {
+  .an-root .an-actions {
     grid-template-columns: 1fr;
   }
 
