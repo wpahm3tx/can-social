@@ -46,7 +46,6 @@ import LegalGate from "./LegalGate.jsx";
 import CookieConsent from "./CookieConsent.jsx";
 
 import Wallet from "./Wallet.jsx";
-import CoinStore from "./CoinStore.jsx";
 import Ranking from "./Ranking.jsx";
 import AgencyManager from "./AgencyManager.jsx";
 import AgencyApplications from "./AgencyApplications.jsx";
@@ -2719,7 +2718,6 @@ function Dashboard({ session }) {
     ["live", "🔴", "Canlı Yayın"],
 
     ["wallet", "🪙", "Cüzdan"],
-    ["coins", "🛒", "Jeton mağazası"],
     ["ranking", "🏆", "Sıralamalar"],
     ["agency", "👑", "Ajans"],
     ["agency-apply", "＋", "Ajans başvurusu"],
@@ -2758,7 +2756,7 @@ function Dashboard({ session }) {
 
   if (founder) {
     menus.push(["agency-review", "◆", "Ajans başvuruları"]);
-    menus.push(["finance-admin", "◆", "Finans (TEST)"], ["founder-coins", "🪙", "Jeton Ver (TEST)"]);
+    menus.push(["finance-admin", "◆", "Finans (TEST)"], ["founder-coins", "🪙", "Jeton Ver"]);
   }
 
 
@@ -3085,7 +3083,7 @@ function Dashboard({ session }) {
             </div>
 
 
-            <section className="card"><h3>CAN SOCIAL V8 BETA</h3><p>Jeton, hediye ve kazanç işlemleri test modundadır. Gerçek ödeme kapalıdır.</p><button className="ghost" onClick={() => navigate("wallet")}>Cüzdan</button> <button className="ghost" onClick={() => navigate("ranking")}>Sıralamalar</button></section>
+            <section className="card"><h3>CAN SOCIAL V8 BETA</h3><p>Jetonları yalnızca kurucu verir. Canlı yayınlarda jetonlarınla hediye gönderebilirsin. Gerçek ödeme yapılmaz.</p><button className="ghost" onClick={() => navigate("wallet")}>Cüzdan</button> <button className="ghost" onClick={() => navigate("ranking")}>Sıralamalar</button></section>
 
 
             <Composer
@@ -3285,7 +3283,6 @@ function Dashboard({ session }) {
 
 
         {page === "wallet" && <Wallet db={db} user={user} logo={logo} onClose={() => navigate("home")} />}
-        {page === "coins" && <CoinStore db={db} user={user} logo={logo} onClose={() => navigate("home")} />}
         {page === "agency-apply" && <AgencyApplications db={db} user={user} />}
         {page === "agency-review" && founder && <AgencyApplications db={db} user={user} admin />}
         {page === "agency" && <AgencyManager db={db} user={user} logo={logo} onClose={() => navigate("home")} />}
@@ -3362,7 +3359,7 @@ function Dashboard({ session }) {
           <>
 
 
-            {founder && <section className="card"><h2>Finans yönetimi (TEST)</h2><button onClick={() => navigate("finance-admin")}>Finans paneli</button> <button onClick={() => navigate("founder-coins")}>Test jeton yönetimi</button></section>}
+            {founder && <section className="card"><h2>Finans yönetimi (TEST)</h2><button onClick={() => navigate("finance-admin")}>Finans paneli</button> <button onClick={() => navigate("founder-coins")}>Jeton Ver</button></section>}
 
 
             {legalAdmin && (

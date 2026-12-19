@@ -15,12 +15,6 @@ const MAX_QUEUE = 20;
 const numberTR = (value) =>
   Number(value ?? 0).toLocaleString("tr-TR");
 
-const moneyTR = (value) =>
-  Number(value ?? 0).toLocaleString("tr-TR", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }) + " TL";
-
 // =====================================
 // HEDIYE ANIMASYON TEMALARI
 // =====================================
@@ -546,7 +540,6 @@ export default function GiftSystem({
   isHost = false,
   logo,
   onClose,
-  onOpenStore,
   onGiftSent,
   showEffects = true,
 }) {
@@ -576,7 +569,6 @@ export default function GiftSystem({
       }
       logo={logo}
       onClose={onClose}
-      onOpenStore={onOpenStore}
       onGiftSent={onGiftSent}
       showEffects={showEffects}
     />
@@ -590,7 +582,6 @@ function GiftSystemContent({
   isHost,
   logo,
   onClose,
-  onOpenStore,
   onGiftSent,
   showEffects,
 }) {
@@ -1306,17 +1297,6 @@ function GiftSystemContent({
 
       </section>
 
-      {typeof onOpenStore === "function" && (
-        <button
-          type="button"
-          className="cg-primary cg-full"
-          disabled={busy || Boolean(pending)}
-          onClick={onOpenStore}
-        >
-          🪙 JETON MAĞAZASI
-        </button>
-      )}
-
       {/* DURUM MESAJLARI */}
 
       {loadError && (
@@ -1591,16 +1571,6 @@ function GiftSystemContent({
 
           <div className="cg-line">
 
-            <span>Liste fiyatı karşılığı</span>
-
-            <strong>
-              {moneyTR(selectedGift.coins / 20)}
-            </strong>
-
-          </div>
-
-          <div className="cg-line">
-
             <span>Gönderim sonrası tahmini bakiye</span>
 
             <strong>
@@ -1628,7 +1598,7 @@ function GiftSystemContent({
             wallet &&
             testCoins < selectedGift.coins && (
               <div className="cg-error">
-                Yetersiz test jetonu bakiyesi.
+                Bu hediye için yeterli jetonun yok. Hesabına yalnızca kurucu jeton ekleyebilir.
               </div>
             )}
 

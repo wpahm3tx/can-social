@@ -13,7 +13,6 @@
    ========================================= */
 
 :is(
-  .cs-coin-store,
   .fcm-root,
   .fa-root,
   .cw-root,
@@ -58,7 +57,6 @@
    ========================================= */
 
 :is(
-  .cs-coin-store,
   .fcm-root,
   .fa-root,
   .cw-root,
@@ -67,7 +65,6 @@
   .crk-root,
   .cg-root
 ):is(
-  .cs-coin-store,
   .fcm-root,
   .fa-root,
   .cw-root,
@@ -96,7 +93,6 @@
 }
 
 :is(
-  .cs-coin-store,
   .fcm-root,
   .fa-root,
   .cw-root,
@@ -114,7 +110,6 @@
    ========================================= */
 
 :is(
-  .cs-coin-store,
   .fcm-root,
   .fa-root,
   .cw-root,
@@ -123,7 +118,6 @@
   .crk-root,
   .cg-root
 ) :is(
-  .cs-coin-heading h1,
   .fcm-heading h1,
   .fa-heading h1,
   .cw-heading h1,
@@ -150,7 +144,6 @@
    ========================================= */
 
 :is(
-  .cs-coin-store,
   .fcm-root,
   .fa-root,
   .cw-root,
@@ -159,8 +152,6 @@
   .crk-root,
   .cg-root
 ) :is(
-  .cs-coin-summary,
-  .cs-coin-security,
   .fcm-card,
   .fa-card,
   .cw-card,
@@ -211,7 +202,6 @@
    ========================================= */
 
 :is(
-  .cs-coin-store,
   .fcm-root,
   .fa-root,
   .cw-root,
@@ -220,9 +210,6 @@
   .crk-root,
   .cg-root
 ) :is(
-  .cs-coin-price,
-  .cs-coin-wallet h2,
-  .cs-coin-total strong,
   .fcm-preview h2,
   .fcm-user-balance strong,
   .fcm-history-amount,
@@ -394,63 +381,12 @@
 
 
 /* =========================================
-   10. WHATSAPP DESTEK BUTONLARI
-   ========================================= */
-
-:is(
-  .cs-coin-store,
-  .fa-root,
-  .cw-root
-) :is(
-  .cs-coin-whatsapp,
-  .fa-whatsapp,
-  .cw-whatsapp
-) {
-  display: flex;
-
-  justify-content: center;
-
-  align-items: center;
-
-  gap: 9px;
-
-  min-height: 48px;
-
-  padding: 15px;
-
-  border: 1px solid #25d366;
-
-  border-radius: 12px;
-
-  background: linear-gradient(
-    135deg,
-    #128c7e,
-    #08763b
-  );
-
-  color: #ffffff;
-
-  text-decoration: none;
-
-  font-size: 13px;
-
-  font-weight: 800;
-
-  text-align: center;
-
-  box-shadow:
-    0 0 15px #25d36618;
-}
-
-
-/* =========================================
    11. BUTON ETKILESIMLERI
    ========================================= */
 
 @media (hover: hover) {
 
   :is(
-    .cs-coin-store,
     .fcm-root,
     .fa-root,
     .cw-root,
@@ -480,7 +416,6 @@
 }
 
 :is(
-  .cs-coin-store,
   .fcm-root,
   .fa-root,
   .cw-root,
@@ -504,7 +439,6 @@
    ========================================= */
 
 :is(
-  .cs-coin-store,
   .fcm-root,
   .fa-root,
   .cw-root,
@@ -769,10 +703,9 @@
 
 
 /* =========================================
-   19. HEDIYE VE JETON PAKETLERI
+   19. HEDIYE KARTLARI
    ========================================= */
 
-.cs-coin-store .cs-coin-package,
 .cg-root .cg-gift {
   min-width: 0;
 
@@ -782,16 +715,6 @@
     border-color .2s ease,
     background .2s ease,
     box-shadow .2s ease;
-}
-
-.cs-coin-store .cs-coin-package.selected {
-  background: linear-gradient(
-    145deg,
-    #381616,
-    #241215
-  );
-
-  border-color: #ff3333;
 }
 
 .cg-root .cg-gift.selected {
@@ -873,33 +796,6 @@
 
 
 /* =========================================
-   22. KARTLI ODEME DUYURULARI
-   ========================================= */
-
-.cs-coin-store .cs-coin-announcement,
-.fa-root .fa-payment,
-.cw-root .cw-payment {
-  border: 1px solid #8b6825;
-
-  background: radial-gradient(
-    ellipse at top,
-    #33250f,
-    #171419 65%
-  );
-}
-
-.cs-coin-store .cs-coin-announcement strong,
-.fa-root .fa-payment > strong,
-.cw-root .cw-payment > strong {
-  color: #ffd54a;
-
-  font-variant-numeric: tabular-nums;
-
-  overflow-wrap: anywhere;
-}
-
-
-/* =========================================
    23. TEST MODU UYARILARI
    ========================================= */
 
@@ -937,7 +833,6 @@
    ========================================= */
 
 :is(
-  .cs-coin-store,
   .fcm-root,
   .fa-root,
   .cw-root,
@@ -946,7 +841,6 @@
   .crk-root,
   .cg-root
 ) :is(
-  .cs-coin-error,
   .fcm-error,
   .fa-error,
   .cw-error,
@@ -1048,7 +942,6 @@
    ========================================= */
 
 :is(
-  .cs-coin-store,
   .fcm-root,
   .fa-root,
   .cw-root,
@@ -1057,7 +950,6 @@
   .crk-root,
   .cg-root
 ) :is(
-  .cs-coin-footer,
   .fcm-footer,
   .fa-footer,
   .cw-footer,
@@ -1097,11 +989,6 @@
     gap: 12px;
   }
 
-  .cs-coin-store .cs-coin-packages {
-    grid-template-columns:
-      repeat(3, minmax(0, 1fr));
-  }
-
 }
 
 
@@ -1112,7 +999,6 @@
 @media (max-width: 540px) {
 
   :is(
-    .cs-coin-store,
     .fcm-root,
     .fa-root,
     .cw-root,
@@ -1121,7 +1007,6 @@
     .crk-root,
     .cg-root
   ):is(
-    .cs-coin-store,
     .fcm-root,
     .fa-root,
     .cw-root,
@@ -1155,13 +1040,6 @@
     padding: 14px;
 
     border-radius: 13px;
-  }
-
-  .cs-coin-store .cs-coin-packages {
-    grid-template-columns:
-      repeat(2, minmax(0, 1fr));
-
-    gap: 9px;
   }
 
   .cg-root .cg-gift-grid {
@@ -1260,7 +1138,6 @@
 @media (prefers-reduced-motion: reduce) {
 
   :is(
-    .cs-coin-store,
     .fcm-root,
     .fa-root,
     .cw-root,

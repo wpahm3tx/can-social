@@ -24,12 +24,6 @@ const QUICK_AMOUNTS = [
 const numberTR = (value) =>
   Number(value).toLocaleString("tr-TR");
 
-const moneyTR = (value) =>
-  Number(value).toLocaleString("tr-TR", {
-    style: "currency",
-    currency: "TRY",
-  });
-
 function dateTR(value) {
   const date = new Date(value);
 
@@ -575,9 +569,7 @@ function FounderContent({
         <strong>⚠️ TEST FİNANS MODU</strong>
 
         <p>
-          Bu panelden verilen jetonlar test
-          bakiyesine eklenir. Gerçek para
-          olarak çekilemez.
+          Yalnızca kurucu bu ekrandan jeton verebilir. Jetonlar test bakiyesine eklenir ve gerçek paraya çevrilemez.
         </p>
 
       </section>
@@ -750,7 +742,7 @@ function FounderContent({
           id="fcm-reason"
           rows={4}
           maxLength={300}
-          placeholder="Örneğin: Canlı yayın sistemi testi"
+          placeholder="Örneğin: Yayın etkinliği ödülü"
           value={reason}
           disabled={busy || Boolean(pending)}
           onChange={(event) =>
@@ -774,13 +766,6 @@ function FounderContent({
               : "—"}
             {" "}🪙
           </h2>
-
-          <p>
-            Liste fiyatı karşılığı:{" "}
-            {validAmount
-              ? moneyTR(coinAmount * 5 / 100)
-              : "—"}
-          </p>
 
           {target && validAmount && (
             <div className="fcm-balance-after">
