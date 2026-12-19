@@ -8,13 +8,6 @@ import React, {
 
 import FounderCoinManager from "./FounderCoinManager";
 
-const STATUS_NAMES = {
-  pending: "Bekliyor",
-  simulated: "Test onayı verildi",
-  rejected: "Reddedildi",
-  cancelled: "İptal edildi",
-};
-
 const numberTR = (value) =>
   Number(value ?? 0).toLocaleString("tr-TR");
 
@@ -23,20 +16,6 @@ const moneyTR = (value) =>
     minimumFractionDigits: 2,
     maximumFractionDigits: 3,
   }) + " TL";
-
-function dateTR(value) {
-  if (!value) return "—";
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return "—";
-  }
-
-  return date.toLocaleString("tr-TR", {
-    timeZone: "Europe/Istanbul",
-  });
-}
 
 export default function FinanceAdmin({
   db,
@@ -71,34 +50,15 @@ function FinanceContent({
   const [dashboard, setDashboard] =
     useState(null);
 
-  const [withdrawals, setWithdrawals] =
-    useState([]);
-
-  const [profiles, setProfiles] =
-    useState({});
-
   const [tab, setTab] =
     useState("overview");
-
-  const [filter, setFilter] =
-    useState("pending");
-
-  const [notes, setNotes] =
-    useState({});
 
   const [loading, setLoading] =
     useState(true);
 
-  const [busy, setBusy] =
-    useState(false);
-
   const [error, setError] =
     useState("");
 
-  const [success, setSuccess] =
-    useState("");
-
-  const operationLock = useRef(false);
   const loadVersion = useRef(0);
 
   // =====================================
@@ -127,44 +87,14 @@ function FinanceContent({
       if (accessResult.data !== true) {
         setAccess("denied");
         setDashboard(null);
-        setWithdrawals([]);
-        setProfiles({});
         return;
       }
 
       setAccess("allowed");
 
-      let query = db
-        .from("social_v8_withdrawal_requests")
-        .select(`
-          id,
-          user_id,
-          amount_kurus,
-          status,
-          test_only,
-          reviewed_at,
-          review_note,
-          created_at
-        `)
-        .eq("test_only", true)
-        .order("created_at", {
-          ascending: false,
-        })
-        .limit(100);
-
-      if (filter !== "all") {
-        query = query.eq("status", filter);
-      }
-
-      const [
-        dashboardResult,
-        withdrawalResult,
-      ] = await Promise.all([
-        db.rpc(
-          "social_v8_founder_finance_dashboard"
-        ),
-        query,
-      ]);
+      const dashboardResult = await db.rpc(
+        "social_v8_founder_finance_dashboard"
+      );
 
       if (version !== loadVersion.current) {
         return;
@@ -174,59 +104,13 @@ function FinanceContent({
         throw dashboardResult.error;
       }
 
-      if (withdrawalResult.error) {
-        throw withdrawalResult.error;
-      }
-
       if (!dashboardResult.data) {
         throw new Error(
           "Finans verileri bulunamadı."
         );
       }
 
-      const rows =
-        withdrawalResult.data || [];
-
       setDashboard(dashboardResult.data);
-      setWithdrawals(rows);
-
-      // Kullanıcı adlarını al.
-      // Finans işlemleri UUID ile yapılır.
-
-      const userIds = [
-        ...new Set(
-          rows
-            .map((item) => item.user_id)
-            .filter(Boolean)
-        ),
-      ];
-
-      let profileMap = {};
-
-      if (userIds.length > 0) {
-        const profileResult = await db
-          .from("profiles")
-          .select("id, username")
-          .in("id", userIds);
-
-        if (version !== loadVersion.current) {
-          return;
-        }
-
-        if (!profileResult.error) {
-          profileMap = Object.fromEntries(
-            (profileResult.data || []).map(
-              (profile) => [
-                profile.id,
-                profile.username,
-              ]
-            )
-          );
-        }
-      }
-
-      setProfiles(profileMap);
-
     } catch (err) {
       if (version !== loadVersion.current) {
         return;
@@ -236,8 +120,6 @@ function FinanceContent({
 
       setAccess("error");
       setDashboard(null);
-      setWithdrawals([]);
-      setProfiles({});
 
       setError(
         "Finans verileri alınamadı. " +
@@ -250,7 +132,7 @@ function FinanceContent({
       }
     }
 
-  }, [db, filter]);
+  }, [db]);
 
   useEffect(() => {
     loadFinance();
@@ -260,127 +142,6 @@ function FinanceContent({
     };
 
   }, [loadFinance]);
-
-  // =====================================
-  // PARA CEKME ONAY VE RET SISTEMI
-  // =====================================
-
-  async function reviewWithdrawal(item, action) {
-    if (
-      access !== "allowed" ||
-      operationLock.current ||
-      item.status !== "pending" ||
-      item.test_only !== true ||
-      !["approve", "reject"].includes(action)
-    ) {
-      return;
-    }
-
-    const note =
-      (notes[item.id] || "").trim();
-
-    if (note.length > 300) {
-      setError(
-        "Açıklama en fazla 300 karakter olabilir."
-      );
-      return;
-    }
-
-    if (
-      action === "reject" &&
-      note.length < 3
-    ) {
-      setError(
-        "Reddetme nedenini yazmanız gerekiyor."
-      );
-      return;
-    }
-
-    const username =
-      profiles[item.user_id] ||
-      item.user_id ||
-      "Bilinmeyen kullanıcı";
-
-    const amount =
-      Number(item.amount_kurus) / 100;
-
-    const accepted = window.confirm(
-      "TEST PARA ÇEKME İŞLEMİ\n\n" +
-      "Kullanıcı: " + username + "\n" +
-      "Tutar: " + moneyTR(amount) + "\n" +
-      "Karar: " +
-      (
-        action === "approve"
-          ? "Test onayı"
-          : "Reddet"
-      ) +
-      "\n\nGerçek banka ödemesi yapılmayacaktır." +
-      "\n\nİşleme devam edilsin mi?"
-    );
-
-    if (!accepted) return;
-
-    operationLock.current = true;
-
-    setBusy(true);
-    setError("");
-    setSuccess("");
-
-    try {
-      const { data, error } = await db.rpc(
-        "social_v8_review_test_withdrawal",
-        {
-          p_withdrawal: item.id,
-          p_action: action,
-          p_note: note || null,
-        }
-      );
-
-      if (error) throw error;
-
-      const expectedStatus =
-        action === "approve"
-          ? "simulated"
-          : "rejected";
-
-      if (data !== expectedStatus) {
-        throw new Error(
-          "İşlem sonucu doğrulanamadı."
-        );
-      }
-
-      setSuccess(
-        action === "approve"
-          ? "Test çekim talebi onaylandı. " +
-            "Gerçek para gönderilmedi."
-          : "Çekim talebi reddedildi. " +
-            "Bloke edilen test kazancı serbest bırakıldı."
-      );
-
-      setNotes((current) => {
-        const next = { ...current };
-        delete next[item.id];
-        return next;
-      });
-
-      await loadFinance();
-
-    } catch (err) {
-      console.error("Withdrawal review:", err);
-
-      await loadFinance();
-
-      setError(
-        "İşlem sonucu doğrulanamadı. " +
-        "Tekrar işlem yapmadan önce talebin " +
-        "güncel durumunu kontrol edin."
-      );
-
-    } finally {
-      operationLock.current = false;
-      setBusy(false);
-    }
-  }
 
   // =====================================
   // YETKI KONTROL EKRANI
@@ -539,20 +300,6 @@ function FinanceContent({
       ),
     },
     {
-      icon: "🏦",
-      label: "BEKLEYEN TEST ÇEKİM TALEBİ",
-      value: numberTR(
-        stats.pending_withdrawals
-      ),
-    },
-    {
-      icon: "⏳",
-      label: "BLOKE EDİLEN TEST KAZANCI",
-      value: moneyTR(
-        stats.pending_withdrawal_test_tl
-      ),
-    },
-    {
       icon: "🏢",
       label: "AKTİF AJANS SAYISI",
       value: numberTR(
@@ -603,7 +350,6 @@ function FinanceContent({
           <button
             type="button"
             className="fa-close"
-            disabled={busy}
             onClick={onClose}
             aria-label="Paneli kapat"
           >
@@ -622,9 +368,7 @@ function FinanceContent({
         <strong>⚠️ TEST FİNANS MODU</strong>
 
         <p>
-          Bu paneldeki jeton ve kazançlar
-          test amaçlıdır. Gerçek kartlı ödeme
-          ve banka transferi kapalıdır.
+          Kazançlar yalnızca jetona çevrilebilir. Kullanıcılara elden jeton verme yetkisi kurucuya aittir.
         </p>
 
       </div>
@@ -638,14 +382,12 @@ function FinanceContent({
 
         {[
           ["overview", "📊 Genel Bakış"],
-          ["withdrawals", "🏦 Para Çekme"],
           ["coins", "🪙 Jeton Ver"],
           ["agency", "🏢 Ajans"],
         ].map(([value, label]) => (
           <button
             type="button"
             key={value}
-            disabled={busy}
             aria-pressed={tab === value}
             className={
               "fa-tab" +
@@ -670,7 +412,7 @@ function FinanceContent({
         <button
           type="button"
           className="fa-secondary"
-          disabled={loading || busy}
+          disabled={loading}
           onClick={loadFinance}
         >
           ↻ YENİLE
@@ -681,12 +423,6 @@ function FinanceContent({
       {error && (
         <div className="fa-error" role="alert">
           {error}
-        </div>
-      )}
-
-      {success && (
-        <div className="fa-success" role="status">
-          ✓ {success}
         </div>
       )}
 
@@ -791,15 +527,6 @@ function FinanceContent({
               <button
                 className="fa-secondary"
                 onClick={() =>
-                  setTab("withdrawals")
-                }
-              >
-                🏦 ÇEKİM TALEPLERİNİ GÖR
-              </button>
-
-              <button
-                className="fa-secondary"
-                onClick={() =>
                   setTab("agency")
                 }
               >
@@ -811,206 +538,6 @@ function FinanceContent({
           </section>
 
         </>
-      )}
-
-      {/* PARA CEKME TALEPLERI */}
-
-      {tab === "withdrawals" && (
-        <section className="fa-card">
-
-          <h2>🏦 PARA ÇEKME TALEPLERİ</h2>
-
-          <p className="fa-muted">
-            Buradaki talepler yalnızca
-            test işlemleridir.
-          </p>
-
-          <label htmlFor="fa-filter">
-            Talep durumu
-          </label>
-
-          <select
-            id="fa-filter"
-            value={filter}
-            disabled={busy || loading}
-            onChange={(event) =>
-              setFilter(event.target.value)
-            }
-          >
-            <option value="pending">
-              Bekleyen talepler
-            </option>
-
-            <option value="simulated">
-              Test onayı verilenler
-            </option>
-
-            <option value="rejected">
-              Reddedilenler
-            </option>
-
-            <option value="cancelled">
-              İptal edilenler
-            </option>
-
-            <option value="all">
-              Tüm talepler
-            </option>
-          </select>
-
-          {loading ? (
-            <p>Çekim talepleri yükleniyor...</p>
-          ) : withdrawals.length === 0 ? (
-            <div className="fa-empty">
-
-              <div>📋</div>
-
-              <h3>TALEP BULUNAMADI</h3>
-
-              <p>
-                Seçilen durumda para çekme
-                talebi bulunmuyor.
-              </p>
-
-            </div>
-          ) : (
-            <div className="fa-withdrawals">
-
-              {withdrawals.map((item) => (
-                <article
-                  key={item.id}
-                  className="fa-withdrawal"
-                >
-
-                  <div className="fa-request-top">
-
-                    <div>
-
-                      <strong>
-                        {profiles[item.user_id]
-                          ? "@" +
-                            profiles[item.user_id]
-                          : "Kullanıcı"}
-                      </strong>
-
-                      <small>
-                        {dateTR(item.created_at)}
-                      </small>
-
-                    </div>
-
-                    <span
-                      className={
-                        "fa-status " + item.status
-                      }
-                    >
-                      {STATUS_NAMES[item.status] ||
-                        item.status}
-                    </span>
-
-                  </div>
-
-                  <h3>
-                    {moneyTR(
-                      Number(item.amount_kurus) /
-                      100
-                    )}
-                  </h3>
-
-                  <div className="fa-muted">
-                    Kullanıcı kimliği:
-                    {" "}{item.user_id}
-                  </div>
-
-                  <p className="fa-muted">
-                    TEST ÇEKİM TALEBİ
-                  </p>
-
-                  {item.status === "pending" ? (
-                    <>
-
-                      <textarea
-                        rows={3}
-                        maxLength={300}
-                        disabled={busy}
-                        aria-label="İşlem açıklaması"
-                        placeholder="İşlem açıklaması veya reddetme nedeni"
-                        value={notes[item.id] || ""}
-                        onChange={(event) =>
-                          setNotes((current) => ({
-                            ...current,
-                            [item.id]:
-                              event.target.value,
-                          }))
-                        }
-                      />
-
-                      <div className="fa-request-actions">
-
-                        <button
-                          type="button"
-                          className="fa-approve"
-                          disabled={busy}
-                          onClick={() =>
-                            reviewWithdrawal(
-                              item,
-                              "approve"
-                            )
-                          }
-                        >
-                          ✓ TEST ONAYI
-                        </button>
-
-                        <button
-                          type="button"
-                          className="fa-reject"
-                          disabled={busy}
-                          onClick={() =>
-                            reviewWithdrawal(
-                              item,
-                              "reject"
-                            )
-                          }
-                        >
-                          ✕ REDDET
-                        </button>
-
-                      </div>
-
-                    </>
-                  ) : (
-                    <>
-
-                      {item.reviewed_at && (
-                        <p className="fa-muted">
-                          İşlem tarihi:{" "}
-                          {dateTR(
-                            item.reviewed_at
-                          )}
-                        </p>
-                      )}
-
-                      {item.review_note && (
-                        <p className="fa-note">
-                          {item.review_note}
-                        </p>
-                      )}
-
-                    </>
-                  )}
-
-                </article>
-              ))}
-
-            </div>
-          )}
-
-          <p className="fa-muted">
-            Seçilen durumdaki en son
-            100 talep gösterilir.
-          </p>
-
-        </section>
       )}
 
       {/* AJANS FINANS MERKEZI */}
@@ -1146,9 +673,7 @@ const financeCSS = `
   color-scheme: dark;
 }
 
-.fa-root button,
-.fa-root textarea,
-.fa-root select {
+.fa-root button {
   font-family: inherit;
 }
 
@@ -1405,9 +930,7 @@ const financeCSS = `
 }
 
 .fa-primary,
-.fa-secondary,
-.fa-approve,
-.fa-reject {
+.fa-secondary {
   border-radius: 10px;
   padding: 13px 17px;
   font-size: 12px;
@@ -1429,136 +952,11 @@ const financeCSS = `
   background: #24242b;
 }
 
-.fa-approve {
-  background: #146f36;
-  border: 1px solid #219e4c;
-}
-
-.fa-reject {
-  background: #891b1b;
-  border: 1px solid #d33b3b;
-}
-
-.fa-root label {
-  display: block;
-  margin: 15px 0 8px;
-  color: #dddddd;
-  font-size: 13px;
-}
-
-.fa-root select,
-.fa-root textarea {
-  width: 100%;
-  padding: 14px;
-  background: #0e0e13;
-  color: #ffffff;
-  border: 1px solid #43434d;
-  border-radius: 10px;
-  font-size: 14px;
-}
-
-.fa-root textarea {
-  resize: vertical;
-  min-height: 85px;
-}
-
-.fa-withdrawals {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-  margin-top: 22px;
-}
-
-.fa-withdrawal {
-  padding: 20px;
-  border-radius: 14px;
-  border: 1px solid #363640;
-  background: #101015;
-}
-
-.fa-request-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.fa-request-top strong {
-  font-size: 16px;
-  overflow-wrap: anywhere;
-}
-
-.fa-request-top small {
-  display: block;
-  color: #aaaaaa;
-  font-size: 11px;
-  margin-top: 7px;
-}
-
-.fa-withdrawal h3 {
-  font-size: 29px;
-  color: #ffd54a;
-  margin: 19px 0 8px;
-}
-
-.fa-status {
-  border-radius: 7px;
-  padding: 7px 10px;
-  font-size: 11px;
-  font-weight: 700;
-  color: #dddddd;
-  background: #303039;
-}
-
-.fa-status.pending {
-  background: #37290d;
-  color: #ffd54a;
-}
-
-.fa-status.simulated {
-  background: #163b24;
-  color: #86efac;
-}
-
-.fa-status.rejected {
-  background: #431717;
-  color: #ffaaaa;
-}
-
-.fa-request-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 11px;
-  margin-top: 13px;
-}
-
-.fa-note {
-  color: #cccccc;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 .fa-muted {
   color: #aaaaaa;
   font-size: 12px;
   line-height: 1.7;
   overflow-wrap: anywhere;
-}
-
-.fa-empty {
-  text-align: center;
-  padding: 38px 12px;
-  color: #aaaaaa;
-}
-
-.fa-empty > div {
-  font-size: 42px;
-}
-
-.fa-empty h3 {
-  color: #dddddd;
-  font-size: 15px;
 }
 
 .fa-agency {
@@ -1595,8 +993,7 @@ const financeCSS = `
   font-weight: bold;
 }
 
-.fa-error,
-.fa-success {
+.fa-error {
   padding: 17px;
   border-radius: 11px;
   font-size: 13px;
@@ -1608,12 +1005,6 @@ const financeCSS = `
   background: #3b1414;
   border: 1px solid #9b2828;
   color: #ffb5b5;
-}
-
-.fa-success {
-  background: #122f1d;
-  border: 1px solid #286e41;
-  color: #98f4b7;
 }
 
 .fa-access {
@@ -1725,10 +1116,6 @@ const financeCSS = `
   .fa-tab {
     min-width: 100px;
     font-size: 11px;
-  }
-
-  .fa-withdrawal {
-    padding: 15px;
   }
 
 }

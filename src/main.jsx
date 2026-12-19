@@ -3112,7 +3112,7 @@ function Dashboard({ session }) {
             </div>
 
 
-            <section className="card"><h3>Finans test modu</h3><p>Jetonları yalnızca kurucu verir. Canlı yayınlarda jetonlarınla hediye gönderebilirsin. Gerçek ödeme yapılmaz.</p><button className="ghost" onClick={() => navigate("wallet")}>Cüzdan</button> <button className="ghost" onClick={() => navigate("ranking")}>Sıralamalar</button></section>
+            <section className="card"><h3>Finans test modu</h3><p>Yayın kazancını cüzdanından jetona çevirebilirsin. Kurucunun verdiği jetonlarla da canlı yayınlarda hediye gönderebilirsin.</p><button className="ghost" onClick={() => navigate("wallet")}>Cüzdan</button> <button className="ghost" onClick={() => navigate("ranking")}>Sıralamalar</button></section>
 
 
             <Composer
