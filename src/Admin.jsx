@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from "react";
 import BadgeManager from "./BadgeManager.jsx";
-import RoleBadge from "./RoleBadge.jsx";
+import RoleBadge, {readBadgeRows, notifyBadgesUpdated} from "./RoleBadge.jsx";
 
 export default function Admin({ db, close }) {
 
@@ -27,10 +27,11 @@ export default function Admin({ db, close }) {
         await db.auth.getUser()
       ).user;
 
-      const [a, b, c] = await Promise.all([
+      const [a, b, c, badgeRows] = await Promise.all([
         db.rpc("social_admin_data"),
         db.rpc("social_public_roles"),
-        db.rpc("social_can_manage_badges")
+        db.rpc("social_can_manage_badges"),
+        readBadgeRows(db)
       ]);
 
       const result = check(a);
@@ -52,6 +53,7 @@ export default function Admin({ db, close }) {
         ...result,
         users: (result.users || []).map(u => ({
           ...u,
+          verified: badgeRows[u.id]?.blue_tick === true,
           role: roles.find(
             r => r.user_id === u.id
           )?.role || null
@@ -85,6 +87,7 @@ export default function Admin({ db, close }) {
 
     try {
       await rpc(op, target, payload);
+      if (op === "verify") notifyBadgesUpdated();
       await load();
 
       setMessage("İşlem başarıyla tamamlandı.");
@@ -131,11 +134,11 @@ export default function Admin({ db, close }) {
           p_user_id: u.id,
           p_founder: false,
           p_admin: false,
-          p_blue: false
+          p_blue: u.verified === true
         }));
 
         setMessage(
-          "Admin yetkisi ve yönetici rozetleri kaldırıldı."
+          "Admin yetkisi ve yönetici rozetleri kaldırıldı. Mavi tik korundu."
         );
 
       } else {
@@ -144,7 +147,7 @@ export default function Admin({ db, close }) {
           p_user_id: u.id,
           p_founder: false,
           p_admin: false,
-          p_blue: false
+          p_blue: u.verified === true
         }));
 
         await rpc("grant_admin", u.id);
@@ -156,9 +159,7 @@ export default function Admin({ db, close }) {
 
       }
 
-      window.dispatchEvent(
-        new Event("social-badges-updated")
-      );
+      notifyBadgesUpdated();
 
     } catch (e) {
       setMessage(e.message);
@@ -317,7 +318,7 @@ export default function Admin({ db, close }) {
       <div className="adminhead">
 
         <div>
-          <h2>CAN SOCIAL V5.4 ADMIN</h2>
+          <h2>CAN SOCIAL V9 ADMIN</h2>
 
           <RoleBadge
             db={db}

@@ -1,3 +1,4 @@
+import {AgencyPerformance} from "./V9Management.jsx";
 
 import React, {
   useState,
@@ -776,6 +777,7 @@ function AgencyContent({
       {tab === "overview" && (
         <>
 
+          <AgencyPerformance db={db}/>
           <h2 className="am-section-title">
             AJANS İSTATİSTİKLERİ
           </h2>

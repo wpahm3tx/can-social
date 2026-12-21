@@ -1,4 +1,4 @@
-const CACHE = "can-social-v8-logo";
+const CACHE = "can-social-v9-dev-assets";
 
 self.addEventListener("install", event => {
   event.waitUntil(self.skipWaiting());

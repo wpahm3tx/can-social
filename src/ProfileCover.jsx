@@ -5,6 +5,7 @@ import React, {
 } from "react";
 
 import "./V7.css";
+import ImageCropInput from "./ImageCropInput.jsx";
 
 export default function ProfileCover({
   db,
@@ -31,9 +32,7 @@ export default function ProfileCover({
   const owner =
     user?.id === profile?.id;
 
-  async function upload(e) {
-
-    const file = e.target.files?.[0];
+  async function upload(file) {
 
     if (!file || !owner || busy) return;
 
@@ -138,6 +137,7 @@ export default function ProfileCover({
       }
 
       setNotice(error.message);
+      throw error;
 
     } finally {
 
@@ -244,26 +244,7 @@ export default function ProfileCover({
 
         <div className="cs7-cover-actions">
 
-          <input
-            ref={input}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={upload}
-            hidden
-          />
-
-          <button
-            disabled={busy}
-            onClick={() =>
-              input.current?.click()
-            }
-          >
-
-            {busy
-              ? "İşleniyor..."
-              : "Arka Planı Değiştir"}
-
-          </button>
+          <ImageCropInput label={busy ? "İşleniyor..." : "Arka Planı Değiştir"} disabled={busy} onCrop={upload} width={1200} height={400}/>
 
           {cover && (
 

@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect } from "react";
+import {readBadgeRows, notifyBadgesUpdated} from "./RoleBadge.jsx";
 
 export default function BadgeManager({ db, onClose }) {
   const [users, setUsers] = useState([]);
@@ -35,18 +36,17 @@ export default function BadgeManager({ db, onClose }) {
         await Promise.all([
           db.rpc("social_admin_data"),
           db.rpc("social_public_roles"),
-          db.from("social_badges").select("*")
+          readBadgeRows(db)
         ]);
 
       const adminData = check(adminResult);
       const roles = check(roleResult);
-      const badgeData = check(badgeResult);
+      const badgeData = badgeResult;
 
       const allUsers = adminData.users || [];
 
-      const founder = allUsers.find(
-        u => u.email?.toLowerCase() === "admin@admin.com"
-      );
+      const ownerId = (roles || []).find(r => r.role === "owner")?.user_id;
+      const founder = allUsers.find(u => u.id === ownerId);
 
       setFounderId(founder?.id || null);
 
@@ -61,11 +61,7 @@ export default function BadgeManager({ db, onClose }) {
           ...u,
           role: roleMap[u.id] || null
         }))
-        .filter(u =>
-          u.id === founder?.id ||
-          u.role === "admin" ||
-          u.role === "owner"
-        )
+
         .sort((a, b) =>
           Number(b.id === founder?.id) -
           Number(a.id === founder?.id)
@@ -73,13 +69,7 @@ export default function BadgeManager({ db, onClose }) {
 
       setUsers(managers);
 
-      const badgeMap = {};
-
-      for (const badge of badgeData || []) {
-        badgeMap[badge.user_id] = badge;
-      }
-
-      setBadges(badgeMap);
+      setBadges(badgeData);
 
     } catch (e) {
       setMessage(e.message);
@@ -94,80 +84,51 @@ export default function BadgeManager({ db, onClose }) {
 
   async function save(userId, field, value) {
     if (userId === founderId) return;
-
+    const target = users.find(u => u.id === userId);
+    if (!target || (field !== "blue_tick" && !["admin","owner"].includes(target.role))) return;
     setBusy(true);
     setMessage("");
-
-    const current = badges[userId] || {
-      founder_badge: false,
-      admin_badge: false,
-      blue_tick: false
-    };
-
-    const next = {
-      ...current,
-      [field]: value
-    };
-
     try {
-      check(await db.rpc("social_set_badge", {
-        p_user_id: userId,
-        p_founder: next.founder_badge,
-        p_admin: next.admin_badge,
-        p_blue: next.blue_tick
-      }));
-
-      setBadges(old => ({
-        ...old,
-        [userId]: next
-      }));
-
-      window.dispatchEvent(
-        new Event("social-badges-updated")
-      );
-
+      const current = (await readBadgeRows(db))[userId] || {};
+      const next = {...current,[field]:value};
+      if (field === "blue_tick") {
+        check(await db.rpc("social_admin_action",{op:"verify",target:userId,payload:{value}}));
+      } else {
+        check(await db.rpc("social_set_badge",{
+          p_user_id:userId,p_founder:next.founder_badge === true,
+          p_admin:next.admin_badge === true,p_blue:next.blue_tick === true
+        }));
+      }
+      notifyBadgesUpdated();
+      const updated = await readBadgeRows(db);
+      setBadges(updated);
+      if ((updated[userId]?.[field] === true) !== value) throw new Error("Rozet kaydı doğrulanamadı. Tekrar deneyin.");
       setMessage("Rozet başarıyla güncellendi.");
-
     } catch (e) {
       setMessage(e.message);
-    } finally {
-      setBusy(false);
-    }
+    } finally { setBusy(false); }
   }
 
   async function removeAll(userId) {
     if (userId === founderId) return;
-
     setBusy(true);
-
+    setMessage("");
     try {
-      check(await db.rpc("social_set_badge", {
-        p_user_id: userId,
-        p_founder: false,
-        p_admin: false,
-        p_blue: false
+      check(await db.rpc("social_admin_action",{op:"verify",target:userId,payload:{value:false}}));
+      notifyBadgesUpdated();
+      check(await db.rpc("social_set_badge",{
+        p_user_id:userId,p_founder:false,p_admin:false,p_blue:false
       }));
-
-      setBadges(old => ({
-        ...old,
-        [userId]: {
-          founder_badge: false,
-          admin_badge: false,
-          blue_tick: false
-        }
-      }));
-
-      window.dispatchEvent(
-        new Event("social-badges-updated")
-      );
-
+      notifyBadgesUpdated();
+      const updated = await readBadgeRows(db);
+      setBadges(updated);
+      const row = updated[userId];
+      if (row?.blue_tick || row?.founder_badge || row?.admin_badge) throw new Error("Rozetlerin kaldırılması doğrulanamadı.");
       setMessage("Tüm rozetler kaldırıldı.");
-
     } catch (e) {
       setMessage(e.message);
-    } finally {
-      setBusy(false);
-    }
+      try { setBadges(await readBadgeRows(db)); } catch {}
+    } finally { setBusy(false); }
   }
 
   if (loading) {
@@ -206,8 +167,7 @@ export default function BadgeManager({ db, onClose }) {
       </div>
 
       <p>
-        Atadığınız yöneticilerin rozetlerini
-        buradan yönetebilirsiniz.
+        Yönetici rozetlerini ve tüm kullanıcıların doğrulama rozetlerini buradan yönetebilirsiniz.
       </p>
 
       <div className="badge-stats">
@@ -220,7 +180,7 @@ export default function BadgeManager({ db, onClose }) {
         <div>
           <strong>
             {users.filter(
-              u => u.id !== founderId
+              u => u.id !== founderId && u.role === "admin"
             ).length}
           </strong>
           <small>Yöneticiler</small>
@@ -241,7 +201,7 @@ export default function BadgeManager({ db, onClose }) {
       <input
         value={query}
         onChange={e => setQuery(e.target.value)}
-        placeholder="Yönetici ara..."
+        placeholder="Kullanıcı ara..."
       />
 
       <button
@@ -347,6 +307,7 @@ export default function BadgeManager({ db, onClose }) {
 
                 <div className="badge-buttons">
 
+                  {["admin","owner"].includes(user.role) && <>
                   <button
                     className="give-founder"
                     disabled={busy}
@@ -375,6 +336,7 @@ export default function BadgeManager({ db, onClose }) {
                       : "Admin Rozeti Ver"}
                   </button>
 
+                  </>}
                   <button
                     className="give-blue"
                     disabled={busy}
@@ -409,7 +371,7 @@ export default function BadgeManager({ db, onClose }) {
       })}
 
       {!filtered.length && (
-        <p>Yönetici bulunamadı.</p>
+        <p>Kullanıcı bulunamadı.</p>
       )}
 
     </section>

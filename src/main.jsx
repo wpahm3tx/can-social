@@ -11,13 +11,18 @@ import { createClient } from "@supabase/supabase-js";
 // V7.0 SISTEMLERI
 // ==========================================
 
-import V7Admin from "./V7Admin.jsx";
-import V7Settings from "./V7Settings.jsx";
+const V7Admin = React.lazy(() => import("./V7Admin.jsx"));
+const V7Settings = React.lazy(() => import("./V7Settings.jsx"));
 import V7System from "./V7System.jsx";
 import V8Integration from "./V8Integration.jsx";
 import Highlights, { AddToHighlight } from "./Highlights.jsx";
 
 import BotBadge from "./BotBadge.jsx";
+import RoleBadge, {BadgeProvider} from "./RoleBadge.jsx";
+import {PrivateCallProvider} from "./PrivateCalls.jsx";
+import {useRankedPosts,PaginatedFeed,DiscoverPosts,ReelsFeed,Notifications,CreatorStats,ProfileLevel,ProfessionalForm} from "./V9Discovery.jsx";
+import ImageCropInput from "./ImageCropInput.jsx";
+import "./V9.css";
 import OnlineStatus from "./OnlineStatus.jsx";
 import ProfileCover from "./ProfileCover.jsx";
 import FollowButton from "./FollowButton.jsx";
@@ -30,29 +35,29 @@ import { MFAGate } from "./Security.jsx";
 // MESAJLASMA VE MEDYA
 // ==========================================
 
-import Messages from "./Messages.jsx";
+const Messages = React.lazy(() => import("./Messages.jsx"));
 import MusicLocal from "./MusicLocal.jsx";
 import WhatsApp from "./WhatsApp.jsx";
 import InstallApp from "./InstallApp.jsx";
-import Live from "./Live.jsx";
+const Live = React.lazy(() => import("./Live.jsx"));
 
 // ==========================================
 // LEGAL CENTER
 // ==========================================
 
 import LegalCenter from "./LegalCenter.jsx";
-import LegalAdmin from "./LegalAdmin.jsx";
+const LegalAdmin = React.lazy(() => import("./LegalAdmin.jsx"));
 import LegalGate from "./LegalGate.jsx";
 import CookieConsent from "./CookieConsent.jsx";
 
-import Wallet from "./Wallet.jsx";
-import Ranking from "./Ranking.jsx";
-import AgencyManager from "./AgencyManager.jsx";
-import AgencyApplications from "./AgencyApplications.jsx";
+const Wallet = React.lazy(() => import("./Wallet.jsx"));
+const Ranking = React.lazy(() => import("./Ranking.jsx"));
+const AgencyManager = React.lazy(() => import("./AgencyManager.jsx"));
+const AgencyApplications = React.lazy(() => import("./AgencyApplications.jsx"));
 import AgencyNotifications from "./AgencyNotifications.jsx";
 import AgencyBadge from "./AgencyBadge.jsx";
-import FinanceAdmin from "./FinanceAdmin.jsx";
-import FounderCoinManager from "./FounderCoinManager.jsx";
+const FinanceAdmin = React.lazy(() => import("./FinanceAdmin.jsx"));
+const FounderCoinManager = React.lazy(() => import("./FounderCoinManager.jsx"));
 import GlobalGiftBanner from "./GlobalGiftBanner.jsx";
 
 // ==========================================
@@ -65,6 +70,7 @@ import "./style.css";
 import "./V7.css";
 import "./LegalCenter.css";
 import "./V8Finance.css";
+import "./V9Shell.css";
 
 
 // ==========================================
@@ -74,7 +80,7 @@ import "./V8Finance.css";
 // FOUNDER: AHMET UTKU CAN
 // ==========================================
 
-const VERSION = "8.0.0 BETA";
+const VERSION = "9.0.0 DEV";
 
 const db = createClient(
 
@@ -110,6 +116,8 @@ function Avatar({ person, size = 44 }) {
 
       src={person?.avatar_url || logo}
 
+      loading="lazy"
+      decoding="async"
       width={size}
 
       height={size}
@@ -168,6 +176,7 @@ function Name({ person }) {
         />
 
       )}
+      {person?.id && <RoleBadge userId={person.id}/>}
       {person?.id && <AgencyBadge db={db} userId={person.id} compact />}
 
     </span>
@@ -920,9 +929,7 @@ function ProfileEditor({
   ]);
 
 
-  async function uploadAvatar(e) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
+  async function uploadAvatar(file) {
     if (!file || busy) return;
     const formats = {"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
     if (!formats[file.type] || file.size > 5242880 || !file.size) {
@@ -940,6 +947,7 @@ function ProfileEditor({
       await reload();
     } catch (error) {
       setNotice(error.message || "Profil fotoğrafı güncellenemedi.");
+      throw error;
     } finally {
       setBusy(false);
     }
@@ -1030,7 +1038,7 @@ function ProfileEditor({
       <h2>Profili Düzenle</h2>
       <Avatar person={profile} size={90} />
       <label>Profil fotoğrafını değiştir
-        <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={uploadAvatar} />
+        <ImageCropInput label="Fotoğraf seç ve kırp" disabled={busy} onCrop={uploadAvatar} round />
       </label>
 
 
@@ -1691,6 +1699,7 @@ function PostMusic({post}) {
   const [track,setTrack]=useState(null);
   const [notice,setNotice]=useState("");
   const [playing,setPlaying]=useState(false);
+  const [youtubeOpen,setYoutubeOpen]=useState(false);
   const audioRef=useRef(null);
   const start=Math.max(0,Number(post.music_start)||0);
   const duration=Math.min(60,Math.max(1,Number(post.music_duration)||30));
@@ -1730,18 +1739,21 @@ function PostMusic({post}) {
   if(!post.music_id&&!post.music_path&&!yt)return null;
   return <section className="post-music" style={{display:"grid",gap:8,margin:"8px 0"}}>
     {track&&<><strong>♫ {track.title}{track.artist?" — "+track.artist:""}</strong>
-      <audio ref={audioRef} src={track.url} preload="metadata" playsInline onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onEnded={()=>setPlaying(false)} onError={()=>setNotice("Ses dosyası oynatılamadı.")} onTimeUpdate={e=>{const a=e.currentTarget;if(a.currentTime>=start+duration){a.pause();a.currentTime=start;}}}/>
+      <audio ref={audioRef} src={track.url} preload="none" playsInline onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onEnded={()=>setPlaying(false)} onError={()=>setNotice("Ses dosyası oynatılamadı.")} onTimeUpdate={e=>{const a=e.currentTarget;if(a.currentTime>=start+duration){a.pause();a.currentTime=start;}}}/>
       <button type="button" className="ghost" onClick={play}>{playing?"Ⅱ Müziği durdur":"▶ Müziği dinle"} · {duration} sn</button>
     </>}
     {!track&&!notice&&(post.music_id||post.music_path)&&<small>Müzik hazırlanıyor...</small>}
     {notice&&<small role="status">{notice}</small>}
-    {yt&&<><iframe title="YouTube videosu" src={"https://www.youtube-nocookie.com/embed/"+yt} loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" style={{width:"100%",aspectRatio:"16/9",border:0,borderRadius:10}}/><a href={"https://www.youtube.com/watch?v="+yt} target="_blank" rel="noopener noreferrer">YouTube'da aç</a></>}
+    {yt&&<><button type="button" className="ghost" onClick={()=>setYoutubeOpen(v=>!v)}>{youtubeOpen?"YouTube oynatıcıyı kapat":"▶ YouTube oynatıcıyı aç"}</button>{youtubeOpen&&<iframe title="YouTube videosu" src={"https://www.youtube-nocookie.com/embed/"+yt} loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" style={{width:"100%",aspectRatio:"16/9",border:0,borderRadius:10}}/>}<a href={"https://www.youtube.com/watch?v="+yt} target="_blank" rel="noopener noreferrer">YouTube'da aç</a></>}
   </section>;
 }
 
-function Media({post}) {
+function Media({post,reelAutoplay}) {
+  const videoRef=useRef(null);
   const [url,setUrl]=useState("");
+  useEffect(()=>{const v=videoRef.current;if(!v)return;if(reelAutoplay===true){v.muted=true;v.play().catch(()=>{});}else if(reelAutoplay===false)v.pause();},[reelAutoplay,post.id,url]);
   const [error,setError]=useState("");
+  const [mediaRetry,setMediaRetry]=useState(0);
   useEffect(()=>{
     let active=true;
     setUrl("");setError("");
@@ -1753,12 +1765,12 @@ function Media({post}) {
       else{setError("");setUrl(result.data.signedUrl);}
     }
     load();
-    const timer=setInterval(load,100000);
-    return()=>{active=false;clearInterval(timer);};
-  },[post.media_path]);
+    const timer=post.media_type==="video"?setInterval(()=>{if(!document.hidden&&(!videoRef.current||videoRef.current.paused))load();},100000):null;
+    return()=>{active=false;if(timer)clearInterval(timer);};
+  },[post.media_path,post.media_type,mediaRetry]);
   return <>
-    {error&&<p className="muted">{error}</p>}
-    {url&&(post.media_type==="video"?<video className="post-media" src={url} controls playsInline preload="metadata"/>:<img className="post-media" src={url} alt="Gönderi" loading="lazy"/>)}
+    {error&&<p className="muted">{error} <button type="button" className="ghost" onClick={()=>setMediaRetry(n=>n+1)}>Yenile</button></p>}
+    {url&&(post.media_type==="video"?<video ref={videoRef} className="post-media" src={url} controls playsInline preload="metadata" onError={()=>setError("Video yüklenemedi.")}/>:<img className="post-media" src={url} alt="Gönderi" loading="lazy"/>)}
     <PostMusic key={post.id} post={post}/>
   </>;
 }
@@ -1779,7 +1791,8 @@ function Post({
 
   reload,
 
-  openProfile
+  openProfile,
+  reelAutoplay
 
 }) {
 
@@ -2193,7 +2206,7 @@ function Post({
       </p>
 
 
-      <Media post={post} />
+      <Media reelAutoplay={reelAutoplay} post={post} />
 
 
       <div className="actions">
@@ -2339,12 +2352,19 @@ function Dashboard({ session }) {
 
   const [page, setPage] =
     useState("home");
+  const [performance, setPerformance] = useState(() => {try{return localStorage.getItem("cs9-performance")==="1";}catch{return false;}});
+  useEffect(()=>{document.documentElement.classList.toggle("cs9-performance",performance);try{localStorage.setItem("cs9-performance",performance?"1":"0");}catch{}return()=>document.documentElement.classList.remove("cs9-performance");},[performance]);
 
   const [people, setPeople] =
     useState({});
 
   const [posts, setPosts] =
     useState([]);
+  const {ranked}=useRankedPosts(db,posts);
+  const [moreMenu,setMoreMenu]=useState(false);
+  const [unread,setUnread]=useState(0);
+  async function refreshNotifications(){const r=await db.from("social_notifications").select("id",{count:"exact",head:true}).eq("user_id",user.id).is("read_at",null);if(!r.error)setUnread(r.count||0);}
+  useEffect(()=>{refreshNotifications();const t=setInterval(()=>{if(!document.hidden)refreshNotifications()},30000);return()=>clearInterval(t)},[user.id]);
 
   const [profileId, setProfileId] =
     useState(user.id);
@@ -2627,6 +2647,7 @@ function Dashboard({ session }) {
 
 
   function navigate(id) {
+    setMoreMenu(false);
 
     if (page === "legal" && id !== "legal") {
 
@@ -2659,7 +2680,7 @@ function Dashboard({ session }) {
   }
 
 
-  function renderPost(post) {
+  function renderPost(post,reelAutoplay) {
 
     return (
 
@@ -2678,6 +2699,7 @@ function Dashboard({ session }) {
         openProfile={openProfile}
 
         reload={load}
+        reelAutoplay={typeof reelAutoplay==="boolean"?reelAutoplay:undefined}
 
       />
 
@@ -2714,6 +2736,8 @@ function Dashboard({ session }) {
     ["create", "＋", "Paylaş"],
 
     ["messages", "✉", "Mesajlar"],
+    ["notifications","🔔","Bildirimler"+(unread?` (${unread})`:"")],
+    ["creator","▤","Üretici Paneli"],
 
     ["live", "🔴", "Canlı Yayın"],
 
@@ -2833,7 +2857,7 @@ function Dashboard({ session }) {
 
       {/* SOL MENU */}
 
-      <aside className="sidebar">
+      <aside className={"sidebar cs9-sidebar"+(moreMenu?" cs9-more-open":"")}>
 
 
         <div className="brand">
@@ -2860,6 +2884,9 @@ function Dashboard({ session }) {
           <button
 
             key={id}
+            title={label}
+            aria-label={label}
+            data-cs9-primary={["home","explore","reels","create","profile"].includes(id)?"yes":"no"}
 
             className={
 
@@ -2884,9 +2911,10 @@ function Dashboard({ session }) {
         ))}
 
 
+        <button type="button" className="nav cs9-more-button" onClick={()=>setMoreMenu(v=>!v)} aria-expanded={moreMenu} aria-label="Diğer menüler"><span>{moreMenu?"✕":"☰"}</span><b>Menü</b></button>
         <button
 
-          className="nav"
+          className="nav cs9-signout"
 
           onClick={async () => {
 
@@ -2923,7 +2951,7 @@ function Dashboard({ session }) {
         <header className="topbar">
 
           <strong>CAN SOCIAL</strong>
-
+          <div className="cs9-top-actions"><button type="button" className="plain" onClick={()=>navigate("messages")} aria-label="Mesajlar">✉</button><button type="button" className="plain cs9-notif-button" onClick={()=>navigate("notifications")} aria-label="Bildirimler">🔔{unread>0&&<small>{unread>99?"99+":unread}</small>}</button>
 
           <button
 
@@ -2939,7 +2967,7 @@ function Dashboard({ session }) {
 
             <Avatar person={me} />
 
-          </button>
+          </button></div>
 
         </header>
 
@@ -3068,6 +3096,7 @@ function Dashboard({ session }) {
                   </small>
 
 
+                  <RoleBadge userId={s.user_id}/>
                   <BotBadge
 
                     db={db}
@@ -3083,7 +3112,7 @@ function Dashboard({ session }) {
             </div>
 
 
-            <section className="card"><h3>CAN SOCIAL V8 BETA</h3><p>Yayın kazancını cüzdanından jetona çevirebilirsin. Kurucunun verdiği jetonlarla da canlı yayınlarda hediye gönderebilirsin.</p><button className="ghost" onClick={() => navigate("wallet")}>Cüzdan</button> <button className="ghost" onClick={() => navigate("ranking")}>Sıralamalar</button></section>
+            <section className="card"><h3>Finans test modu</h3><p>Yayın kazancını cüzdanından jetona çevirebilirsin. Kurucunun verdiği jetonlarla da canlı yayınlarda hediye gönderebilirsin.</p><button className="ghost" onClick={() => navigate("wallet")}>Cüzdan</button> <button className="ghost" onClick={() => navigate("ranking")}>Sıralamalar</button></section>
 
 
             <Composer
@@ -3095,17 +3124,7 @@ function Dashboard({ session }) {
             />
 
 
-            {posts
-
-              .filter(p =>
-
-                p.kind !== "story" &&
-
-                p.id !== sharedPost?.id
-
-              )
-
-              .map(renderPost)}
+            <PaginatedFeed posts={posts.filter(p=>p.kind!=="story"&&p.id!==sharedPost?.id)} renderPost={renderPost}/>
 
           </>
 
@@ -3133,8 +3152,7 @@ function Dashboard({ session }) {
             KESFET
         ================================= */}
 
-        {page === "explore" && (
-
+        {page === "explore" && (<>
           <section className="card">
 
             <h2>Keşfet</h2>
@@ -3195,7 +3213,7 @@ function Dashboard({ session }) {
 
               ))}
 
-          </section>
+          </section><DiscoverPosts posts={ranked} renderPost={renderPost}/></>
 
         )}
 
@@ -3206,21 +3224,7 @@ function Dashboard({ session }) {
 
         {page === "reels" && (
 
-          <>
-
-            <h2>Reels</h2>
-
-            {posts
-
-              .filter(p =>
-
-                p.kind === "reel"
-
-              )
-
-              .map(renderPost)}
-
-          </>
+          <ReelsFeed posts={ranked.filter(p=>p.kind==="reel")} renderPost={renderPost} performance={performance}/>
 
         )}
 
@@ -3229,6 +3233,8 @@ function Dashboard({ session }) {
             MESAJLASMA
         ================================= */}
 
+        {page==="notifications"&&<Notifications db={db} user={user} people={people} openProfile={openProfile} onUnread={refreshNotifications} openPost={id=>{const url=new URL(window.location.href);url.searchParams.set("post",id);window.history.replaceState(null,"",url);navigate("home");}}/>}
+        {page==="creator"&&<><ProfessionalForm db={db} user={user}/><ProfileLevel db={db} userId={user.id}/><CreatorStats db={db} user={user}/></>}
         {page === "messages" && (
 
           <Messages
@@ -3331,6 +3337,7 @@ function Dashboard({ session }) {
             </section>
 
 
+            <section className="card"><h2>Performans</h2><label><input type="checkbox" checked={performance} onChange={e=>setPerformance(e.target.checked)}/> Düşük donanım modu (animasyonları ve görsel filtreleri azaltır)</label></section>
             <V7Settings
 
               db={db}
@@ -3564,6 +3571,7 @@ function Dashboard({ session }) {
                   </div>
 
 
+                  <ProfileLevel db={db} userId={profileId}/>
                   <p>
 
                     {people[profileId]?.bio}
@@ -4227,13 +4235,9 @@ function App() {
 
       >
 
-        <Dashboard
-
-          key={session.user.id}
-
-          session={session}
-
-        />
+        <BadgeProvider db={db} userId={session.user.id}>
+          <PrivateCallProvider db={db} user={session.user}><React.Suspense fallback={<p role="status">Yükleniyor…</p>}><Dashboard key={session.user.id} session={session}/></React.Suspense></PrivateCallProvider>
+        </BadgeProvider>
 
       </LegalGate>
 
