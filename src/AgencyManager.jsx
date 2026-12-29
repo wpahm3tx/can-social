@@ -116,6 +116,9 @@ function AgencyContent({
   const [username, setUsername] =
     useState("");
 
+  const [managerUsername, setManagerUsername] =
+    useState("");
+
   const [search, setSearch] =
     useState("");
 
@@ -149,88 +152,39 @@ function AgencyContent({
 
   const loadAgency = useCallback(async () => {
     const version = ++loadVersion.current;
-
     setLoading(true);
     setError("");
-
     try {
-      const ownerResult = await db
-        .from("social_v8_agencies")
-        .select("id, owner_id, name, official")
-        .eq("owner_id", user.id)
-        .eq("active", true)
-        .maybeSingle();
-
-      if (version !== loadVersion.current) {
-        return false;
-      }
-
-      if (ownerResult.error) {
-        throw ownerResult.error;
-      }
-
-      if (!ownerResult.data) {
+      const { data, error } = await db.rpc("social_v8_agency_dashboard");
+      if (version !== loadVersion.current) return false;
+      if (error) throw error;
+      if (!data || !data.agency_id || !Array.isArray(data.members)) {
         setAccess("denied");
         setAgency(null);
         setMembers([]);
         return false;
       }
-
-      const { data, error } = await db.rpc(
-        "social_v8_agency_dashboard"
-      );
-
-      if (version !== loadVersion.current) {
-        return false;
-      }
-
-      if (error) throw error;
-
-      if (
-        !data ||
-        data.agency_id !== ownerResult.data.id ||
-        !Array.isArray(data.members)
-      ) {
-        throw new Error(
-          "Ajans verileri doğrulanamadı."
-        );
-      }
-
       setAgency({
         ...data,
-        agency_name: ownerResult.data.name,
-        official: ownerResult.data.official,
+        agency_name: data.agency_name,
+        official: data.official === true,
+        managers: Array.isArray(data.managers) ? data.managers : [],
+        is_owner: data.is_owner === true,
       });
-
       setMembers(data.members);
       setAccess("allowed");
-
       return true;
-
     } catch (err) {
-      if (version !== loadVersion.current) {
-        return false;
-      }
-
+      if (version !== loadVersion.current) return false;
       console.error("CAN MEDYA:", err);
-
       setAgency(null);
       setMembers([]);
       setAccess("error");
-
-      setError(
-        "Ajans bilgileri alınamadı. " +
-        "Lütfen tekrar deneyin."
-      );
-
+      setError("Ajans bilgileri alınamadı. Lütfen tekrar deneyin.");
       return false;
-
     } finally {
-      if (version === loadVersion.current) {
-        setLoading(false);
-      }
+      if (version === loadVersion.current) setLoading(false);
     }
-
   }, [db, user.id]);
 
   useEffect(() => {
@@ -262,7 +216,7 @@ function AgencyContent({
       .replace(/^@/, "");
 
     if (
-      !/^[a-zA-Z0-9_]{3,24}$/
+      !/^[a-zA-Z0-9_.]{3,24}$/
         .test(cleanUsername)
     ) {
       setError(
@@ -288,7 +242,9 @@ function AgencyContent({
 
     try {
       const { data, error } = await db.rpc(
-        "social_v8_agency_invite",
+        agency?.is_owner === true
+          ? "social_v8_agency_invite"
+          : "social_v8_agency_invite_creator_as_manager",
         {
           p_username: cleanUsername,
         }
@@ -374,7 +330,9 @@ function AgencyContent({
 
     try {
       const { data, error } = await db.rpc(
-        "social_v8_agency_member_action",
+        agency?.is_owner === true
+          ? "social_v8_agency_member_action"
+          : "social_v8_agency_remove_creator_as_manager",
         {
           p_membership: member.membership_id,
           p_action: "remove",
@@ -410,6 +368,63 @@ function AgencyContent({
         "Üyelik durumunu kontrol edin."
       );
 
+    } finally {
+      operationLock.current = false;
+      setBusy(false);
+    }
+  }
+
+  // =====================================
+  // AJANS YONETICILERI
+  // =====================================
+
+  async function addManager(event) {
+    event.preventDefault();
+    if (!agency?.is_owner || busy || operationLock.current) return;
+    const cleanUsername = managerUsername.trim().replace(/^@/, "");
+    if (!/^[a-zA-Z0-9_.]{3,24}$/.test(cleanUsername)) {
+      setError("Geçerli bir kullanıcı adı girin.");
+      return;
+    }
+    if ((agency.managers || []).length >= 4) {
+      setError("Bir ajansa en fazla 4 ek yönetici eklenebilir.");
+      return;
+    }
+    if (!window.confirm("@" + cleanUsername + " ajans yöneticisi olarak eklensin mi?")) return;
+    operationLock.current = true;
+    setBusy(true); setError(""); setSuccess("");
+    try {
+      const { data, error } = await db.rpc("social_v8_agency_manager_add", { p_username: cleanUsername });
+      if (error) throw error;
+      if (!data) throw new Error("Yönetici ekleme işlemi doğrulanamadı.");
+      setManagerUsername("");
+      await loadAgency();
+      setSuccess("@" + cleanUsername + " ajans yöneticisi olarak eklendi.");
+    } catch (err) {
+      console.error("Ajans yöneticisi ekleme:", err);
+      setError(err.message || "Yönetici eklenemedi.");
+      await loadAgency();
+    } finally {
+      operationLock.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function removeManager(manager) {
+    if (!agency?.is_owner || busy || operationLock.current || !manager?.id) return;
+    if (!window.confirm("@" + manager.username + " yöneticilikten çıkarılsın mı?")) return;
+    operationLock.current = true;
+    setBusy(true); setError(""); setSuccess("");
+    try {
+      const { data, error } = await db.rpc("social_v8_agency_manager_remove", { p_manager: manager.id });
+      if (error) throw error;
+      if (data !== "removed") throw new Error("Yönetici kaldırma işlemi doğrulanamadı.");
+      await loadAgency();
+      setSuccess("Ajans yöneticisi kaldırıldı.");
+    } catch (err) {
+      console.error("Ajans yöneticisi kaldırma:", err);
+      setError(err.message || "Yönetici kaldırılamadı.");
+      await loadAgency();
     } finally {
       operationLock.current = false;
       setBusy(false);
@@ -680,7 +695,7 @@ function AgencyContent({
         )}
 
         <div className="am-owner">
-          🛡️ AJANS SAHİBİ ERİŞİMİ
+          {agency.is_owner ? "🛡️ AJANS SAHİBİ ERİŞİMİ" : "🛡️ AJANS YÖNETİCİSİ ERİŞİMİ"}
         </div>
 
       </section>
@@ -711,7 +726,7 @@ function AgencyContent({
           ["pending", "📩 Davetler"],
           ["live", "🔴 Canlı Yayınlar"],
           ["ranking", "🏆 Sıralama"],
-          ["finance", "💰 Kazançlar"],
+          ...(agency?.is_owner === true ? [["managers", "🛡️ Yöneticiler"], ["finance", "💰 Kazançlar"]] : []),
         ].map(([value, label]) => (
 
           <button
@@ -843,6 +858,7 @@ function AgencyContent({
                 ["members", "👥 YAYINCILARI YÖNET"],
                 ["live", "🔴 CANLI YAYIN TAKİBİ"],
                 ["ranking", "🏆 AJANS SIRALAMASI"],
+                ...(agency?.is_owner === true ? [["managers", "🛡️ YÖNETİCİLERİ YÖNET"]] : []),
               ].map(([value, label]) => (
                 <button
                   key={value}
@@ -863,6 +879,47 @@ function AgencyContent({
           </section>
 
         </>
+      )}
+
+      {/* AJANS YONETICILERI */}
+
+      {tab === "managers" && agency?.is_owner === true && (
+        <section className="am-card">
+          <h2>🛡️ AJANS YÖNETİCİLERİ ({(agency.managers || []).length}/4)</h2>
+          <p className="am-muted">Ajans sahibi en fazla 4 ek yönetici atayabilir. Yöneticiler yayıncı davet edebilir ve yayıncı listesini yönetebilir; başka yönetici ekleyemez veya finans ayarlarını değiştiremez.</p>
+          <form onSubmit={addManager}>
+            <label htmlFor="am-manager-username">Kullanıcı adı</label>
+            <input
+              id="am-manager-username"
+              type="text"
+              placeholder="@kullanıcıadı"
+              autoComplete="off"
+              maxLength={25}
+              value={managerUsername}
+              disabled={busy || loading || (agency.managers || []).length >= 4}
+              onChange={(event) => setManagerUsername(event.target.value)}
+            />
+            <button type="submit" className="am-primary am-full" disabled={busy || loading || !managerUsername.trim() || (agency.managers || []).length >= 4}>
+              {busy ? "İŞLENİYOR..." : "＋ YÖNETİCİ EKLE"}
+            </button>
+          </form>
+          <div className="am-member-list">
+            {(agency.managers || []).map((manager) => (
+              <article className="am-member" key={manager.id}>
+                <div className="am-member-top">
+                  <AgencyLogo src={agencyLogo} className="am-small-logo" />
+                  <div className="am-member-info">
+                    <strong>@{manager.username || "kullanıcı"}</strong>
+                    <small>Ajans yöneticisi · {manager.added_at ? dateTR(manager.added_at) : "—"}</small>
+                  </div>
+                  <span className="am-status active">YÖNETİCİ</span>
+                </div>
+                <button type="button" className="am-danger am-full" disabled={busy || loading} onClick={() => removeManager(manager)}>YÖNETİCİLİKTEN ÇIKAR</button>
+              </article>
+            ))}
+            {!(agency.managers || []).length && <div className="am-empty"><div>🛡️</div><p>Henüz ek yönetici yok.</p></div>}
+          </div>
+        </section>
       )}
 
       {/* AJANSA DAVET ET */}
