@@ -7,11 +7,7 @@ import React, {
 } from "react";
 
 
-const WHATSAPP_URL =
-  "https://wa.me/2250153250455";
-
 const conversionFee = coins => Math.ceil(coins * 100 / 3);
-const withdrawalFee = kurus => Math.ceil(kurus * 2 / 3) * 10;
 const MAX_CONVERSION = 1000000;
 const MAX_WALLET = 10000000;
 
@@ -41,26 +37,6 @@ function dateTR(value) {
   return date.toLocaleString("tr-TR", {
     timeZone: "Europe/Istanbul",
   });
-}
-
-// TL DEGERINI TAM SAYI KURUSA DONUSTUR
-
-function parseKurus(value) {
-  const clean = String(value)
-    .trim()
-    .replace(",", ".");
-
-  if (!/^\d{1,5}(\.\d{1,2})?$/.test(clean)) {
-    return null;
-  }
-
-  const [whole, fraction = ""] =
-    clean.split(".");
-
-  return (
-    Number(whole) * 100 +
-    Number(fraction.padEnd(2, "0"))
-  );
 }
 
 // BEKLEYEN ISLEMI SAYFA YENILEMESINDE KORU
@@ -126,16 +102,10 @@ function WalletContent({
   const [conversions, setConversions] =
     useState([]);
 
-  const [withdrawals, setWithdrawals] =
-    useState([]);
-
   const [tab, setTab] =
     useState("overview");
 
   const [coinAmount, setCoinAmount] =
-    useState("100");
-
-  const [withdrawAmount, setWithdrawAmount] =
     useState("100");
 
   const [loading, setLoading] =
@@ -162,107 +132,26 @@ function WalletContent({
 
   const loadWallet = useCallback(async () => {
     const version = ++loadVersion.current;
-
-    setLoading(true);
-    setError("");
-
+    setLoading(true); setError("");
     try {
-      const [
-        walletResult,
-        conversionResult,
-        withdrawalResult,
-      ] = await Promise.all([
-
-        db.rpc(
-          "social_v8_test_wallet_summary"
-        ),
-
-        db
-          .from("social_v8_earning_conversions")
-          .select("*")
-          .eq("user_id", user.id)
-          .eq("test_only", true)
-          .order("created_at", {
-            ascending: false,
-          })
-          .limit(50),
-
-        db
-          .from("social_v8_withdrawal_requests")
-          .select("*")
-          .eq("user_id", user.id)
-          .eq("test_only", true)
-          .order("created_at", {
-            ascending: false,
-          })
-          .limit(50),
-
+      const [walletResult, conversionResult] = await Promise.all([
+        db.rpc("social_v8_test_wallet_summary"),
+        db.from("social_v8_earning_conversions").select("*")
+          .eq("user_id", user.id).eq("test_only", true)
+          .order("created_at", { ascending: false }).limit(50),
       ]);
-
-      if (version !== loadVersion.current) {
-        return;
-      }
-
-      if (walletResult.error) {
-        throw walletResult.error;
-      }
-
-      if (conversionResult.error) {
-        throw conversionResult.error;
-      }
-
-      if (withdrawalResult.error) {
-        throw withdrawalResult.error;
-      }
-
-      if (!walletResult.data) {
-        throw new Error(
-          "Cüzdan bilgileri bulunamadı."
-        );
-      }
-
-      setWallet(walletResult.data);
-
-      setConversions(
-        conversionResult.data || []
-      );
-
-      setWithdrawals(
-        withdrawalResult.data || []
-      );
-
+      if (version !== loadVersion.current) return;
+      if (walletResult.error) throw walletResult.error;
+      if (conversionResult.error) throw conversionResult.error;
+      if (!walletResult.data) throw new Error("Cüzdan bilgileri bulunamadı.");
+      setWallet(walletResult.data); setConversions(conversionResult.data || []);
     } catch (err) {
-      if (version !== loadVersion.current) {
-        return;
-      }
-
+      if (version !== loadVersion.current) return;
       console.error("CAN SOCIAL Wallet:", err);
-
-      setWallet(null);
-      setConversions([]);
-      setWithdrawals([]);
-
-      setError(
-        "Cüzdan bilgileri alınamadı. " +
-        "Lütfen tekrar deneyin."
-      );
-
-    } finally {
-      if (version === loadVersion.current) {
-        setLoading(false);
-      }
-    }
-
+      setWallet(null); setConversions([]);
+      setError("Cüzdan bilgileri alınamadı. Lütfen tekrar deneyin.");
+    } finally { if (version === loadVersion.current) setLoading(false); }
   }, [db, user.id]);
-
-  useEffect(() => {
-    loadWallet();
-
-    return () => {
-      loadVersion.current++;
-    };
-
-  }, [loadWallet]);
 
   // =====================================
   // BAKIYE VE MIKTAR KONTROLLERI
@@ -294,19 +183,6 @@ function WalletContent({
     Number.isSafeInteger(requestedCoins) &&
     requestedCoins >= 1 &&
     requestedCoins <= maximumConversion;
-
-  const requestedKurus =
-    parseKurus(withdrawAmount);
-
-  const availableKurus = Math.floor(
-    availableIncome * 100 + 0.0000001
-  );
-
-  const validWithdrawal =
-    Number.isSafeInteger(requestedKurus) &&
-    requestedKurus >= 100 &&
-    requestedKurus <= 5000000 &&
-    requestedKurus * 10 + withdrawalFee(requestedKurus) <= Math.round(availableIncome * 1000);
 
   const canOperate =
     Boolean(wallet) &&
@@ -346,190 +222,44 @@ function WalletContent({
   }
 
   // =====================================
-  // DONUSUM VE CEKIM ISLEM MOTORU
+  // SADECE JETON DÖNÜŞÜM İŞLEM MOTORU
   // =====================================
-
   async function executeTransaction(payload) {
-    if (operationLock.current) {
-      return;
-    }
-
-    operationLock.current = true;
-
-    setBusy(true);
-    setError("");
-    setSuccess("");
-
+    if (operationLock.current || payload?.type !== "conversion") return;
+    operationLock.current = true; setBusy(true); setError(""); setSuccess("");
     try {
-      const existing =
-        readPending(storageKey);
-
-      if (
-        existing &&
-        existing.requestId !== payload.requestId
-      ) {
-        setPending(existing);
-
-        setError(
-          "Önce bekleyen işlemi tamamlayın."
-        );
-
-        return;
+      const existing = readPending(storageKey);
+      if (existing && existing.requestId !== payload.requestId) {
+        setPending(existing); setError("Önce bekleyen jeton dönüşümünü tamamlayın."); return;
       }
-
-      // Islem kimligi saklanamazsa
-      // veritabanina istek gonderilmez.
-
-      if (payload.feeUnits !== (payload.type === "conversion" ? conversionFee(payload.amount) : withdrawalFee(payload.amount))) {
-        clearPending(payload);
-        setError("Eski işlem komisyon onayı içermiyor. Güncel bakiyeyi ve geçmişi kontrol ederek yeniden onaylayın.");
-        await loadWallet();
-        return;
+      if (payload.feeUnits !== conversionFee(payload.amount)) {
+        clearPending(payload); setError("İşlem komisyonu doğrulanamadı."); await loadWallet(); return;
       }
       savePending(payload);
-
-      let result;
-
-      if (payload.type === "conversion") {
-
-        result = await db.rpc(
-          "social_v8_convert_with_fee",
-          {
-            p_coins: payload.amount,
-            p_request: payload.requestId,
-            p_fee_units: payload.feeUnits,
-          }
-        );
-
-      } else if (payload.type === "withdrawal") {
-
-        result = await db.rpc(
-          "social_v8_withdraw_with_fee",
-          {
-            p_amount_kurus: payload.amount,
-            p_request: payload.requestId,
-            p_fee_units: payload.feeUnits,
-          }
-        );
-
-      } else {
-        throw new Error("Geçersiz işlem.");
-      }
-
-      if (result.error) {
-        throw result.error;
-      }
-
-      if (!result.data) {
-        throw new Error(
-          "İşlem sonucu doğrulanamadı."
-        );
-      }
-
+      const result = await db.rpc("social_v8_convert_with_fee", {
+        p_coins: payload.amount, p_request: payload.requestId, p_fee_units: payload.feeUnits,
+      });
+      if (result.error) throw result.error;
+      if (!result.data) throw new Error("İşlem sonucu doğrulanamadı.");
       clearPending(payload);
-
-      if (payload.type === "conversion") {
-
-        setSuccess(
-          numberTR(payload.amount) +
-          " test jetonu cüzdanınıza eklendi."
-        );
-
-        setCoinAmount("100");
-
-      } else {
-
-        setSuccess(
-          "Test para çekme talebiniz oluşturuldu. " +
-          "Kurucu onayı bekleniyor. " +
-          "Gerçek banka ödemesi yapılmayacaktır."
-        );
-
-        setWithdrawAmount("100");
-      }
-
-      await loadWallet();
-
-      setTab("history");
-
+      setSuccess(numberTR(payload.amount) + " test jetonu cüzdanınıza eklendi.");
+      setCoinAmount("100"); await loadWallet(); setTab("history");
     } catch (err) {
-      console.error("Wallet transaction:", err);
-
-      // Sunucuda islem olustu mu kontrol et.
-
+      console.error("Wallet conversion:", err);
       try {
-        const table =
-          payload.type === "conversion"
-            ? "social_v8_earning_conversions"
-            : "social_v8_withdrawal_requests";
-
-        const amountColumn =
-          payload.type === "conversion"
-            ? "coins"
-            : "amount_kurus";
-
-        const check = await db
-          .from(table)
-          .select("id, " + amountColumn)
-          .eq("user_id", user.id)
-          .eq("request_id", payload.requestId)
-          .eq("test_only", true)
-          .maybeSingle();
-
-        if (
-          !check.error &&
-          check.data &&
-          Number(check.data[amountColumn]) ===
-            payload.amount
-        ) {
-          clearPending(payload);
-
-          setSuccess(
-            "İşlem kaydı doğrulandı."
-          );
-
-          await loadWallet();
-
-          setTab("history");
-
-          return;
+        const check = await db.from("social_v8_earning_conversions").select("id, coins")
+          .eq("user_id", user.id).eq("request_id", payload.requestId)
+          .eq("test_only", true).maybeSingle();
+        if (!check.error && check.data && Number(check.data.coins) === payload.amount) {
+          clearPending(payload); setSuccess("İşlem kaydı doğrulandı.");
+          await loadWallet(); setTab("history"); return;
         }
-
-        // Veritabani islemi acikca reddettiyse
-        // kullanici yeni bir miktar belirleyebilir.
-
-        if (
-          !check.error &&
-          !check.data &&
-          err.code === "P0001"
-        ) {
-          clearPending(payload);
-
-          setError(
-            "İşlem reddedildi: " +
-            (err.message || "Bakiye veya limit hatası.")
-          );
-
-          return;
+        if (!check.error && !check.data && err.code === "P0001") {
+          clearPending(payload); setError("İşlem reddedildi: " + (err.message || "Bakiye veya limit hatası.")); return;
         }
-
-      } catch (checkError) {
-        console.error(
-          "Wallet verification:",
-          checkError
-        );
-      }
-
-      setError(
-        "İşlem tamamlanamadı veya sonucu " +
-        "doğrulanamadı. Bekleyen işlem varsa " +
-        "aynı işlem kimliğiyle tekrar deneyin."
-      );
-
-    } finally {
-      operationLock.current = false;
-      setBusy(false);
-    }
+      } catch (checkError) { console.error("Wallet verification:", checkError); }
+      setError("Dönüşüm tamamlanamadı veya sonucu doğrulanamadı. Bekleyen işlem varsa aynı işlem kimliğiyle tekrar deneyin.");
+    } finally { operationLock.current = false; setBusy(false); }
   }
 
   // =====================================
@@ -569,81 +299,6 @@ function WalletContent({
       feeUnits: conversionFee(requestedCoins),
       requestId: crypto.randomUUID(),
     });
-  }
-
-  // =====================================
-  // TEST PARA CEKME TALEBI
-  // =====================================
-
-  async function requestWithdrawal(event) {
-    event?.preventDefault?.();
-    setError("CAN SOCIAL V8 sürümünde para çekme özelliği bulunmuyor.");
-    return;
-  }
-
-  async function cancelWithdrawal(item) {
-    if (
-      operationLock.current ||
-      pending ||
-      item.status !== "pending" ||
-      item.user_id !== user.id ||
-      item.test_only !== true
-    ) {
-      return;
-    }
-
-    if (!window.confirm(
-      "Bekleyen test çekim talebiniz " +
-      "iptal edilsin mi?"
-    )) {
-      return;
-    }
-
-    operationLock.current = true;
-
-    setBusy(true);
-    setError("");
-    setSuccess("");
-
-    try {
-      const { data, error } = await db.rpc(
-        "social_v8_review_test_withdrawal",
-        {
-          p_withdrawal: item.id,
-          p_action: "cancel",
-          p_note: "Kullanıcı tarafından iptal edildi.",
-        }
-      );
-
-      if (error) throw error;
-
-      if (data !== "cancelled") {
-        throw new Error(
-          "İptal işlemi doğrulanamadı."
-        );
-      }
-
-      setSuccess(
-        "Talep iptal edildi. Bloke edilen " +
-        "test kazancı serbest bırakıldı."
-      );
-
-      await loadWallet();
-
-    } catch (err) {
-      console.error("Cancel withdrawal:", err);
-
-      await loadWallet();
-
-      setError(
-        "İptal işlemi doğrulanamadı. " +
-        "Talebin güncel durumunu kontrol edin."
-      );
-
-    } finally {
-      operationLock.current = false;
-      setBusy(false);
-    }
   }
 
   // =====================================
@@ -800,11 +455,7 @@ function WalletContent({
           </strong>
 
           <p>
-            {pending.type === "conversion"
-              ? numberTR(pending.amount) +
-                " test jetonuna dönüşüm"
-              : moneyTR(pending.amount / 100) +
-                " test çekim talebi"}
+            {numberTR(pending.amount)} test jetonuna dönüşüm
           </p>
 
           <p>
@@ -1188,47 +839,6 @@ function WalletContent({
 
         </>
       )}
-
-      {/* ODEME DUYURUSU */}
-
-      <section className="cw-payment">
-
-        <div className="cw-big-icon">💳</div>
-
-        <h2>CAN SOCIAL PAYMENT</h2>
-
-        <span>KARTLI ÖDEME HEDEF AÇILIŞ TARİHİ</span>
-
-        <strong>18.04.2027</strong>
-
-        <p>
-          Ödeme hakkında bilgi almak için
-          resmî WhatsApp destek merkezimize
-          ulaşabilirsiniz.
-        </p>
-
-        <a
-          className="cw-whatsapp"
-          href={
-            WHATSAPP_URL +
-            "?text=" +
-            encodeURIComponent(
-              "Merhaba CAN SOCIAL, cüzdan ve jeton sistemi hakkında destek almak istiyorum."
-            )
-          }
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          💬 WHATSAPP DESTEK
-        </a>
-
-        <p className="cw-muted">
-          Kart numaranızı, CVV kodunuzu veya
-          banka şifrenizi WhatsApp üzerinden
-          paylaşmayın.
-        </p>
-
-      </section>
 
       {/* ALT BOLUM */}
 
@@ -1784,54 +1394,6 @@ const walletCSS = `
   color: #98f4b7;
 }
 
-.cw-payment {
-  text-align: center;
-  padding: 32px 24px;
-  border-radius: 18px;
-  border: 1px solid #755820;
-  background: linear-gradient(
-    135deg,
-    #2b210e,
-    #111116
-  );
-  margin-top: 25px;
-}
-
-.cw-payment h2 {
-  color: #ff4444;
-  font-size: 20px;
-}
-
-.cw-payment > span {
-  font-size: 11px;
-  color: #cccccc;
-}
-
-.cw-payment > strong {
-  display: block;
-  font-size: 37px;
-  color: #ffd54a;
-  margin: 15px 0;
-}
-
-.cw-payment p {
-  font-size: 13px;
-  color: #bbbbbb;
-  line-height: 1.7;
-}
-
-.cw-whatsapp {
-  display: block;
-  background: #128c7e;
-  color: white !important;
-  border-radius: 11px;
-  padding: 15px;
-  text-decoration: none;
-  font-size: 13px;
-  font-weight: 800;
-  margin: 20px 0;
-}
-
 .cw-big-icon {
   font-size: 45px;
 }
@@ -1927,10 +1489,6 @@ const walletCSS = `
 
   .cw-history-item {
     padding: 15px;
-  }
-
-  .cw-payment > strong {
-    font-size: 29px;
   }
 
 }
