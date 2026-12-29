@@ -6,7 +6,6 @@ import React, {
   useCallback,
 } from "react";
 
-import CoinStore from "./CoinStore";
 
 const WHATSAPP_URL =
   "https://wa.me/2250153250455";
@@ -578,43 +577,10 @@ function WalletContent({
   // =====================================
 
   async function requestWithdrawal(event) {
-    event.preventDefault();
-
-    if (!canOperate || !validWithdrawal) {
-      return;
-    }
-
-    const accepted = window.confirm(
-      "TEST PARA ÇEKME TALEBİ\n\n" +
-      "Net çekim: " + moneyTR(requestedKurus / 100) +
-      "\nCAN SOCIAL %40 komisyon: " + moneyTR(withdrawalFee(requestedKurus) / 1000) +
-      "\nToplam kazanç kesintisi: " + moneyTR((requestedKurus * 10 + withdrawalFee(requestedKurus)) / 1000) +
-      "\n\nBu işlem yalnızca test amaçlıdır." +
-      "\nGerçek para gönderilmeyecektir." +
-      "\n\nDevam edilsin mi?"
-    );
-
-    if (!accepted) return;
-
-    if (!globalThis.crypto?.randomUUID) {
-      setError(
-        "Güvenli işlem kimliği oluşturulamadı."
-      );
-
-      return;
-    }
-
-    await executeTransaction({
-      type: "withdrawal",
-      amount: requestedKurus,
-      feeUnits: withdrawalFee(requestedKurus),
-      requestId: crypto.randomUUID(),
-    });
+    event?.preventDefault?.();
+    setError("CAN SOCIAL V8 sürümünde para çekme özelliği bulunmuyor.");
+    return;
   }
-
-  // =====================================
-  // BEKLEYEN CEKIM TALEBINI IPTAL ET
-  // =====================================
 
   async function cancelWithdrawal(item) {
     if (
@@ -679,24 +645,6 @@ function WalletContent({
       operationLock.current = false;
       setBusy(false);
     }
-  }
-
-  // =====================================
-  // JETON MAGAZASINA GEC
-  // =====================================
-
-  if (tab === "store") {
-    return (
-      <CoinStore
-        db={db}
-        user={user}
-        logo={logo}
-        onClose={() => {
-          setTab("overview");
-          loadWallet();
-        }}
-      />
-    );
   }
 
   // =====================================
@@ -781,15 +729,6 @@ function WalletContent({
 
         <p>1 Jeton = 0,05 TL</p>
 
-        <button
-          type="button"
-          className="cw-primary"
-          disabled={busy || Boolean(pending)}
-          onClick={() => setTab("store")}
-        >
-          🪙 JETON MAĞAZASI
-        </button>
-
       </section>
 
       {/* MENU */}
@@ -802,7 +741,6 @@ function WalletContent({
         {[
           ["overview", "👛 Cüzdan"],
           ["convert", "🔄 Jetona Çevir"],
-          ["withdraw", "🏦 Para Çek"],
           ["history", "📜 İşlemler"],
         ].map(([value, label]) => (
           <button
@@ -1032,22 +970,6 @@ function WalletContent({
                 disabled={busy || Boolean(pending)}
               >
                 🔄 KAZANCI JETONA ÇEVİR
-              </button>
-
-              <button
-                className="cw-secondary"
-                onClick={() => setTab("withdraw")}
-                disabled={busy || Boolean(pending)}
-              >
-                🏦 PARA ÇEKME
-              </button>
-
-              <button
-                className="cw-secondary"
-                onClick={() => setTab("store")}
-                disabled={busy || Boolean(pending)}
-              >
-                🪙 JETON MAĞAZASI
               </button>
 
               <button
