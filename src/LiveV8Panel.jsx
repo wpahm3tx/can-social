@@ -539,12 +539,6 @@ const liveV8CSS = `
   border-color: #ffd54a;
 }
 
-/* coin store styles removed */
-  background: #30230d;
-  color: #ffd54a;
-  border: 1px solid #98772b;
-}
-
 .lv8-test {
   margin-top: 12px;
   margin-bottom: 12px;
@@ -596,8 +590,7 @@ const liveV8CSS = `
     flex-basis: calc(100% - 55px);
   }
 
-  .lv8-gift-button,
-  .lv8-store-button {
+  .lv8-gift-button {
     flex: 1;
     padding: 12px 8px;
     font-size: 10px;
