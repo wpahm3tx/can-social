@@ -18,6 +18,7 @@ import V8Integration from "./V8Integration.jsx";
 import Highlights, { AddToHighlight } from "./Highlights.jsx";
 
 import BotBadge from "./BotBadge.jsx";
+import RoleBadge from "./RoleBadge.jsx";
 import OnlineStatus from "./OnlineStatus.jsx";
 import ProfileCover from "./ProfileCover.jsx";
 import FollowButton from "./FollowButton.jsx";
@@ -167,6 +168,14 @@ function Name({ person }) {
 
         />
 
+      )}
+      {person?.id && (
+        <RoleBadge
+          db={db}
+          userId={person.id}
+          role={person?.role}
+          verified={person?.verified === true}
+        />
       )}
       {person?.id && <AgencyBadge db={db} userId={person.id} compact />}
 
