@@ -90,9 +90,8 @@ export default function RoleBadge({
 
   const blue =
     isOwner ||
-    (isManager
-      ? badge?.blue_tick === true
-      : verified === true);
+    badge?.blue_tick === true ||
+    verified === true;
 
   return (
     <span className="account-badges">
