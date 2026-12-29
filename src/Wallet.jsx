@@ -74,8 +74,7 @@ function readPending(key) {
     const value = JSON.parse(raw);
 
     if (
-      !["conversion", "withdrawal"]
-        .includes(value.type) ||
+      value.type !== "conversion" ||
       !Number.isSafeInteger(value.amount) ||
       value.amount < 1 ||
       typeof value.requestId !== "string" ||
@@ -867,30 +866,11 @@ function WalletContent({
                 moneyTR(availableIncome),
               ],
               [
-                "⏳",
-                "BEKLEYEN TEST ÇEKİMİ",
-                moneyTR(
-                  wallet.pending_test_withdrawal_tl
-                ),
-              ],
-              [
                 "🔄",
                 "JETONA DÖNÜŞTÜRÜLEN",
                 moneyTR(
                   wallet.converted_test_income_tl
                 ),
-              ],
-              [
-                "🏦",
-                "TAMAMLANAN TEST ÇEKİMİ",
-                moneyTR(
-                  wallet.simulated_withdrawal_tl
-                ),
-              ],
-              [
-                "🔒",
-                "GERÇEK ÇEKİLEBİLİR BAKİYE",
-                "0,00 TL",
               ],
               [
                 "🎁",
@@ -950,7 +930,7 @@ function WalletContent({
             </div>
 
             <p className="cw-muted">
-              Ajans komisyonu %0. CAN SOCIAL dönüşüm ve çekim komisyonu %40 (işlem toplamından; küsurat yukarı yuvarlanır).
+              Ajans komisyonu %0. Jetona dönüşüm komisyonu %40 (işlem toplamından; küsurat yukarı yuvarlanır).
               Test kazançları gerçek gelir değildir.
             </p>
 
@@ -1110,7 +1090,7 @@ function WalletContent({
             <p>CAN SOCIAL komisyonu: {validConversion ? moneyTR(conversionFee(requestedCoins) / 1000) : "—"}</p>
             <p className="cw-muted">
               CAN SOCIAL %40 işlem komisyonu dahil 1 TL test kazancı = en fazla 12 test jetonu.
-              Dönüştürülen tutar tekrar çekilemez.
+              Jetona çevrilen tutar TL olarak geri alınamaz.
             </p>
 
             <button
