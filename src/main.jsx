@@ -47,6 +47,7 @@ import Wallet from "./Wallet.jsx";
 import CoinStore from "./CoinStore.jsx";
 import Ranking from "./Ranking.jsx";
 import AgencyManager from "./AgencyManager.jsx";
+import Highlights from "./Highlights.jsx";
 import AgencyApplications from "./AgencyApplications.jsx";
 import AgencyNotifications from "./AgencyNotifications.jsx";
 import AgencyBadge from "./AgencyBadge.jsx";
@@ -3717,6 +3718,8 @@ function Dashboard({ session }) {
 
             </section>
 
+
+            <Highlights db={db} userId={profileId} viewerId={user.id} />
 
             {profileId === user.id &&
 
