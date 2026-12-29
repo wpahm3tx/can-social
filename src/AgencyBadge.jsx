@@ -101,7 +101,7 @@ function AgencyBadgeContent({
           !result.agency_id ||
           typeof result.agency_name !== "string" ||
           !result.agency_name.trim() ||
-          !["owner", "creator"].includes(
+          !["owner", "manager", "creator"].includes(
             result.role
           )
         ) {
@@ -144,6 +144,9 @@ function AgencyBadgeContent({
   const isOwner =
     agency.role === "owner";
 
+  const isManager =
+    agency.role === "manager";
+
   const isOfficial =
     agency.official === true;
 
@@ -154,7 +157,9 @@ function AgencyBadgeContent({
 
   const roleName = isOwner
     ? "AJANS SAHİBİ"
-    : "AJANS YAYINCISI";
+    : isManager
+      ? "AJANS YÖNETİCİSİ"
+      : "AJANS YAYINCISI";
 
   const fullLabel =
     agencyName + " • " + roleName;
@@ -178,15 +183,21 @@ function AgencyBadgeContent({
 
     background: isOwner
       ? "linear-gradient(135deg, #49340d, #1e1709)"
-      : "linear-gradient(135deg, #30250e, #141108)",
+      : isManager
+        ? "linear-gradient(135deg, #3a183d, #1b1020)"
+        : "linear-gradient(135deg, #30250e, #141108)",
 
     border: isOwner
       ? "1px solid #e4bd48"
-      : "1px solid #98782b",
+      : isManager
+        ? "1px solid #b86bc5"
+        : "1px solid #98782b",
 
     color: isOwner
       ? "#ffe078"
-      : "#e5c365",
+      : isManager
+        ? "#e8b5f0"
+        : "#e5c365",
 
     boxShadow: isOwner
       ? "0 0 10px rgba(212, 175, 55, 0.24)"
@@ -219,7 +230,9 @@ function AgencyBadgeContent({
         "cs-agency-badge " +
         (isOwner
           ? "cs-agency-owner"
-          : "cs-agency-creator")
+          : isManager
+            ? "cs-agency-manager"
+            : "cs-agency-creator")
       }
       style={badgeStyle}
       title={tooltip}
@@ -247,7 +260,7 @@ function AgencyBadgeContent({
               style={styles.icon}
               aria-hidden="true"
             >
-              {isOwner ? "👑" : "◆"}
+              {isOwner ? "👑" : isManager ? "🛡️" : "◆"}
             </span>
           )}
 
