@@ -899,7 +899,16 @@ function ProfileEditor({
   const [cropSource, setCropSource] = useState("");
   const [cropFile, setCropFile] = useState(null);
   const [cropZoom, setCropZoom] = useState(1);
-  const [cropX, setCropX] = useStat  function handleAvatarSelect(e) {
+  const [cropX, setCropX] = useState(0);
+  const [cropY, setCropY] = useState(0);
+
+  useEffect(() => {
+    return () => {
+      if (cropSource) URL.revokeObjectURL(cropSource);
+    };
+  }, [cropSource]);
+
+  function handleAvatarSelect(e) {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file || busy) return;
@@ -936,8 +945,8 @@ function ProfileEditor({
       });
       const width = image.naturalWidth;
       const height = image.naturalHeight;
-      const base = Math.min(width, height);
-      const sourceSize = base / cropZoom;
+      const baseSize = Math.min(width, height);
+      const sourceSize = baseSize / cropZoom;
       const maxX = Math.max(0, width - sourceSize);
       const maxY = Math.max(0, height - sourceSize);
       const sx = maxX * ((cropX + 100) / 200);
@@ -948,23 +957,14 @@ function ProfileEditor({
       const context = canvas.getContext("2d");
       if (!context) throw new Error("Fotoğraf kırpma başlatılamadı.");
       context.drawImage(image, sx, sy, sourceSize, sourceSize, 0, 0, 512, 512);
-      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
       if (!blob) throw new Error("Kırpılmış fotoğraf oluşturulamadı.");
-      const path = user.id + "/" + crypto.randomUUID() + ".png";
-      check(await db.storage.from("avatars").upload(path, blob, { contentType: "image/png", upsert: false }));
-      const url = db.storage.from("avatars").getPublicUrl(path).data.publicUrl;
+      const objectPath = user.id + "/" + crypto.randomUUID() + ".png";
+      check(await db.storage.from("avatars").upload(objectPath, blob, { contentType: "image/png", upsert: false }));
+      const url = db.storage.from("avatars").getPublicUrl(objectPath).data.publicUrl;
       check(await db.from("profiles").update({ avatar_url: url }).eq("id", user.id).select("id").single());
       closeAvatarCrop();
       setNotice("Profil fotoğrafı kırpıldı ve güncellendi.");
-      await reload();
-    } catch (error) {
-      setNotice(error.message || "Profil fotoğrafı güncellenemedi.");
-    } finally {
-      setBusy(false);
-    }
-  }rs").getPublicUrl(path).data.publicUrl;
-      check(await db.from("profiles").update({avatar_url:url}).eq("id",user.id).select("id").single());
-      setNotice("Profil fotoğrafı güncellendi.");
       await reload();
     } catch (error) {
       setNotice(error.message || "Profil fotoğrafı güncellenemedi.");
