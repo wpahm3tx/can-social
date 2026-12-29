@@ -895,6 +895,18 @@ function ProfileEditor({
 
     useState(false);
 
+  const [cropSource, setCropSource] = useState("");
+  const [cropFile, setCropFile] = useState(null);
+  const [cropZoom, setCropZoom] = useState(1);
+  const [cropX, setCropX] = useState(0);
+  const [cropY, setCropY] = useState(0);
+
+  useEffect(() => {
+    return () => {
+      if (cropSource) URL.revokeObjectURL(cropSource);
+    };
+  }, [cropSource]);
+
 
   useEffect(() => {
 
@@ -919,23 +931,63 @@ function ProfileEditor({
   ]);
 
 
-  async function uploadAvatar(e) {
+  function handleAvatarSelect(e) {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file || busy) return;
-    const formats = {"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
-    if (!formats[file.type] || file.size > 5242880 || !file.size) {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5242880 || !file.size) {
       setNotice("JPG, PNG veya WebP seçin (en fazla 5 MB).");
       return;
     }
+    setCropFile(file);
+    setCropSource(URL.createObjectURL(file));
+    setCropZoom(1);
+    setCropX(0);
+    setCropY(0);
+    setNotice("");
+  }
+
+  function closeAvatarCrop() {
+    setCropSource("");
+    setCropFile(null);
+    setCropZoom(1);
+    setCropX(0);
+    setCropY(0);
+  }
+
+  async function saveAvatarCrop() {
+    if (!cropSource || !cropFile || busy) return;
     setBusy(true);
     setNotice("");
     try {
-      const path = user.id + "/" + crypto.randomUUID() + "." + formats[file.type];
-      check(await db.storage.from("avatars").upload(path, file, {contentType:file.type,upsert:false}));
+      const image = await new Promise((resolve, reject) => {
+        const element = new Image();
+        element.onload = () => resolve(element);
+        element.onerror = () => reject(new Error("Fotoğraf açılamadı."));
+        element.src = cropSource;
+      });
+      const width = image.naturalWidth;
+      const height = image.naturalHeight;
+      const base = Math.min(width, height);
+      const sourceSize = base / cropZoom;
+      const maxX = Math.max(0, width - sourceSize);
+      const maxY = Math.max(0, height - sourceSize);
+      const sx = maxX * ((cropX + 100) / 200);
+      const sy = maxY * ((cropY + 100) / 200);
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 512;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Fotoğraf kırpma başlatılamadı.");
+      context.drawImage(image, sx, sy, sourceSize, sourceSize, 0, 0, 512, 512);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+      if (!blob) throw new Error("Kırpılmış fotoğraf oluşturulamadı.");
+      const path = user.id + "/" + crypto.randomUUID() + ".png";
+      check(await db.storage.from("avatars").upload(path, blob, { contentType: "image/png", upsert: false }));
       const url = db.storage.from("avatars").getPublicUrl(path).data.publicUrl;
-      check(await db.from("profiles").update({avatar_url:url}).eq("id",user.id).select("id").single());
-      setNotice("Profil fotoğrafı güncellendi.");
+      check(await db.from("profiles").update({ avatar_url: url }).eq("id", user.id).select("id").single());
+      closeAvatarCrop();
+      setNotice("Profil fotoğrafı kırpıldı ve güncellendi.");
       await reload();
     } catch (error) {
       setNotice(error.message || "Profil fotoğrafı güncellenemedi.");
@@ -1029,9 +1081,31 @@ function ProfileEditor({
       <h2>Profili Düzenle</h2>
       <Avatar person={profile} size={90} />
       <label>Profil fotoğrafını değiştir
-        <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={uploadAvatar} />
+        <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={handleAvatarSelect} />
       </label>
 
+      {cropSource && (
+        <section className="cs8-avatar-crop" style={{margin:"14px 0",padding:14,border:"1px solid #773030",borderRadius:14,background:"#151116"}}>
+          <h3 style={{marginTop:0,color:"#ff7777"}}>Profil Fotoğrafını Kırp</h3>
+          <p className="muted">Kare profil fotoğrafında görünecek alanı ayarla.</p>
+          <div style={{width:220,height:220,maxWidth:"100%",margin:"0 auto 14px",overflow:"hidden",borderRadius:"50%",border:"3px solid #d43b3b",background:"#080808"}}>
+            <img src={cropSource} alt="Profil fotoğrafı kırpma önizlemesi" style={{width:"100%",height:"100%",objectFit:"cover",objectPosition:`${50 + cropX / 2}% ${50 + cropY / 2}%`,transform:`scale(${cropZoom})`}} />
+          </div>
+          <label>Yakınlaştırma: {cropZoom.toFixed(1)}x
+            <input type="range" min="1" max="3" step="0.05" value={cropZoom} onChange={(event) => setCropZoom(Number(event.target.value))} style={{width:"100%"}} />
+          </label>
+          <label>Yatay konum
+            <input type="range" min="-100" max="100" step="1" value={cropX} onChange={(event) => setCropX(Number(event.target.value))} style={{width:"100%"}} />
+          </label>
+          <label>Dikey konum
+            <input type="range" min="-100" max="100" step="1" value={cropY} onChange={(event) => setCropY(Number(event.target.value))} style={{width:"100%"}} />
+          </label>
+          <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+            <button type="button" disabled={busy} onClick={saveAvatarCrop}>{busy ? "Kaydediliyor..." : "Kırp ve Kaydet"}</button>
+            <button type="button" className="ghost" disabled={busy} onClick={closeAvatarCrop}>İptal</button>
+          </div>
+        </section>
+      )}
 
       <input
 
