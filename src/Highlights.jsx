@@ -122,11 +122,11 @@ export default function Highlights({ db, userId, viewerId }) {
         .cs8-highlights-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
         .cs8-highlights h3{margin:0;color:#fff;font-size:15px}
         .cs8-highlight-list{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 10px}
-        .cs8-highlight{flex:0 0 76px;width:76px;border:0;background:transparent;color:#eee;cursor:pointer;text-align:center;padding:0}
+        .cs8-highlight-wrap{flex:0 0 76px;width:76px;text-align:center}\n        .cs8-highlight{display:block;width:76px;border:0;background:transparent;color:#eee;cursor:pointer;text-align:center;padding:0}
         .cs8-highlight-ring{width:68px;height:68px;margin:0 auto 6px;padding:3px;border-radius:50%;background:linear-gradient(135deg,#ff3333,#7c1010,#f3b64a)}
         .cs8-highlight-inner{width:100%;height:100%;display:grid;place-items:center;border:3px solid #101014;border-radius:50%;background:#242027;font-size:22px;overflow:hidden}
         .cs8-highlight small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
-        .cs8-highlight-add{border:1px dashed #a83232;background:#211416;color:#ffbcbc;border-radius:12px;padding:9px 12px;font-weight:700;cursor:pointer}
+        .cs8-highlight-delete{margin-top:3px;border:0;background:transparent;color:#ff8888;font-size:10px;cursor:pointer}\n        .cs8-highlight-add{border:1px dashed #a83232;background:#211416;color:#ffbcbc;border-radius:12px;padding:9px 12px;font-weight:700;cursor:pointer}
         .cs8-highlight-form{display:grid;gap:9px;margin-top:10px;padding:12px;border-radius:12px;background:#19171c}
         .cs8-highlight-form input[type=text]{width:100%;min-width:0;padding:10px;border-radius:9px;border:1px solid #46404a;background:#0d0d11;color:white}
         .cs8-highlight-stories{display:flex;gap:8px;overflow:auto}
@@ -151,11 +151,13 @@ export default function Highlights({ db, userId, viewerId }) {
       {loading ? <p className="muted">Yükleniyor…</p> : (
         <div className="cs8-highlight-list">
           {highlights.map((item) => (
-            <button className="cs8-highlight" key={item.id} type="button" onClick={() => openHighlight(item)} title={item.title}>
-              <span className="cs8-highlight-ring"><span className="cs8-highlight-inner">✦</span></span>
-              <small>{item.title}</small>
-              {ownProfile && <span onClick={(event) => { event.stopPropagation(); removeHighlight(item.id); }} role="button" tabIndex={0} aria-label={item.title + " sil"} style={{display:"block",color:"#ff8888",fontSize:10,marginTop:2}}>Sil</span>}
-            </button>
+            <div className="cs8-highlight-wrap" key={item.id}>
+              <button className="cs8-highlight" type="button" onClick={() => openHighlight(item)} title={item.title}>
+                <span className="cs8-highlight-ring"><span className="cs8-highlight-inner">✦</span></span>
+                <small>{item.title}</small>
+              </button>
+              {ownProfile && <button className="cs8-highlight-delete" type="button" disabled={saving} onClick={() => removeHighlight(item.id)} aria-label={item.title + " sil"}>Sil</button>}
+            </div>
           ))}
           {!highlights.length && <p className="muted">Henüz öne çıkan hikâye yok.</p>}
         </div>
