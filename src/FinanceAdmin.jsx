@@ -74,20 +74,8 @@ function FinanceContent({
   const [dashboard, setDashboard] =
     useState(null);
 
-  const [withdrawals, setWithdrawals] =
-    useState([]);
-
-  const [profiles, setProfiles] =
-    useState({});
-
   const [tab, setTab] =
     useState("overview");
-
-  const [filter, setFilter] =
-    useState("pending");
-
-  const [notes, setNotes] =
-    useState({});
 
   const [loading, setLoading] =
     useState(true);
@@ -110,150 +98,33 @@ function FinanceContent({
 
   const loadFinance = useCallback(async () => {
     const version = ++loadVersion.current;
-
     setLoading(true);
     setError("");
-
     try {
-      const accessResult = await db.rpc(
-        "social_v8_finance_is_founder"
-      );
-
-      if (version !== loadVersion.current) {
-        return;
-      }
-
-      if (accessResult.error) {
-        throw accessResult.error;
-      }
-
+      const accessResult = await db.rpc("social_v8_finance_is_founder");
+      if (version !== loadVersion.current) return;
+      if (accessResult.error) throw accessResult.error;
       if (accessResult.data !== true) {
         setAccess("denied");
         setDashboard(null);
-        setWithdrawals([]);
-        setProfiles({});
         return;
       }
-
       setAccess("allowed");
-
-      let query = db
-        .from("social_v8_withdrawal_requests")
-        .select(`
-          id,
-          user_id,
-          amount_kurus,
-          status,
-          test_only,
-          reviewed_at,
-          review_note,
-          created_at
-        `)
-        .eq("test_only", true)
-        .order("created_at", {
-          ascending: false,
-        })
-        .limit(100);
-
-      if (filter !== "all") {
-        query = query.eq("status", filter);
-      }
-
-      const [
-        dashboardResult,
-        withdrawalResult,
-      ] = await Promise.all([
-        db.rpc(
-          "social_v8_founder_finance_dashboard"
-        ),
-        query,
-      ]);
-
-      if (version !== loadVersion.current) {
-        return;
-      }
-
-      if (dashboardResult.error) {
-        throw dashboardResult.error;
-      }
-
-      if (withdrawalResult.error) {
-        throw withdrawalResult.error;
-      }
-
-      if (!dashboardResult.data) {
-        throw new Error(
-          "Finans verileri bulunamadı."
-        );
-      }
-
-      const rows =
-        withdrawalResult.data || [];
-
+      const dashboardResult = await db.rpc("social_v8_founder_finance_dashboard");
+      if (version !== loadVersion.current) return;
+      if (dashboardResult.error) throw dashboardResult.error;
+      if (!dashboardResult.data) throw new Error("Finans verileri bulunamadı.");
       setDashboard(dashboardResult.data);
-      setWithdrawals(rows);
-
-      // Kullanıcı adlarını al.
-      // Finans işlemleri UUID ile yapılır.
-
-      const userIds = [
-        ...new Set(
-          rows
-            .map((item) => item.user_id)
-            .filter(Boolean)
-        ),
-      ];
-
-      let profileMap = {};
-
-      if (userIds.length > 0) {
-        const profileResult = await db
-          .from("profiles")
-          .select("id, username")
-          .in("id", userIds);
-
-        if (version !== loadVersion.current) {
-          return;
-        }
-
-        if (!profileResult.error) {
-          profileMap = Object.fromEntries(
-            (profileResult.data || []).map(
-              (profile) => [
-                profile.id,
-                profile.username,
-              ]
-            )
-          );
-        }
-      }
-
-      setProfiles(profileMap);
-
     } catch (err) {
-      if (version !== loadVersion.current) {
-        return;
-      }
-
+      if (version !== loadVersion.current) return;
       console.error("FinanceAdmin:", err);
-
       setAccess("error");
       setDashboard(null);
-      setWithdrawals([]);
-      setProfiles({});
-
-      setError(
-        "Finans verileri alınamadı. " +
-        "Kurucu yetkinizi ve bağlantınızı kontrol edin."
-      );
-
+      setError("Finans verileri alınamadı. Kurucu yetkinizi ve bağlantınızı kontrol edin.");
     } finally {
-      if (version === loadVersion.current) {
-        setLoading(false);
-      }
+      if (version === loadVersion.current) setLoading(false);
     }
-
-  }, [db, filter]);
+  }, [db]);
 
   useEffect(() => {
     loadFinance();
@@ -263,127 +134,6 @@ function FinanceContent({
     };
 
   }, [loadFinance]);
-
-  // =====================================
-  // PARA CEKME ONAY VE RET SISTEMI
-  // =====================================
-
-  async function reviewWithdrawal(item, action) {
-    if (
-      access !== "allowed" ||
-      operationLock.current ||
-      item.status !== "pending" ||
-      item.test_only !== true ||
-      !["approve", "reject"].includes(action)
-    ) {
-      return;
-    }
-
-    const note =
-      (notes[item.id] || "").trim();
-
-    if (note.length > 300) {
-      setError(
-        "Açıklama en fazla 300 karakter olabilir."
-      );
-      return;
-    }
-
-    if (
-      action === "reject" &&
-      note.length < 3
-    ) {
-      setError(
-        "Reddetme nedenini yazmanız gerekiyor."
-      );
-      return;
-    }
-
-    const username =
-      profiles[item.user_id] ||
-      item.user_id ||
-      "Bilinmeyen kullanıcı";
-
-    const amount =
-      Number(item.amount_kurus) / 100;
-
-    const accepted = window.confirm(
-      "TEST PARA ÇEKME İŞLEMİ\n\n" +
-      "Kullanıcı: " + username + "\n" +
-      "Tutar: " + moneyTR(amount) + "\n" +
-      "Karar: " +
-      (
-        action === "approve"
-          ? "Test onayı"
-          : "Reddet"
-      ) +
-      "\n\nGerçek banka ödemesi yapılmayacaktır." +
-      "\n\nİşleme devam edilsin mi?"
-    );
-
-    if (!accepted) return;
-
-    operationLock.current = true;
-
-    setBusy(true);
-    setError("");
-    setSuccess("");
-
-    try {
-      const { data, error } = await db.rpc(
-        "social_v8_review_test_withdrawal",
-        {
-          p_withdrawal: item.id,
-          p_action: action,
-          p_note: note || null,
-        }
-      );
-
-      if (error) throw error;
-
-      const expectedStatus =
-        action === "approve"
-          ? "simulated"
-          : "rejected";
-
-      if (data !== expectedStatus) {
-        throw new Error(
-          "İşlem sonucu doğrulanamadı."
-        );
-      }
-
-      setSuccess(
-        action === "approve"
-          ? "Test çekim talebi onaylandı. " +
-            "Gerçek para gönderilmedi."
-          : "Çekim talebi reddedildi. " +
-            "Bloke edilen test kazancı serbest bırakıldı."
-      );
-
-      setNotes((current) => {
-        const next = { ...current };
-        delete next[item.id];
-        return next;
-      });
-
-      await loadFinance();
-
-    } catch (err) {
-      console.error("Withdrawal review:", err);
-
-      await loadFinance();
-
-      setError(
-        "İşlem sonucu doğrulanamadı. " +
-        "Tekrar işlem yapmadan önce talebin " +
-        "güncel durumunu kontrol edin."
-      );
-
-    } finally {
-      operationLock.current = false;
-      setBusy(false);
-    }
-  }
 
   // =====================================
   // YETKI KONTROL EKRANI
@@ -542,20 +292,6 @@ function FinanceContent({
       ),
     },
     {
-      icon: "🏦",
-      label: "BEKLEYEN TEST ÇEKİM TALEBİ",
-      value: numberTR(
-        stats.pending_withdrawals
-      ),
-    },
-    {
-      icon: "⏳",
-      label: "BLOKE EDİLEN TEST KAZANCI",
-      value: moneyTR(
-        stats.pending_withdrawal_test_tl
-      ),
-    },
-    {
       icon: "🏢",
       label: "AKTİF AJANS SAYISI",
       value: numberTR(
@@ -641,10 +377,8 @@ function FinanceContent({
 
         {[
           ["overview", "📊 Genel Bakış"],
-          ["withdrawals", "🏦 Para Çekme"],
           ["coins", "🪙 Jeton Ver"],
           ["agency", "🏢 Ajans"],
-          ["payments", "💳 Ödeme Sistemi"],
         ].map(([value, label]) => (
           <button
             type="button"
@@ -795,28 +529,10 @@ function FinanceContent({
               <button
                 className="fa-secondary"
                 onClick={() =>
-                  setTab("withdrawals")
-                }
-              >
-                🏦 ÇEKİM TALEPLERİNİ GÖR
-              </button>
-
-              <button
-                className="fa-secondary"
-                onClick={() =>
                   setTab("agency")
                 }
               >
                 🏢 AJANS İSTATİSTİKLERİ
-              </button>
-
-              <button
-                className="fa-secondary"
-                onClick={() =>
-                  setTab("payments")
-                }
-              >
-                💳 ÖDEME BİLGİLERİ
               </button>
 
             </div>
@@ -824,206 +540,6 @@ function FinanceContent({
           </section>
 
         </>
-      )}
-
-      {/* PARA CEKME TALEPLERI */}
-
-      {tab === "withdrawals" && (
-        <section className="fa-card">
-
-          <h2>🏦 PARA ÇEKME TALEPLERİ</h2>
-
-          <p className="fa-muted">
-            Buradaki talepler yalnızca
-            test işlemleridir.
-          </p>
-
-          <label htmlFor="fa-filter">
-            Talep durumu
-          </label>
-
-          <select
-            id="fa-filter"
-            value={filter}
-            disabled={busy || loading}
-            onChange={(event) =>
-              setFilter(event.target.value)
-            }
-          >
-            <option value="pending">
-              Bekleyen talepler
-            </option>
-
-            <option value="simulated">
-              Test onayı verilenler
-            </option>
-
-            <option value="rejected">
-              Reddedilenler
-            </option>
-
-            <option value="cancelled">
-              İptal edilenler
-            </option>
-
-            <option value="all">
-              Tüm talepler
-            </option>
-          </select>
-
-          {loading ? (
-            <p>Çekim talepleri yükleniyor...</p>
-          ) : withdrawals.length === 0 ? (
-            <div className="fa-empty">
-
-              <div>📋</div>
-
-              <h3>TALEP BULUNAMADI</h3>
-
-              <p>
-                Seçilen durumda para çekme
-                talebi bulunmuyor.
-              </p>
-
-            </div>
-          ) : (
-            <div className="fa-withdrawals">
-
-              {withdrawals.map((item) => (
-                <article
-                  key={item.id}
-                  className="fa-withdrawal"
-                >
-
-                  <div className="fa-request-top">
-
-                    <div>
-
-                      <strong>
-                        {profiles[item.user_id]
-                          ? "@" +
-                            profiles[item.user_id]
-                          : "Kullanıcı"}
-                      </strong>
-
-                      <small>
-                        {dateTR(item.created_at)}
-                      </small>
-
-                    </div>
-
-                    <span
-                      className={
-                        "fa-status " + item.status
-                      }
-                    >
-                      {STATUS_NAMES[item.status] ||
-                        item.status}
-                    </span>
-
-                  </div>
-
-                  <h3>
-                    {moneyTR(
-                      Number(item.amount_kurus) /
-                      100
-                    )}
-                  </h3>
-
-                  <div className="fa-muted">
-                    Kullanıcı kimliği:
-                    {" "}{item.user_id}
-                  </div>
-
-                  <p className="fa-muted">
-                    TEST ÇEKİM TALEBİ
-                  </p>
-
-                  {item.status === "pending" ? (
-                    <>
-
-                      <textarea
-                        rows={3}
-                        maxLength={300}
-                        disabled={busy}
-                        aria-label="İşlem açıklaması"
-                        placeholder="İşlem açıklaması veya reddetme nedeni"
-                        value={notes[item.id] || ""}
-                        onChange={(event) =>
-                          setNotes((current) => ({
-                            ...current,
-                            [item.id]:
-                              event.target.value,
-                          }))
-                        }
-                      />
-
-                      <div className="fa-request-actions">
-
-                        <button
-                          type="button"
-                          className="fa-approve"
-                          disabled={busy}
-                          onClick={() =>
-                            reviewWithdrawal(
-                              item,
-                              "approve"
-                            )
-                          }
-                        >
-                          ✓ TEST ONAYI
-                        </button>
-
-                        <button
-                          type="button"
-                          className="fa-reject"
-                          disabled={busy}
-                          onClick={() =>
-                            reviewWithdrawal(
-                              item,
-                              "reject"
-                            )
-                          }
-                        >
-                          ✕ REDDET
-                        </button>
-
-                      </div>
-
-                    </>
-                  ) : (
-                    <>
-
-                      {item.reviewed_at && (
-                        <p className="fa-muted">
-                          İşlem tarihi:{" "}
-                          {dateTR(
-                            item.reviewed_at
-                          )}
-                        </p>
-                      )}
-
-                      {item.review_note && (
-                        <p className="fa-note">
-                          {item.review_note}
-                        </p>
-                      )}
-
-                    </>
-                  )}
-
-                </article>
-              ))}
-
-            </div>
-          )}
-
-          <p className="fa-muted">
-            Seçilen durumdaki en son
-            100 talep gösterilir.
-          </p>
-
-        </section>
       )}
 
       {/* AJANS FINANS MERKEZI */}
@@ -1104,112 +620,6 @@ function FinanceContent({
               ayrı ajans panelinden yapılacaktır.
               Bu ekrandaki sayılar platform
               genelindeki ajans istatistikleridir.
-            </p>
-
-          </section>
-
-        </>
-      )}
-
-      {/* ODEME SISTEMI */}
-
-      {tab === "payments" && (
-        <>
-
-          <section className="fa-payment">
-
-            <div className="fa-big-icon">
-              💳
-            </div>
-
-            <h2>CAN SOCIAL PAYMENT</h2>
-
-            <span>
-              KARTLI ÖDEME HEDEF AÇILIŞ TARİHİ
-            </span>
-
-            <strong>18.04.2027</strong>
-
-            <p>
-              Ödeme sağlayıcısı henüz
-              sisteme bağlanmadı.
-            </p>
-
-            <button
-              type="button"
-              className="fa-primary"
-              disabled
-            >
-              KARTLI ÖDEME KAPALI
-            </button>
-
-          </section>
-
-          <section className="fa-card">
-
-            <h2>ÖDEME AYARLARI</h2>
-
-            {[
-              [
-                "Jeton birim fiyatı",
-                "0,05 TL",
-              ],
-              [
-                "Para birimi",
-                "TRY",
-              ],
-              [
-                "Kartlı ödeme",
-                "Kapalı",
-              ],
-              [
-                "FAST / EFT / Havale",
-                "Kullanılmıyor",
-              ],
-              [
-                "Gerçek para çekme",
-                "Kapalı",
-              ],
-              [
-                "WhatsApp destek",
-                "Kullanılabilir",
-              ],
-            ].map(([label, value]) => (
-              <div
-                key={label}
-                className="fa-setting"
-              >
-                <span>{label}</span>
-                <strong>{value}</strong>
-              </div>
-            ))}
-
-            <a
-              className="fa-whatsapp"
-              href={WHATSAPP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              💬 RESMÎ WHATSAPP DESTEK
-            </a>
-
-          </section>
-
-          <section className="fa-card">
-
-            <h2>🔒 ÖDEME GÜVENLİĞİ</h2>
-
-            <p className="fa-muted">
-              Kart numarası, CVV, banka şifresi
-              ve doğrulama kodları WhatsApp
-              üzerinden istenmez.
-            </p>
-
-            <p className="fa-muted">
-              Kartlı ödeme sistemi, gerekli
-              sağlayıcı onayları ve güvenlik
-              kontrolleri tamamlandıktan sonra
-              ayrıca etkinleştirilecektir.
             </p>
 
           </section>
