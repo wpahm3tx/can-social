@@ -44,15 +44,25 @@ export default function RoleBadge({
     if (!db || !userId) return;
 
     async function load() {
-      const result = await db
-        .from("social_badges")
-        .select("*")
-        .eq("user_id", userId)
-        .maybeSingle();
+      const [badgeResult, statusResult] = await Promise.all([
+        db
+          .from("social_badges")
+          .select("founder_badge,admin_badge,blue_tick")
+          .eq("user_id", userId)
+          .maybeSingle(),
+        db
+          .from("social_status")
+          .select("verified")
+          .eq("user_id", userId)
+          .maybeSingle()
+      ]);
 
-      if (active && !result.error) {
-        setBadge(result.data || null);
-      }
+      if (!active) return;
+
+      setBadge({
+        ...(badgeResult.data || {}),
+        verified: statusResult.data?.verified === true
+      });
     }
 
     load();
@@ -91,6 +101,7 @@ export default function RoleBadge({
   const blue =
     isOwner ||
     badge?.blue_tick === true ||
+    badge?.verified === true ||
     verified === true;
 
   return (
