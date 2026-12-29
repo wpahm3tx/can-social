@@ -522,6 +522,9 @@ const liveV8CSS = `
   border-radius: 10px;
   font-size: 11px;
   font-weight: 900;
+}
+
+.lv8-gift-button {
   background: linear-gradient(
     135deg,
     #e52323,
@@ -544,6 +547,12 @@ const liveV8CSS = `
   font-weight: 700;
   letter-spacing: .7px;
   text-align: center;
+}
+
+.lv8-panel {
+  width: 100%;
+  min-width: 0;
+  margin-top: 14px;
 }
 
 .lv8-close {
