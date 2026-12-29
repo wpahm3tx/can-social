@@ -44,7 +44,6 @@ import LegalGate from "./LegalGate.jsx";
 import CookieConsent from "./CookieConsent.jsx";
 
 import Wallet from "./Wallet.jsx";
-import CoinStore from "./CoinStore.jsx";
 import Ranking from "./Ranking.jsx";
 import AgencyManager from "./AgencyManager.jsx";
 import Highlights from "./Highlights.jsx";
@@ -2778,7 +2777,6 @@ function Dashboard({ session }) {
     ["live", "🔴", "Canlı Yayın"],
 
     ["wallet", "🪙", "Cüzdan"],
-    ["coins", "🛒", "Jeton mağazası"],
     ["ranking", "🏆", "Sıralamalar"],
     ["agency", "👑", "Ajans"],
     ["agency-apply", "＋", "Ajans başvurusu"],
@@ -3343,7 +3341,6 @@ function Dashboard({ session }) {
 
 
         {page === "wallet" && <Wallet db={db} user={user} logo={logo} onClose={() => navigate("home")} />}
-        {page === "coins" && <CoinStore db={db} user={user} logo={logo} onClose={() => navigate("home")} />}
         {page === "agency-apply" && <AgencyApplications db={db} user={user} />}
         {page === "agency-review" && founder && <AgencyApplications db={db} user={user} admin />}
         {page === "agency" && <AgencyManager db={db} user={user} logo={logo} onClose={() => navigate("home")} />}
