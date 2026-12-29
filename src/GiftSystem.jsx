@@ -546,7 +546,6 @@ export default function GiftSystem({
   isHost = false,
   logo,
   onClose,
-  onOpenStore,
   onGiftSent,
   showEffects = true,
 }) {
@@ -576,7 +575,6 @@ export default function GiftSystem({
       }
       logo={logo}
       onClose={onClose}
-      onOpenStore={onOpenStore}
       onGiftSent={onGiftSent}
       showEffects={showEffects}
     />
@@ -590,7 +588,6 @@ function GiftSystemContent({
   isHost,
   logo,
   onClose,
-  onOpenStore,
   onGiftSent,
   showEffects,
 }) {
@@ -1305,17 +1302,6 @@ function GiftSystemContent({
         </button>
 
       </section>
-
-      {typeof onOpenStore === "function" && (
-        <button
-          type="button"
-          className="cg-primary cg-full"
-          disabled={busy || Boolean(pending)}
-          onClick={onOpenStore}
-        >
-          🪙 JETON MAĞAZASI
-        </button>
-      )}
 
       {/* DURUM MESAJLARI */}
 
